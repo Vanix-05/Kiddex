@@ -80,6 +80,43 @@ interface ApiOptions {
   authToken?: string | null
 }
 
+/**
+ * Gets a file from the backend (with the login token) as a Blob, e.g. a lesson's
+ * original file. Throws an ApiError with the server's message on any failure.
+ * The file is only kept in memory: never in localStorage, never logged.
+ */
+export async function apiFile(path: string, signal?: AbortSignal): Promise<Blob> {
+  const sentToken = getToken()
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      signal,
+      headers: sentToken ? { Authorization: `Bearer ${sentToken}` } : {},
+    })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    throw networkError()
+  }
+  if (response.ok) {
+    try {
+      return await response.blob()
+    } catch (err) {
+      if (signal?.aborted) throw err
+      throw networkError()
+    }
+  }
+  let json: unknown = null
+  try {
+    json = await response.json()
+  } catch {
+    // Not JSON (for example the dev proxy when the backend is not running).
+  }
+  if (json === null && response.status >= 500) throw networkError()
+  const error = errorFromBody(response.status, json)
+  checkLoginEnded(error, sentToken)
+  throw error
+}
+
 /** Calls the backend and returns its JSON answer. Throws an ApiError on any failure. */
 export async function api<T>(
   path: string,

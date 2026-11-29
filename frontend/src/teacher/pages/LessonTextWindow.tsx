@@ -1,17 +1,16 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { errorMessage } from '../api/client'
-import { lessonKeys, lessonsApi, type LessonUnit, type ServerUnitLabel } from '../api/lessonsApi'
+import { lessonKeys, lessonsApi } from '../api/lessonsApi'
 import { unitsText } from '../data/lessonMapping'
+import { LessonTextBody } from './LessonTextBody'
+import { useWindowFocus } from './useWindowFocus'
 import styles from './LessonTextWindow.module.css'
 
 /** Above this, the backend may send the AI only the first part of the lesson (Groq gets 2,500 words). */
 const LONG_LESSON_WORDS = 2500
-
-/** Everything in the window that can take keyboard focus (for the focus trap). */
-const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /**
  * "The text we read": a floating window over the blurred page with the lesson
@@ -24,42 +23,7 @@ export function LessonTextWindow({ lessonId, onClose }: { lessonId: string; onCl
   const cardRef = useRef<HTMLDivElement>(null)
   const query = useQuery({ queryKey: lessonKeys.text(lessonId), queryFn: () => lessonsApi.get(lessonId, true) })
   const lesson = query.data
-
-  // Focus moves into the window, and back to the opener after.
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    cardRef.current?.focus({ preventScroll: true })
-    return () => {
-      if (before?.isConnected) before.focus({ preventScroll: true })
-    }
-  }, [])
-
-  // Esc closes; Tab stays inside the window.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-        return
-      }
-      if (e.key !== 'Tab' || !cardRef.current) return
-      const items = [...cardRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
-      if (items.length === 0) return
-      const first = items[0]
-      const last = items[items.length - 1]
-      const inside = cardRef.current.contains(document.activeElement)
-      if (e.shiftKey && (document.activeElement === first || !inside || document.activeElement === cardRef.current)) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    // Capture: this window answers Esc before anything under it.
-    document.addEventListener('keydown', onKey, true)
-    return () => document.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  useWindowFocus(cardRef, onClose)
 
   const facts = lesson
     ? `${lesson.fileName} · ${unitsText(lesson.unitCount, lesson.unitLabel, lesson.unitCountIsEstimate)} · ${lesson.wordCount.toLocaleString()} word${lesson.wordCount === 1 ? '' : 's'}. This is the text the AI makes questions from.`
@@ -96,8 +60,7 @@ export function LessonTextWindow({ lessonId, onClose }: { lessonId: string; onCl
               {errorMessage(query.error)}
             </p>
           )}
-          {/* A Word file is one unit, so it shows "PAGE 1" only once. */}
-          {lesson?.units?.map((unit) => <UnitText key={unit.number} unit={unit} label={lesson.unitLabel} />)}
+          {lesson?.units && <LessonTextBody units={lesson.units} label={lesson.unitLabel} />}
         </div>
 
         <div className={styles.foot}>
@@ -112,36 +75,4 @@ export function LessonTextWindow({ lessonId, onClose }: { lessonId: string; onCl
     </div>,
     document.body,
   )
-}
-
-/** One page or slide: a "PAGE 1" divider, then its text (or a "No text" tag). */
-function UnitText({ unit, label }: { unit: LessonUnit; label: ServerUnitLabel }) {
-  return (
-    <section className={styles.unit}>
-      <h3 className={styles.divider}>
-        <span>
-          {label} {unit.number}
-        </span>
-      </h3>
-      {unit.text.trim() === '' ? (
-        <span className={styles.noText}>No text on this {label}</span>
-      ) : (
-        unit.text.split(/\n{2,}/).map((block, i) => <TextBlock key={i} text={block} />)
-      )}
-    </section>
-  )
-}
-
-/**
- * A paragraph as it was read. Table rows ("cell | cell") show in a small grey
- * box; a short single line without an end mark looks like a heading.
- */
-function TextBlock({ text }: { text: string }) {
-  const lines = text.split('\n').filter((l) => l.trim() !== '')
-  if (lines.length === 0) return null
-  if (lines.every((l) => l.includes(' | '))) return <pre className={styles.table}>{lines.join('\n')}</pre>
-  if (lines.length === 1 && lines[0].length <= 70 && !/[.?!:;,]$/.test(lines[0])) {
-    return <p className={styles.heading}>{lines[0]}</p>
-  }
-  return <p className={styles.para}>{lines.join('\n')}</p>
 }

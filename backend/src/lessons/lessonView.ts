@@ -1,5 +1,6 @@
 // What the Teacher screens get for a lesson: the list row and the full lesson.
 // The lesson text (units) is only sent when asked for (the "See the text" window).
+// fileKey (where the original file is kept) is NEVER sent: the screens get only file.state.
 import { MIN_CARDS, TEMPLATE_FOR_TYPE, type TemplateId } from "../content/questionCard";
 import type { Lesson, LessonSummary, Question } from "../store/lessonStore";
 import { messageForCode } from "./lessonErrors";
@@ -33,6 +34,7 @@ export function lessonListItem(lesson: LessonSummary, questions: Question[], pla
     createdAt: lesson.createdAt,
     counts: counts(questions),
     playedBy,
+    hasFile: Boolean(lesson.fileKey),
   };
 }
 
@@ -41,9 +43,21 @@ export function archivedListItem(lesson: LessonSummary, questions: Question[], p
   return { ...lessonListItem(lesson, questions, playedBy), archivedAt: lesson.archivedAt };
 }
 
+/**
+ * The original file, for the screens:
+ * - kept: it is in the store (GET /api/lessons/:id/file)
+ * - notKept: uploaded after files were kept, but it couldn't be (note says why)
+ * - old: uploaded before files were kept
+ */
+export function lessonFileState(lesson: Pick<LessonSummary, "fileKey" | "fileNote">) {
+  if (lesson.fileKey) return { state: "kept" as const, note: null };
+  if (lesson.fileNote) return { state: "notKept" as const, note: lesson.fileNote };
+  return { state: "old" as const, note: null };
+}
+
 /** GET /api/lessons/:id (and the answer of approve-all). */
 export function lessonDetail(lesson: Lesson, questions: Question[], withText: boolean) {
-  const { units, ownerId: _ownerId, ...fields } = lesson;
+  const { units, ownerId: _ownerId, fileKey: _fileKey, fileNote: _fileNote, ...fields } = lesson;
 
   const summary: Partial<Record<TemplateId, { count: number; needed: number; enough: boolean }>> = {};
   for (const game of lesson.games) {
@@ -60,6 +74,7 @@ export function lessonDetail(lesson: Lesson, questions: Question[], withText: bo
     error: lesson.status === "failed" && lesson.errorCode
       ? { code: lesson.errorCode, message: messageForCode(lesson.errorCode) }
       : null,
+    file: lessonFileState(lesson),
     counts: counts(questions),
     summary,
     questions,

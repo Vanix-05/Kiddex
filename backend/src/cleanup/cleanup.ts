@@ -11,6 +11,7 @@
 // Never deletes Teachers or Admins. Never prints a code, PIN code, hash, token or the
 // database address.
 import type { prisma as Prisma } from "../db/prisma";
+import { deleteLessonFiles } from "../lessons/lessonFiles";
 import { dueDateText } from "../sections/dueDate";
 import { cleanSchoolId, showSchoolId } from "../sections/schoolId";
 
@@ -377,7 +378,11 @@ async function totals(tx: Tx) {
  */
 export async function applyPlan(db: Db, plan: Plan): Promise<string[]> {
   if (plan.problems.length) throw new Error("This plan has problems: nothing was deleted.");
-  return db.$transaction(
+  // The kept original files of the lessons: read now, deleted only after the transaction commits.
+  const fileKeys = (
+    await db.lesson.findMany({ where: { id: { in: plan.lessonIds }, fileKey: { not: null } }, select: { fileKey: true } })
+  ).flatMap((row) => (row.fileKey ? [row.fileKey] : []));
+  const lines = await db.$transaction(
     async (tx) => {
       const before = await totals(tx);
 
@@ -415,6 +420,8 @@ export async function applyPlan(db: Db, plan: Plan): Promise<string[]> {
     },
     { maxWait: 20_000, timeout: 120_000 },
   );
+  if (fileKeys.length) lines.push(`${plural(await deleteLessonFiles(fileKeys), "lesson file")} removed.`);
+  return lines;
 }
 
 /** What is in the database, grouped by Teacher. No codes, PIN codes or hashes. */

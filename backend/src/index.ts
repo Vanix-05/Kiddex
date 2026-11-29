@@ -2,6 +2,7 @@
 import { env } from "./config/env";
 import { createServer } from "node:http";
 import { app } from "./app";
+import { lessonFilesStatus } from "./lessons/lessonFiles";
 import { attachLobby } from "./lobby/lobbySocket";
 import { failStaleMaking } from "./store/lessonStore";
 
@@ -35,6 +36,7 @@ server.listen(env.port, "0.0.0.0", () => {
   console.log(`Gemini key: ${env.geminiApiKey ? "set" : "MISSING"}`);
   console.log(`Groq key: ${env.groqApiKey ? "set" : "MISSING"}`);
   console.log(`Websites allowed (FRONTEND_URL): ${env.frontendOrigins.join(", ")}`);
+  console.log(lessonFilesStatus());
 
   void failCutOffLessons();
   setInterval(() => void failCutOffLessons(), STALE_CHECK_MS).unref();

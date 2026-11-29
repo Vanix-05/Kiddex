@@ -218,12 +218,23 @@
   box-shadow: none;
 }
 
-/* ---------- Preview as a student ---------- */
+/* ---------- Tools: Preview as a student, See questions, Open lesson file ---------- */
+
+/* They wrap to a second line when the page is too narrow for all three. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 12px;
+  margin-top: 4px;
+}
+
+.tool {
+  font-size: 16px;
+}
 
 .tryWrap {
   position: relative;
-  align-self: flex-start;
-  margin-top: 22px;
 }
 
 .try {
@@ -485,6 +496,49 @@
   margin-top: 20px;
 }
 
+/* A saved pack: "✓ Assigned to 4 – Sampaguita · 9 of 18 done" under the title. */
+.assignedLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: var(--color-ok-bg);
+  font: 600 16px / 1.3 var(--font-display);
+  color: var(--color-ok-text);
+}
+
+.assignedLine svg {
+  flex: none;
+}
+
+/* Under "Save changes" while nothing has changed. */
+.allSaved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 21px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 21px;
+  text-align: center;
+  color: var(--color-text-subtle);
+}
+
+/* "✓ Changes saved" for a moment after a save: the green of the "Assigned to" line. */
+.allSavedDone {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-ok-text);
+}
+
+/* Something changed: the line keeps its place, empty. */
+.allSavedHidden {
+  visibility: hidden;
+}
+
 .assign {
   width: 100%;
   height: 54px;
@@ -550,6 +604,12 @@
 
   .give {
     min-height: 67px;
+  }
+
+  /* The three tools sit in one row at the end of the scrolling page. */
+  .tools {
+    flex-wrap: nowrap;
+    margin-top: 16px;
   }
 
   /* The on/off switch keeps its look, with a 44px tap area around it (above its neighbours). */

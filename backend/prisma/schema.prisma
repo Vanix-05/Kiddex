@@ -102,6 +102,8 @@ model Lesson {
   makingStartedAt     DateTime?
   approvedAt          DateTime?
   archivedAt          DateTime? // set by Archive: hidden from Students and from the Teacher's lists. null = active.
+  fileKey             String? // where the original file is kept in the private Blob store. null = not kept.
+  fileNote            String? // why it wasn't kept: "full" | "error" | "off". null = kept, or an old lesson from before this change.
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
   questions           Question[]

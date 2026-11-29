@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Check, Package, Pencil, Play } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Check, FileText, ListChecks, Package, Pencil, Play } from 'lucide-react'
 import { MIN_CARDS } from '../../content/questionCard'
 import { paths } from '../../routes/paths'
 import { previewGames, previewPath } from '../preview/previewCards'
@@ -13,6 +14,7 @@ import {
   useLessons,
   useSection,
   useSectionAssignments,
+  useSectionProgress,
 } from '../data/useTeacherData'
 import type { TemplateId } from '../data/types'
 import { GAME_ICON, GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
@@ -20,7 +22,35 @@ import { lessonStepPath, type PageProps } from '../planner/pages'
 import { SHOW_PAGE_2 } from '../planner/phonePages'
 import { usePlannerActions } from '../planner/plannerActions'
 import { Btn, EmptyLine, PageBody, Sub, Title } from '../planner/ui'
+import { lessonKeys } from '../api/lessonsApi'
+import { sectionKeys } from '../api/sectionsApi'
+import { assignedLine, packChanged, type PackForm } from './lessonFile'
 import styles from './Games.module.css'
+
+// The lesson file window (and the PDF viewer and DOMPurify in it) loads only when it is opened.
+const LessonFileWindow = lazy(() => import('./LessonFileWindow'))
+
+/** How long "Changes saved" shows. */
+const SAVED_TOAST_MS = 3000
+
+/**
+ * The line under "Save changes" on a saved pack: "✓ Changes saved" (green) for a
+ * moment after a save, else "Everything is saved…" while nothing has changed. While
+ * something has changed it is hidden but keeps its place, so nothing below jumps.
+ */
+function SavedLine({ state }: { state: 'justSaved' | 'saved' | 'changed' }) {
+  return (
+    <p className={state === 'justSaved' ? `${styles.allSaved} ${styles.allSavedDone}` : styles.allSaved} role="status">
+      {state === 'justSaved' ? (
+        <>
+          <Check size={17} strokeWidth={3} aria-hidden="true" /> Changes saved
+        </>
+      ) : (
+        <span className={state === 'changed' ? styles.allSavedHidden : undefined}>Everything is saved. Change something above to save it.</span>
+      )}
+    </p>
+  )
+}
 
 /** "6 questions", "1 pair" */
 const countOf = (n: number, g: TemplateId) => `${n} ${n === 1 ? GAME_INFO[g].unit : GAME_INFO[g].units}`
@@ -49,6 +79,8 @@ export function GamesLeft({ lessonId, live }: PageProps) {
   const { setPackGames } = useLessons()
   const navigate = useNavigate()
   const tab = live ? undefined : -1
+  const [fileOpen, setFileOpen] = useState(false)
+  const closeFile = useCallback(() => setFileOpen(false), [])
 
   if (!lesson || games.approvedTotal + games.toCheckTotal === 0) {
     return (
@@ -152,7 +184,26 @@ export function GamesLeft({ lessonId, live }: PageProps) {
         </p>
       )}
 
-      <PreviewButton lessonId={lesson.id} games={previewGames(lesson.questions)} approved={games.approved} live={live} />
+      <div className={styles.tools}>
+        <PreviewButton lessonId={lesson.id} games={previewGames(lesson.questions)} approved={games.approved} live={live} />
+        <Btn
+          className={styles.tool}
+          icon={<ListChecks size={18} aria-hidden="true" />}
+          tabIndex={tab}
+          // The questions are on the Check spread's page 2 (a phone turns there).
+          onClick={() => navigate(lessonStepPath(lesson.id, 'check'), { state: SHOW_PAGE_2 })}
+        >
+          See questions
+        </Btn>
+        <Btn className={styles.tool} icon={<FileText size={18} aria-hidden="true" />} tabIndex={tab} onClick={() => setFileOpen(true)}>
+          Open lesson file
+        </Btn>
+      </div>
+      {fileOpen && (
+        <Suspense fallback={null}>
+          <LessonFileWindow lessonId={lesson.id} title={lesson.title} onClose={closeFile} />
+        </Suspense>
+      )}
     </PageBody>
   )
 }
@@ -269,6 +320,16 @@ export function GamesRight({ lessonId, live }: PageProps) {
   }
   const section = sections.find((s) => s.id === sectionId) ?? active
   const tab = live ? undefined : -1
+  const queryClient = useQueryClient()
+  // A saved pack shows how many have done it: the same numbers as on Progress.
+  const { progress } = useSectionProgress()
+  const [savedToast, setSavedToast] = useState(false)
+
+  const form: PackForm = { sectionId: section?.id ?? '', name, games: inPack, dueDate: due || null }
+  const changed = saved
+    ? packChanged({ sectionId: active?.id ?? '', name: saved.name, games: saved.games, dueDate: saved.dueDate }, form)
+    : true
+  const packDone = saved ? progress?.packs.find((p) => p.assignmentId === saved.id) : undefined
 
   // After "Assigned!", turn back to Home.
   useEffect(() => {
@@ -277,24 +338,70 @@ export function GamesRight({ lessonId, live }: PageProps) {
     return () => window.clearTimeout(t)
   }, [assigned, live, navigate])
 
-  /** Saves the review pack on the server: "Assigning…", then "Assigned!" (or the server's message). */
+  // "Changes saved" shows for a moment.
+  useEffect(() => {
+    if (!savedToast) return
+    const t = window.setTimeout(() => setSavedToast(false), SAVED_TOAST_MS)
+    return () => window.clearTimeout(t)
+  }, [savedToast])
+
+  /**
+   * Saves the review pack on the server (PUT). A new pack: "Assigning…", then "Assigned!".
+   * A saved pack: "Saving…", then "Changes saved", and the lessons, packs and progress
+   * are asked for again. On a problem: the server's message.
+   */
   const assign = async () => {
-    if (!lesson || !section || assigned || saving || inPack.length === 0 || !name.trim()) return
+    if (!lesson || !section || assigned || saving || inPack.length === 0 || !name.trim() || !changed) return
     setSaving(true)
     setError(null)
+    setSavedToast(false)
     try {
       await assignLesson(lesson.id, { sectionId: section.id, name: name.trim(), games: inPack, dueDate: due || null })
-      setAssigned(true)
+      if (saved) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: lessonKeys.list }),
+          queryClient.invalidateQueries({ queryKey: sectionKeys.assignments(section.id) }),
+          queryClient.invalidateQueries({ queryKey: ['teacher', 'section-progress'] }),
+        ])
+        setSavedToast(true)
+      } else {
+        setAssigned(true)
+      }
     } catch (err) {
       setError(errorMessage(err))
     }
     setSaving(false)
   }
 
+  const buttonText = saved
+    ? saving
+      ? 'Saving…'
+      : 'Save changes'
+    : saving
+      ? 'Assigning…'
+      : `Assign to ${section ? sectionLabel(section) : 'your class'}`
+
   return (
     <PageBody side="R">
-      <Title color="blue">Make a review pack</Title>
-      <Sub>Give it to your class as Today’s Mission</Sub>
+      {saved ? (
+        <>
+          <Title color="blue">Your review pack</Title>
+          <p className={styles.assignedLine}>
+            <Check size={18} strokeWidth={3} aria-hidden="true" />
+            <span>
+              {assignedLine(
+                active ? sectionLabel(active) : 'your class',
+                packDone && progress ? { done: packDone.done, total: progress.registered } : undefined,
+              )}
+            </span>
+          </p>
+        </>
+      ) : (
+        <>
+          <Title color="blue">Make a review pack</Title>
+          <Sub>Give it to your class as Today’s Mission</Sub>
+        </>
+      )}
 
       <label className={styles.field}>
         <span className={styles.label}>Pack name</span>
@@ -388,12 +495,12 @@ export function GamesRight({ lessonId, live }: PageProps) {
         <Btn
           variant="primary"
           className={styles.assign}
-          disabled={!lesson || !section || inPack.length === 0 || name.trim() === '' || assigned || saving}
+          disabled={!lesson || !section || inPack.length === 0 || name.trim() === '' || assigned || saving || !changed}
           tabIndex={tab}
           icon={<Package size={22} aria-hidden="true" />}
           onClick={() => void assign()}
         >
-          {saving ? 'Assigning…' : `Assign to ${section ? sectionLabel(section) : 'your class'}`}
+          {buttonText}
         </Btn>
         <span className={styles.toastSlot} role="status">
           {assigned && (
@@ -403,6 +510,7 @@ export function GamesRight({ lessonId, live }: PageProps) {
           )}
         </span>
       </div>
+      {saved && <SavedLine state={savedToast && !changed ? 'justSaved' : changed || saving ? 'changed' : 'saved'} />}
       {error && (
         <p className={styles.assignError} role="alert">
           {error}

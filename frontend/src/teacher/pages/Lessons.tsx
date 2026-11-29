@@ -47,6 +47,7 @@ import { SHOW_PAGE_2, usePhonePages } from '../planner/phonePages'
 import { usePlannerActions } from '../planner/plannerActions'
 import { Btn, Chip, EmptyLine, FileBadge, Heading, OllieNote, PageBody, Sub, Title } from '../planner/ui'
 import { archivedLinkText, lessonMenuItems, lessonToastText, type LessonToastKind } from './lessonArchive'
+import { lessonLink } from './lessonLink'
 import { LessonTextWindow } from './LessonTextWindow'
 import { TOAST_MS } from './removeStudents'
 import { RowMenu, type RowMenuItem } from './RowMenu'
@@ -109,16 +110,6 @@ function StatusChip({ lesson }: { lesson: LessonWithCounts }) {
       return <Chip tone="neutral">Draft · {lesson.approved} approved</Chip>
   }
 }
-
-/** Where tapping a lesson goes (only lessons with a next step). */
-const lessonLink = (l: LessonWithCounts) =>
-  l.status === 'making' || l.status === 'failed'
-    ? lessonStepPath(l.id, 'making')
-    : l.status === 'toCheck'
-      ? lessonStepPath(l.id, 'check')
-      : l.status === 'ready'
-        ? lessonStepPath(l.id, 'games')
-        : null
 
 /** The dark pill at the bottom of My lessons (Archive, Restore, Delete, Change due date), for 8 seconds. */
 interface LessonToast {

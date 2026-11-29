@@ -1,0 +1,569 @@
+/* The lesson file window (lf-2). Only what is new: the veil, card, head, title,
+   facts, ✕, paper, text, foot and Close come from LessonTextWindow.module.css.
+   Screen px, like the other lesson windows. */
+
+/* Taller and wider than "The text we read": the file needs the room. */
+.card {
+  width: min(896px, 100%);
+  height: min(776px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 24px 28px 20px;
+}
+
+.head {
+  align-items: center;
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+
+.title,
+.facts {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.close {
+  margin-left: 2px;
+}
+
+/* ---------- The tab switch: a pill with two tabs, the open one orange ---------- */
+
+.tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2.5px solid var(--color-neutral-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-input-bg);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border: 2.5px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: 600 16px / 1 var(--font-display);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover:not(.tabOn) {
+  background: var(--color-neutral-bg);
+}
+
+.tabOn {
+  border-color: var(--color-button-border);
+  background: var(--color-button-bg);
+  box-shadow: 0 3px 0 var(--color-button-border);
+  color: var(--color-button-text);
+}
+
+/* ---------- The open tab ---------- */
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+}
+
+.textPaper {
+  margin-top: 0;
+}
+
+.status {
+  margin: auto;
+  padding: 24px 0;
+  font-size: 16px;
+  text-align: center;
+  color: var(--color-text-subtle);
+}
+
+/* The server's message and Try again. */
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+.problemText {
+  max-width: 460px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-danger-text);
+}
+
+/* A download that failed, under the PDF viewer. */
+.under {
+  margin-top: 8px;
+}
+
+.under .problem {
+  flex-direction: row;
+  justify-content: center;
+  padding: 0;
+}
+
+/* ---------- The viewer box (PDF and Word) ---------- */
+
+.viewer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2.5px solid var(--color-neutral-line);
+  border-radius: 16px;
+  background: var(--color-input-bg);
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+  padding: 0 10px 0 16px;
+  border-bottom: 2px solid var(--color-neutral-line);
+  background: var(--color-input-bg);
+}
+
+.barText {
+  font: 600 15px / 1 var(--font-display);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.barText strong {
+  color: var(--color-planner-ink);
+}
+
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoomButton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--color-neutral-line);
+  border-radius: 8px;
+  background: var(--color-input-bg);
+  color: var(--color-planner-ink);
+  cursor: pointer;
+}
+
+.zoomButton:hover:not(:disabled) {
+  border-color: var(--color-card-border);
+}
+
+.zoomButton:disabled {
+  color: var(--color-button-disabled-text);
+  cursor: not-allowed;
+}
+
+.zoomValue {
+  min-width: 46px;
+  font: 700 15px / 1 var(--font-display);
+  text-align: center;
+  color: var(--color-planner-ink);
+}
+
+/* The outline Download pill at the right end of the bar. */
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 2.5px solid var(--color-planner-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-input-bg);
+  font: 600 15px / 1 var(--font-display);
+  color: var(--color-planner-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.download:hover:not(:disabled) {
+  background: var(--color-neutral-bg);
+}
+
+.download:disabled {
+  border-color: var(--color-neutral-line);
+  color: var(--color-button-disabled-text);
+  cursor: progress;
+}
+
+/* The pages, on a warm grey background, scrolling inside the box. */
+.sheets {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--color-neutral-bg) 70%, var(--color-neutral-line));
+}
+
+.pageColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.pdfSheet,
+.wordSheet {
+  flex: none;
+  background: white;
+  box-shadow:
+    0 1px 2px rgba(60, 36, 18, 0.12),
+    0 6px 18px rgba(60, 36, 18, 0.14);
+}
+
+.pdfCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- A Word file shown as a page ---------- */
+
+.wordSheet {
+  width: min(620px, 100%);
+  margin: 0 auto;
+  padding: 44px 48px 56px;
+  font: 400 16px / 1.6 var(--font-body);
+  color: #2c2620;
+  overflow-wrap: anywhere;
+}
+
+.wordSheet h1,
+.wordSheet h2,
+.wordSheet h3,
+.wordSheet h4 {
+  margin: 0.9em 0 0.35em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #2c2620;
+}
+
+.wordSheet h1 {
+  font-size: 30px;
+}
+
+.wordSheet h2 {
+  font-size: 22px;
+}
+
+.wordSheet h3,
+.wordSheet h4 {
+  font-size: 18px;
+}
+
+.wordSheet > :first-child {
+  margin-top: 0;
+}
+
+.wordSheet p {
+  margin: 0 0 0.6em;
+}
+
+.wordSheet ul,
+.wordSheet ol {
+  margin: 0 0 0.8em;
+  padding-left: 1.4em;
+}
+
+.wordSheet img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 14px auto;
+}
+
+.wordSheet table {
+  width: 100%;
+  margin: 12px 0 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.wordSheet td,
+.wordSheet th {
+  padding: 6px 10px;
+  border: 1px solid var(--color-neutral-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.wordSheet td p,
+.wordSheet th p {
+  margin: 0;
+}
+
+/* The first row reads as a header. */
+.wordSheet tr:first-child > * {
+  background: var(--color-neutral-bg);
+  font-weight: 600;
+}
+
+.wordSheet a {
+  color: var(--color-link);
+}
+
+/* ---------- PowerPoint, and files that weren't kept: a dashed box ---------- */
+
+.empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  overflow-y: auto;
+  border: 2.5px dashed var(--color-neutral-line);
+  border-radius: 16px;
+  background: var(--color-input-bg);
+  text-align: center;
+}
+
+/* The big PPT page (FileBadge, larger). */
+.bigBadge {
+  width: 64px;
+  height: 78px;
+  padding-bottom: 12px;
+  border-width: 3px;
+  border-radius: 8px 20px 8px 8px;
+  font-size: 21px;
+}
+
+.bigBadge > span {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+  border-radius: 0 18px 0 7px;
+}
+
+.noFileIcon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--color-neutral-bg);
+  color: var(--color-planner-ink);
+}
+
+.emptyTitle {
+  margin-top: 6px;
+  font: 700 21px / 1.25 var(--font-display);
+  color: var(--color-planner-ink);
+}
+
+.emptyText {
+  max-width: 470px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text-subtle);
+}
+
+.emptyButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.emptyButton.emptyButton {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
+}
+
+/* ---------- Foot ---------- */
+
+.foot {
+  margin-top: 16px;
+}
+
+.footText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footText svg {
+  flex: none;
+}
+
+.tab:focus-visible,
+.zoomButton:focus-visible,
+.download:focus-visible,
+.sheets:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.sheets:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- Phone held sideways (844 × 390) ----------
+   The window fills the screen with a 10px edge. The head stays on one row, every
+   tap is 44px or more, the foot is hidden (✕ closes), and the viewer gets all the
+   height that's left. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .veil {
+    padding: 10px;
+  }
+
+  .card {
+    width: 100%;
+    height: calc(100dvh - 20px);
+    padding: 12px 14px 12px 18px;
+    border-radius: 20px;
+  }
+
+  .head {
+    gap: 12px;
+  }
+
+  .title {
+    font-size: 21px;
+  }
+
+  .facts {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+
+  .tab {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .tab svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .panel {
+    margin-top: 10px;
+  }
+
+  .bar {
+    gap: 12px;
+    min-height: 54px;
+    padding: 4px 6px 4px 14px;
+  }
+
+  .zoomButton {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .download {
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .sheets {
+    padding: 12px 14px 16px;
+  }
+
+  .wordSheet {
+    padding: 26px 30px 36px;
+  }
+
+  .empty {
+    gap: 6px;
+    padding: 12px 20px;
+  }
+
+  .bigBadge {
+    width: 48px;
+    height: 58px;
+    padding-bottom: 8px;
+    font-size: 16px;
+  }
+
+  .bigBadge > span {
+    width: 17px;
+    height: 17px;
+  }
+
+  .noFileIcon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .noFileIcon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .emptyTitle {
+    margin-top: 2px;
+    font-size: 18px;
+  }
+
+  .emptyText {
+    max-width: 460px;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+
+  .emptyButtons {
+    margin-top: 4px;
+  }
+
+  .emptyButton.emptyButton {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+
+  .foot {
+    display: none;
+  }
+}
+

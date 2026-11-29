@@ -86,6 +86,22 @@ const schema = z.object({
     blankToUndefined,
     z.coerce.number({ error: "must be a whole number" }).int("must be a whole number").positive("must be above 0").optional(),
   ),
+  // The private Vercel Blob store that keeps the original lesson files. Missing = files are not kept.
+  BLOB_READ_WRITE_TOKEN: optionalText,
+  // Keeps test files and real files apart in the one store: "dev" here, "live" on Render.
+  LESSON_FILES_PREFIX: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9-]+$/i, "may only use letters, numbers and -, like dev or live")
+      .default("dev"),
+  ),
+  // "vercel" (the real store) or "memory" (only for npm run test-lesson-files).
+  LESSON_FILES_STORE: z.preprocess(
+    blankToUndefined,
+    z.enum(["vercel", "memory"], { error: "must be vercel or memory" }).default("vercel"),
+  ),
   NODE_ENV: optionalText,
 });
 
@@ -115,6 +131,12 @@ export const env = {
   groqModel: parsed.data.GROQ_MODEL,
   aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,
   aiOrder: parsed.data.AI_ORDER as AiProviderName[],
+  /** Never print or log this: anyone with it can read and delete the kept lesson files. */
+  blobToken: parsed.data.BLOB_READ_WRITE_TOKEN,
+  /** The folder in the Blob store for this server's lesson files ("dev" or "live"). */
+  lessonFilesPrefix: parsed.data.LESSON_FILES_PREFIX,
+  /** Where lesson files are kept: the real Vercel Blob store, or in memory (test script only). */
+  lessonFilesStore: parsed.data.LESSON_FILES_STORE,
   /** Test only: mark every Nth unmarked card. Always off in production (NODE_ENV=production). */
   devMarkEvery: parsed.data.NODE_ENV === "production" ? undefined : parsed.data.DEV_MARK_EVERY,
 };

@@ -4,7 +4,7 @@
  */
 import type { QuestionCard, TemplateId } from '../../content/questionCard'
 import { getToken } from '../../session/authToken'
-import { api, API_URL, checkLoginEnded, errorFromBody, networkError } from './client'
+import { api, API_URL, apiFile, checkLoginEnded, errorFromBody, networkError } from './client'
 
 // ---------- Shapes the backend sends ----------
 
@@ -67,6 +67,20 @@ export interface ServerLessonItem {
   games: TemplateId[]
   createdAt: string
   counts: LessonCounts
+  /** The original file is kept (GET /api/lessons/:id/file works). */
+  hasFile?: boolean
+}
+
+/**
+ * The original file of a lesson:
+ * - kept: it can be opened (GET /api/lessons/:id/file)
+ * - notKept: uploaded after files were kept, but it couldn't be (note says why)
+ * - old: uploaded before KIDDEX kept lesson files
+ */
+export type LessonFileState = 'kept' | 'notKept' | 'old'
+export interface LessonFileInfo {
+  state: LessonFileState
+  note: 'full' | 'error' | 'off' | null
 }
 
 /** GET /api/lessons: active lessons only, each with how many different Students played it. */
@@ -99,6 +113,8 @@ export interface ServerLesson extends ServerLessonItem {
   summary: Partial<Record<TemplateId, { count: number; needed: number; enough: boolean }>>
   questions: ServerQuestion[]
   units?: LessonUnit[]
+  /** Missing on a backend from before lesson files were kept: treat as "old". */
+  file?: LessonFileInfo
 }
 
 export interface GenerateInput {
@@ -182,6 +198,10 @@ export const lessonsApi = {
   keepQuestion: (questionId: string) => api<ServerQuestion>(`/api/questions/${enc(questionId)}/keep`, { method: 'POST' }),
   removeQuestion: (questionId: string) => api<void>(`/api/questions/${enc(questionId)}`, { method: 'DELETE' }),
   approveAll: (lessonId: string) => api<ServerLesson>(`/api/lessons/${enc(lessonId)}/approve-all`, { method: 'POST' }),
+  /** The original file (owner only). 404 FILE_NOT_KEPT when it wasn't kept. */
+  file: (lessonId: string, signal?: AbortSignal) => apiFile(`/api/lessons/${enc(lessonId)}/file`, signal),
+  /** A kept Word file as HTML, pictures included. Clean it (DOMPurify) before showing it. */
+  filePage: (lessonId: string) => api<{ html: string }>(`/api/lessons/${enc(lessonId)}/file/page`),
 }
 
 /** React Query keys for lesson data. */
@@ -191,4 +211,7 @@ export const lessonKeys = {
   archived: ['lessons', 'archived'] as const,
   one: (lessonId: string) => ['lesson', lessonId] as const,
   text: (lessonId: string) => ['lesson', lessonId, 'text'] as const,
+  /** The original file's bytes and the Word page: memory only, dropped when the window closes. */
+  file: (lessonId: string) => ['lesson', lessonId, 'file'] as const,
+  filePage: (lessonId: string) => ['lesson', lessonId, 'file-page'] as const,
 }

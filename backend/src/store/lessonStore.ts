@@ -8,6 +8,7 @@ import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
 import type { Prisma, Lesson as LessonRow, Question as QuestionRow } from "../generated/prisma/client";
 import { lessonErrors } from "../lessons/lessonErrors";
+import type { FileNote } from "../lessons/lessonFiles";
 import type { LessonText } from "../lessons/readLessonFile";
 
 /** The order of the games in the Check list. */
@@ -45,6 +46,10 @@ export interface Lesson {
   approvedAt: string | null;
   /** Set by Archive (hidden from Students and the Teacher's lists); null = active. */
   archivedAt: string | null;
+  /** Where the original file is kept in the private Blob store. Never sent to a browser. null = not kept. */
+  fileKey: string | null;
+  /** Why the file wasn't kept: "full" | "error" | "off". null = kept, or a lesson from before files were kept. */
+  fileNote: FileNote | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,6 +78,8 @@ export type NewLesson = Omit<
   | "makingStartedAt"
   | "approvedAt"
   | "archivedAt"
+  | "fileKey"
+  | "fileNote"
   | "createdAt"
   | "updatedAt"
 >;
@@ -125,6 +132,8 @@ function toSummary(row: Omit<LessonRow, "units">): LessonSummary {
     makingStartedAt: iso(row.makingStartedAt),
     approvedAt: iso(row.approvedAt),
     archivedAt: iso(row.archivedAt),
+    fileKey: row.fileKey,
+    fileNote: row.fileNote as FileNote | null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -212,6 +221,16 @@ export function createLesson(data: NewLesson): Promise<Lesson> {
       data: { ...data, units: data.units as unknown as Prisma.InputJsonValue },
     });
     return toLesson(row);
+  });
+}
+
+/** Saves where the original file is kept (key), or why it wasn't (note). Only right after the upload. */
+export function setLessonFile(lessonId: string, file: { key: string } | { note: FileNote }): Promise<void> {
+  return db(async () => {
+    await prisma.lesson.update({
+      where: { id: lessonId },
+      data: "key" in file ? { fileKey: file.key, fileNote: null } : { fileKey: null, fileNote: file.note },
+    });
   });
 }
 
@@ -327,18 +346,25 @@ export type DeleteResult = "deleted" | "not_found" | "making" | "archive_first" 
  * - "making": never deleted.
  * The delete itself repeats the rules in its WHERE, so a round saved in between
  * can't be deleted by surprise: that answers "archive_first".
+ * fileKey: the kept original file, which the caller deletes once the row is gone
+ * (only set when the answer is "deleted").
  */
-export function deleteLesson(ownerId: string, lessonId: string, confirmed = false): Promise<DeleteResult> {
+export function deleteLesson(
+  ownerId: string,
+  lessonId: string,
+  confirmed = false,
+): Promise<{ result: DeleteResult; fileKey: string | null }> {
   return db(async () => {
     const lesson = await prisma.lesson.findFirst({
       where: ownLessonWhere(ownerId, lessonId),
-      select: { status: true, archivedAt: true, _count: { select: { gameRounds: true } } },
+      select: { status: true, archivedAt: true, fileKey: true, _count: { select: { gameRounds: true } } },
     });
-    if (!lesson) return "not_found";
-    if (lesson.status === "making") return "making";
+    const answer = (result: DeleteResult) => ({ result, fileKey: result === "deleted" ? (lesson?.fileKey ?? null) : null });
+    if (!lesson) return answer("not_found");
+    if (lesson.status === "making") return answer("making");
     const played = lesson._count.gameRounds > 0;
-    if (played && !lesson.archivedAt) return "archive_first";
-    if (played && !confirmed) return "confirm_needed";
+    if (played && !lesson.archivedAt) return answer("archive_first");
+    if (played && !confirmed) return answer("confirm_needed");
 
     const { count } = await prisma.lesson.deleteMany({
       where: {
@@ -347,7 +373,7 @@ export function deleteLesson(ownerId: string, lessonId: string, confirmed = fals
         ...(played ? { archivedAt: { not: null } } : { gameRounds: { none: {} } }),
       },
     });
-    return count > 0 ? "deleted" : "archive_first";
+    return answer(count > 0 ? "deleted" : "archive_first");
   });
 }
 

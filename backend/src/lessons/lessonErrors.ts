@@ -40,6 +40,13 @@ export const lessonErrors = {
   archiveFirst: () => new AppError(409, "ARCHIVE_FIRST", "Students played this lesson. Archive it instead."),
   confirmNeeded: () => new AppError(400, "CONFIRM_NEEDED", "Please tick the box to confirm."),
 
+  // The kept original file
+  fileNotKept: () => new AppError(404, "FILE_NOT_KEPT", "The original file wasn’t kept for this lesson."),
+  notAWordFile: () => new AppError(400, "NOT_A_WORD_FILE", "Only Word files can be shown as a page."),
+  pageTooBig: () => new AppError(413, "PAGE_TOO_BIG", "This Word file is too big to show here. Use Download."),
+  fileUnavailable: () =>
+    new AppError(503, "FILE_UNAVAILABLE", "We can't open the original file right now. Please try again in a minute."),
+
   // Making questions
   notEnoughText: () =>
     new AppError(422, "NOT_ENOUGH_TEXT", "This file does not have enough text to make questions."),
