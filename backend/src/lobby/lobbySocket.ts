@@ -4,13 +4,18 @@
 // Who can connect (the login token goes in the handshake, `auth: { token }`):
 //   - a Student who finished their setup (has a kid and a buddy): they join their own
 //     section's Lobby and their classmates see them walk around;
-//   - a Teacher, with `auth: { token, sectionId }` for one of THEIR sections: view only.
-//     They see the Students but are never shown to them, and can't send anything.
+//   - a Teacher, with `auth: { token, sectionId }` for one of THEIR sections: they see the
+//     Students, and the Students see them as Ollie (with the Teacher's name tag) walking
+//     around. The Teacher sends only where Ollie is: no emotes, no text.
 //
 // Page -> server:  "move"  { x, y, seat }   (floor units; seat = chair number or null)
 //                  "emote" n                (one of the 5 emote buttons, 0..4; never typed text)
+//                  "ollie" { x, y, desk }   (the Teacher only: where Ollie is; desk = sitting on it)
 // Server -> page:  "everyone" [players]     (right after connecting: who is here)
 //                  "join" player, "leave" pid, "move" { pid, x, y, seat }, "emote" { pid, emote }
+//                  "teacher" { name, x, y, desk }  (the Teacher is here, or Ollie moved; also right
+//                                           after "everyone" when the Teacher is already here)
+//                  "teacherLeave"           (the Teacher left: Ollie goes back behind the desk)
 //                  "replaced"               (the same Student opened the Lobby in another tab)
 // A player has no School ID and no database id (see LobbyPlayer).
 // Never log a token or a School ID.
@@ -22,14 +27,14 @@ import { env } from "../config/env";
 import { prisma } from "../db/prisma";
 import { levelFromXp } from "../games/rewards";
 import { setLobbyServer, studentRoomOf } from "./lobbyKick";
-import { LobbyRooms, readEmote, readSpot } from "./lobbyRooms";
+import { LobbyRooms, readEmote, readSpot, readTeacherSpot } from "./lobbyRooms";
 
 /** The connect answers the page understands (Socket.IO "connect_error" message). */
 export type LobbyRefusal = "LOGIN_NEEDED" | "SETUP_NEEDED" | "NO_SECTION" | "DB_UNAVAILABLE";
 
 type Who =
   | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3] }
-  | { role: "teacher"; sectionId: string };
+  | { role: "teacher"; sectionId: string; name: string };
 
 const roomOf = (sectionId: string) => `section:${sectionId}`;
 
@@ -61,9 +66,12 @@ async function whoIs(auth: unknown): Promise<Who> {
     const account = await accountTables.teacher.findForCheck(teacher.accountId);
     if (!account || !account.active || account.tokenVersion !== teacher.tokenVersion) throw refuse("LOGIN_NEEDED");
     if (typeof sectionId !== "string" || sectionId.length > 100) throw refuse("NO_SECTION");
-    const section = await prisma.section.findFirst({ where: { id: sectionId, teacherId: account.id }, select: { id: true } });
+    const section = await prisma.section.findFirst({
+      where: { id: sectionId, teacherId: account.id },
+      select: { id: true, teacher: { select: { name: true } } },
+    });
     if (!section) throw refuse("NO_SECTION");
-    return { role: "teacher", sectionId: section.id };
+    return { role: "teacher", sectionId: section.id, name: section.teacher.name };
   }
 
   throw refuse("LOGIN_NEEDED");
@@ -96,9 +104,22 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     const room = roomOf(who.sectionId);
     void socket.join(room);
 
-    // The Teacher only looks.
+    // The Teacher: sees the Students, and is Ollie to them.
     if (who.role === "teacher") {
-      socket.emit("everyone", rooms.players(who.sectionId));
+      const { sectionId } = who;
+      socket.emit("everyone", rooms.players(sectionId));
+      socket.to(room).emit("teacher", rooms.teacherJoin(sectionId, socket.id, who.name));
+
+      socket.on("ollie", (value: unknown) => {
+        const spot = readTeacherSpot(value);
+        if (!spot) return;
+        const teacher = rooms.teacherMove(sectionId, socket.id, spot);
+        if (teacher) socket.to(room).emit("teacher", teacher);
+      });
+
+      socket.on("disconnect", () => {
+        if (rooms.teacherLeave(sectionId, socket.id)) socket.to(room).emit("teacherLeave");
+      });
       return;
     }
 
@@ -112,6 +133,8 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
       old?.disconnect(true);
     }
     socket.emit("everyone", others);
+    const teacher = rooms.teacherOf(sectionId);
+    if (teacher) socket.emit("teacher", teacher);
     socket.to(room).emit("join", player);
 
     socket.on("move", (value: unknown) => {

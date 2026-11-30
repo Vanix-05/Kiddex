@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { Zoom } from '../game/LobbyGame'
+import type { LiveStatus } from '../live/liveLobby'
 import { LobbyIcon } from './icons'
 import { IS_TOUCH } from './touch'
 import styles from './ui.module.css'
@@ -14,6 +15,7 @@ import styles from './ui.module.css'
 export function ViewerHud({
   section,
   studentsHere,
+  live,
   zoom,
   showHint,
   onBack,
@@ -24,6 +26,8 @@ export function ViewerHud({
   /** e.g. "Grade 4 – Sampaguita" */
   section: string
   studentsHere: number
+  /** The live Lobby's state; 'sample': the dev page, which never connects. */
+  live: LiveStatus | 'sample'
   zoom: Zoom
   /** "WASD or click to move", until the first move. */
   showHint: boolean
@@ -65,7 +69,19 @@ export function ViewerHud({
 
       <div className={styles.topRight}>
         <div className={styles.online} role="status">
-          {studentsHere === 0 ? (
+          {live === 'sample' ? (
+            'Sample view: no live Students'
+          ) : live === 'connecting' ? (
+            <>
+              <span className={`${styles.dot} ${styles.dotWait}`} aria-hidden="true" />
+              Connecting to the classroom…
+            </>
+          ) : live !== 'live' ? (
+            <>
+              <span className={`${styles.dot} ${styles.dotOff}`} aria-hidden="true" />
+              Can&apos;t reach the live classroom
+            </>
+          ) : studentsHere === 0 ? (
             'No students are in the classroom right now.'
           ) : (
             <>

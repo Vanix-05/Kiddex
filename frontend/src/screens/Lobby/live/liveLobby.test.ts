@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMOTES } from '../game/emotes'
 import { SEATS } from '../game/room'
-import { classmateOf, spotOf, type LivePlayer } from './liveLobby'
+import { classmateOf, spotOf, teacherOf, type LivePlayer } from './liveLobby'
 
 const player = (extra: Partial<LivePlayer> = {}): LivePlayer => ({
   pid: 'p1',
@@ -48,5 +48,17 @@ describe('live Lobby', () => {
   it('matches the backend copies (SEAT_COUNT 12, EMOTE_COUNT 5)', () => {
     expect(SEATS.length).toBe(12)
     expect(EMOTES.length).toBe(5)
+  })
+})
+
+describe('teacherOf (the Teacher as Ollie)', () => {
+  it('reads the Teacher the server sends', () => {
+    expect(teacherOf({ name: ' Ms. Cruz ', x: 3, y: 4.5, desk: false })).toEqual({ name: 'Ms. Cruz', x: 3, y: 4.5, desk: false })
+  })
+  it('refuses anything else', () => {
+    expect(teacherOf(null)).toBeNull()
+    expect(teacherOf({ name: 'Ms. Cruz', x: 3, y: 4 })).toBeNull()
+    expect(teacherOf({ name: 'Ms. Cruz', x: '3', y: 4, desk: true })).toBeNull()
+    expect(teacherOf({ name: 'Ms. Cruz', x: NaN, y: 4, desk: true })).toBeNull()
   })
 })

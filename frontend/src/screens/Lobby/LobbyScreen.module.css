@@ -85,6 +85,21 @@
   border-color: var(--color-lobby-chip);
 }
 
+/* The Teacher, walking as Ollie (the Students' view). */
+.tagTeacher {
+  z-index: 1;
+  color: var(--color-lobby-chip);
+  background: var(--color-card-border);
+}
+
+.tagTeacher small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
 /* ---------- Emote bubbles ---------- */
 
 /* About 2x the old size, so emotes read from across the room. The game places

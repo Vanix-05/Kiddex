@@ -254,6 +254,30 @@
   border: 2px solid var(--color-lobby-online-edge);
 }
 
+/* The Teacher's chip while connecting (pulses) or when the live classroom can't be reached. */
+.dotWait {
+  background: var(--color-button-bg);
+  border-color: var(--color-focus-ring);
+  animation: dotPulse 1.2s ease-in-out infinite;
+}
+
+.dotOff {
+  background: var(--color-lobby-key-edge);
+  border-color: var(--color-card-border);
+}
+
+@keyframes dotPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dotWait {
+    animation: none;
+  }
+}
+
 /* ---------- Bottom corners ---------- */
 
 .pill {

@@ -2,7 +2,7 @@
 // and no database. Prints PASS or FAIL for each rule.
 import fs from "node:fs";
 import path from "node:path";
-import { EMOTE_GAP_MS, LobbyRooms, MAX_MOVES_PER_SECOND, ROOM_D, ROOM_W, START_SPOT, readEmote, readSpot } from "../lobby/lobbyRooms";
+import { DESK_SPOT, EMOTE_GAP_MS, LobbyRooms, MAX_MOVES_PER_SECOND, ROOM_D, ROOM_W, START_SPOT, readEmote, readSpot, readTeacherSpot } from "../lobby/lobbyRooms";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -59,6 +59,28 @@ check("emote: 0..4 only", readEmote(0) === 0 && readEmote(4) === 4 && readEmote(
   check("leave: gone from the section", rooms.players("sec-1").length === 1);
 }
 
+// ---------- The Teacher's Ollie ----------
+check("ollie spot: kept (2 decimals)", JSON.stringify(readTeacherSpot({ x: 5.123, y: 6.789, desk: false })) === JSON.stringify({ x: 5.12, y: 6.79, desk: false }));
+check("ollie spot: desk must be true or false", readTeacherSpot({ x: 5, y: 6 }) === null && readTeacherSpot({ x: 5, y: 6, desk: "yes" }) === null);
+check("ollie spot: outside the room is refused", readTeacherSpot({ x: -1, y: 6, desk: false }) === null && readTeacherSpot(null) === null);
+{
+  const rooms = new LobbyRooms();
+  check("teacher: nobody at first", rooms.teacherOf("sec-1") === null);
+  const t = rooms.teacherJoin("sec-1", "conn-t", "Ms. Cruz");
+  check("teacher: starts on the desk", t.desk && t.x === DESK_SPOT.x && t.y === DESK_SPOT.y && t.name === "Ms. Cruz");
+  check("teacher: only in their section", rooms.teacherOf("sec-1") !== null && rooms.teacherOf("sec-2") === null);
+  check("teacher: not a Student", rooms.players("sec-1").length === 0);
+  const m = rooms.teacherMove("sec-1", "conn-t", { x: 8, y: 9, desk: false }, 10_000);
+  check("teacher move: saved", m?.x === 8 && m.y === 9 && !m.desk);
+  let kept = 0;
+  for (let i = 0; i < MAX_MOVES_PER_SECOND + 10; i++) if (rooms.teacherMove("sec-1", "conn-t", { x: 8, y: 9, desk: false }, 20_000 + i)) kept++;
+  check(`teacher move: at most ${MAX_MOVES_PER_SECOND} a second`, kept === MAX_MOVES_PER_SECOND);
+  rooms.teacherJoin("sec-1", "conn-t2", "Ms. Cruz");
+  check("teacher second tab: takes over", rooms.teacherMove("sec-1", "conn-t", { x: 3, y: 3, desk: false }, 30_000) === null);
+  check("teacher second tab: the old tab closing changes nothing", !rooms.teacherLeave("sec-1", "conn-t") && rooms.teacherOf("sec-1") !== null);
+  check("teacher leave: gone", rooms.teacherLeave("sec-1", "conn-t2") && rooms.teacherOf("sec-1") === null);
+}
+
 // ---------- The copies match the frontend ----------
 const roomFile = path.resolve(__dirname, "../../../frontend/src/screens/Lobby/game/room.ts");
 if (!fs.existsSync(roomFile)) {
@@ -68,6 +90,7 @@ if (!fs.existsSync(roomFile)) {
   check("same as frontend: room width", new RegExp(`RW = ${ROOM_W}\\b`).test(room));
   check("same as frontend: room depth", new RegExp(`RD = ${ROOM_D}\\b`).test(room));
   check("same as frontend: START", room.includes(`START = { x: ${START_SPOT.x}, y: ${START_SPOT.y} }`));
+  check("same as frontend: the desk spot", room.includes(`ax: ${DESK_SPOT.x}, ay: ${DESK_SPOT.y} }`));
   // SEAT_COUNT and EMOTE_COUNT are checked on the frontend side (liveLobby.test.ts).
 }
 

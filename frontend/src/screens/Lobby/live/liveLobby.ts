@@ -24,6 +24,25 @@ export interface LivePlayer {
   seat: number | null
 }
 
+/** The Teacher, as the Students see them: Ollie with the Teacher's name tag. */
+export interface LiveTeacher {
+  /** e.g. "Ms. Cruz" */
+  name: string
+  x: number
+  y: number
+  /** Sitting on the Teacher's Desk. */
+  desk: boolean
+}
+
+/** The Teacher from the server, or null if anything in it is unknown here. */
+export function teacherOf(t: unknown): LiveTeacher | null {
+  if (typeof t !== 'object' || t === null) return null
+  const { name, x, y, desk } = t as Record<string, unknown>
+  if (typeof name !== 'string' || typeof x !== 'number' || typeof y !== 'number' || typeof desk !== 'boolean') return null
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+  return { name: name.trim().slice(0, 60) || 'Teacher', x, y, desk }
+}
+
 /** Who connects: a Student (into their own section's Lobby), or a Teacher looking at one of their sections. */
 export type LiveWho = { role: 'student' } | { role: 'teacher'; sectionId: string }
 

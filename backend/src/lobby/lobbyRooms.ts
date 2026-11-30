@@ -70,12 +70,51 @@ export function readEmote(value: unknown): number | null {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) < EMOTE_COUNT ? (value as number) : null;
 }
 
+/**
+ * The Teacher's Ollie, as the section's Students see him: the Teacher's name (on
+ * his name tag), where he is, and whether he sits on the Teacher's Desk.
+ */
+export interface LobbyTeacher {
+  name: string;
+  x: number;
+  y: number;
+  desk: boolean;
+}
+
+/** Where the Teacher says Ollie is. */
+export interface TeacherSpot {
+  x: number;
+  y: number;
+  desk: boolean;
+}
+
+/** The front of the Teacher's Desk (frontend room.ts DESK_SEAT ax, ay): Ollie starts sitting on it. */
+export const DESK_SPOT: TeacherSpot = { x: 2.75, y: 3.45, desk: true };
+
+/** The Teacher's spot from the page, or null when it isn't one. */
+export function readTeacherSpot(value: unknown): TeacherSpot | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { desk } = value as { desk?: unknown };
+  if (typeof desk !== "boolean") return null;
+  const spot = readSpot({ ...(value as object), seat: null });
+  return spot && { x: spot.x, y: spot.y, desk };
+}
+
+interface TeacherVisit {
+  connectionId: string;
+  teacher: LobbyTeacher;
+  moveWindowStart: number;
+  movesInWindow: number;
+}
+
 /** Where a Student is until their page sends its first spot (frontend room.ts START). */
 export const START_SPOT: Spot = { x: 13.6, y: 6.6, seat: null };
 
 export class LobbyRooms {
   /** sectionId -> studentId -> member */
   private rooms = new Map<string, Map<string, Member>>();
+  /** sectionId -> the Teacher's visit (one per section: the newest tab wins) */
+  private teachers = new Map<string, TeacherVisit>();
 
   /**
    * A Student comes into their section's Lobby. If the same Student is already
@@ -136,6 +175,42 @@ export class LobbyRooms {
   /** Everyone in a section's Lobby now (for the Teacher's view-only visit). */
   players(sectionId: string): LobbyPlayer[] {
     return [...(this.rooms.get(sectionId)?.values() ?? [])].map((m) => m.player);
+  }
+
+  /**
+   * The Teacher comes into their section's Lobby: the Students see Ollie leave
+   * his place behind the desk and sit on it. A second tab takes over (the newest wins).
+   */
+  teacherJoin(sectionId: string, connectionId: string, name: string): LobbyTeacher {
+    const teacher: LobbyTeacher = { name, ...DESK_SPOT };
+    this.teachers.set(sectionId, { connectionId, teacher, moveWindowStart: 0, movesInWindow: 0 });
+    return teacher;
+  }
+
+  /** Saves the Teacher's move. null = ignore it (not the shown tab, or too many moves this second). */
+  teacherMove(sectionId: string, connectionId: string, spot: TeacherSpot, now = Date.now()): LobbyTeacher | null {
+    const visit = this.teachers.get(sectionId);
+    if (!visit || visit.connectionId !== connectionId) return null;
+    if (now - visit.moveWindowStart >= 1000) {
+      visit.moveWindowStart = now;
+      visit.movesInWindow = 0;
+    }
+    if (++visit.movesInWindow > MAX_MOVES_PER_SECOND) return null;
+    Object.assign(visit.teacher, spot);
+    return visit.teacher;
+  }
+
+  /** The Teacher's connection closed. true = Ollie goes back behind the desk (it was the shown tab). */
+  teacherLeave(sectionId: string, connectionId: string): boolean {
+    const visit = this.teachers.get(sectionId);
+    if (!visit || visit.connectionId !== connectionId) return false;
+    this.teachers.delete(sectionId);
+    return true;
+  }
+
+  /** The Teacher in a section's Lobby now, or null. */
+  teacherOf(sectionId: string): LobbyTeacher | null {
+    return this.teachers.get(sectionId)?.teacher ?? null;
   }
 
   private memberOf(sectionId: string, studentId: string, connectionId: string): Member | null {

@@ -75,7 +75,7 @@ export interface FloorSpot {
   seat: number | null
 }
 
-/** The Teacher's Ollie, as a walker id (and its name tag's anchor key). */
+/** The Teacher's Ollie, as a walker id (and its name tag's anchor key), in both views. */
 export const TEACHER_ID = 'teacher'
 
 export interface LobbyOptions {
@@ -135,6 +135,15 @@ export interface LobbyEvents {
   spot?: (spot: FloorSpot) => void
   /** The Student showed an emote (its number in EMOTES): the live Lobby sends it too. */
   emoted?: (emote: number) => void
+  /** The Teacher's view: where Ollie is now (the live Lobby sends it to the Students). */
+  ollie?: (spot: OllieSpot) => void
+}
+
+/** Where the Teacher's Ollie is: a floor spot, and whether he sits on the Teacher's Desk. */
+export interface OllieSpot {
+  x: number
+  y: number
+  desk: boolean
 }
 
 const WALK_KEYS: Record<string, readonly [number, number]> = {
@@ -240,6 +249,10 @@ export class LobbyGame {
   private outside: Outside | null = null
   private parallax: Parallax | null = null
   private ollie: Sprite | null = null
+  /** Ollie behind the desk (the Students' view): hidden while the Teacher is here as Ollie. */
+  private ollieView: Container | null = null
+  /** The Students' view: the Teacher, as Ollie, while they have the Lobby open (live). */
+  private teacherOllie: Walker | null = null
   private furniture: Furniture | null = null
   private news: ZoneNews = {}
   private wheelSpin = 0
@@ -448,29 +461,38 @@ export class LobbyGame {
       // The Teacher is Ollie: no walking art, so he hops. He starts sitting on
       // the Teacher's Desk every visit. Tapping him does nothing (the mission
       // reminder is for Students).
-      const texture = this.ollieTexture
-      const { width: w, height: h } = texture
-      const lids: Lid[] = OLLIE_LIDS.map((eye) => ({
-        x: (eye.x - 0.5) * w,
-        y: (eye.y - 1) * h,
-        rx: (OLLIE_LID_W * w) / 2,
-        ry: (OLLIE_LID_H * h) / 2,
-      }))
-      this.me = new Walker({
-        id: TEACHER_ID,
-        you: true,
-        speed: STUDENT_SPEED,
-        kid: { texture, anchorX: 0.5, anchorY: 1, bodyPx: h },
-        seats: this.seats,
-        onTapKid: () => {},
-        style: 'hop',
-        bodyHeight: TEACHER_OLLIE_HEIGHT,
-        lids,
-      })
-      this.me.place(DESK_SEAT.ax, DESK_SEAT.ay)
-      this.me.sit(DESK_SEAT, true)
+      this.me = this.makeTeacherOllie(true, () => {})
     }
 
+  }
+
+  /**
+   * The Teacher as Ollie: no walking art, so he hops. Starts sitting on the
+   * Teacher's Desk. `you`: the Teacher's own view.
+   */
+  private makeTeacherOllie(you: boolean, onTap: () => void): Walker {
+    const texture = this.ollieTexture as Texture
+    const { width: w, height: h } = texture
+    const lids: Lid[] = OLLIE_LIDS.map((eye) => ({
+      x: (eye.x - 0.5) * w,
+      y: (eye.y - 1) * h,
+      rx: (OLLIE_LID_W * w) / 2,
+      ry: (OLLIE_LID_H * h) / 2,
+    }))
+    const ollie = new Walker({
+      id: TEACHER_ID,
+      you,
+      speed: you ? STUDENT_SPEED : CLASSMATE_SPEED,
+      kid: { texture, anchorX: 0.5, anchorY: 1, bodyPx: h },
+      seats: this.seats,
+      onTapKid: onTap,
+      style: 'hop',
+      bodyHeight: TEACHER_OLLIE_HEIGHT,
+      lids,
+    })
+    ollie.place(DESK_SEAT.ax, DESK_SEAT.ay)
+    ollie.sit(DESK_SEAT, true)
+    return ollie
   }
 
   /** Draws the room for the current angle. Everyone keeps their place. */
@@ -509,9 +531,12 @@ export class LobbyGame {
       ollieView.addChild(new Graphics().ellipse(0, 0, 26, 9).fill({ color: 0x4a2c17, alpha: 0.16 }), ollie)
       ollieView.position.set(...this.proj.P(OLLIE_AT.x, OLLIE_AT.y))
       scene.add(ollieView, OLLIE_AT.x, OLLIE_AT.y)
+      ollieView.visible = !this.teacherOllie
       this.ollie = ollie
+      this.ollieView = ollieView
     } else {
       this.ollie = null
+      this.ollieView = null
       this.addDeskTap()
     }
 
@@ -754,6 +779,46 @@ export class LobbyGame {
     this.depthDirty = true
   }
 
+  /**
+   * The Students' view: the Teacher is here (or Ollie moved). Ollie leaves his
+   * place behind the desk and follows the Teacher's moves, hopping. Tapping him
+   * opens Ollie's mission card, as at the desk.
+   */
+  teacherHere(at: OllieSpot) {
+    if (this.dead || this.viewer || !this.ollieTexture) return
+    let ollie = this.teacherOllie
+    if (!ollie) {
+      ollie = this.makeTeacherOllie(false, () => this.inputEnabled && this.events.tapZone('ollie'))
+      if (!at.desk) {
+        ollie.stand()
+        ollie.stop()
+        ollie.place(at.x, at.y)
+      }
+      this.teacherOllie = ollie
+      this.classmates.push(ollie)
+      if (this.scene) ollie.attach(this.scene)
+      if (this.ollieView) this.ollieView.visible = false
+      this.depthDirty = true
+      return
+    }
+    ollie.moveTo(at.x, at.y, at.desk ? DESK_SEAT : null)
+  }
+
+  /** The Students' view: the Teacher left. Ollie is back behind the desk. */
+  teacherLeft() {
+    const ollie = this.teacherOllie
+    if (!ollie) return
+    this.teacherOllie = null
+    const i = this.classmates.indexOf(ollie)
+    if (i >= 0) this.classmates.splice(i, 1)
+    ollie.stand()
+    ollie.detach()
+    ollie.destroy()
+    if (this.bubbles.delete(TEACHER_ID)) this.events.bubble(TEACHER_ID, null)
+    if (this.ollieView) this.ollieView.visible = true
+    this.depthDirty = true
+  }
+
   /** A classmate left. */
   removeClassmate(id: string) {
     const i = this.classmates.findIndex((c) => c.id === id)
@@ -789,20 +854,24 @@ export class LobbyGame {
   /** Sends the Student's spot when it changed (at most every SPOT_EVERY_S), or now with `force`. */
   private sendSpot(dt: number, force = false) {
     const me = this.me
-    const send = this.events.spot
-    if (!me || !send || this.viewer) return
+    const send = this.viewer ? this.events.ollie : this.events.spot
+    if (!me || !send) return
     this.spotIn -= dt
     if (!force && this.spotIn > 0) return
+    const x = Math.round(me.x * 100) / 100
+    const y = Math.round(me.y * 100) / 100
     const seat = me.seat ? SEATS.indexOf(me.seat) : -1
-    const spot: FloorSpot = { x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, seat: seat >= 0 ? seat : null }
-    const key = `${spot.x},${spot.y},${spot.seat}`
+    // The Teacher's Ollie: his only seat is the Teacher's Desk.
+    const desk = me.seat === DESK_SEAT
+    const key = this.viewer ? `${x},${y},${desk}` : `${x},${y},${seat}`
     if (!force && key === this.lastSpot) return
     this.lastSpot = key
     this.spotIn = SPOT_EVERY_S
-    send(spot)
+    if (this.viewer) this.events.ollie?.({ x, y, desk })
+    else this.events.spot?.({ x, y, seat: seat >= 0 ? seat : null })
   }
 
-  /** The live Lobby (re)connected: send the Student's spot now. */
+  /** The live Lobby (re)connected: send the Student's (or the Teacher's Ollie's) spot now. */
   resendSpot() {
     this.sendSpot(0, true)
   }
@@ -997,6 +1066,7 @@ export class LobbyGame {
     let best: (NearAction & { run: () => void }) | null = null
     let bestDist = Infinity
     for (const mate of this.classmates) {
+      if (mate === this.teacherOllie) continue
       const d = Math.hypot(mate.x - me.x, mate.y - me.y)
       if (d < 1.3 && d < bestDist) {
         bestDist = d

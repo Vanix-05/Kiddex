@@ -3,10 +3,10 @@ import { io, type Socket } from 'socket.io-client'
 import { getToken } from '../../../session/authToken'
 import { studentApi } from '../../../session/studentApi'
 import { API_URL } from '../../../teacher/api/client'
-import type { CastMember, LobbyGame, FloorSpot } from '../game/LobbyGame'
+import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
 import { buddyPicture, kidPicture } from '../useLobbyCast'
-import { classmateOf, FINAL_REFUSALS, spotOf, type LivePlayer, type LiveStatus, type LiveWho } from './liveLobby'
+import { classmateOf, FINAL_REFUSALS, spotOf, teacherOf, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho } from './liveLobby'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
 export interface LiveClassmate extends Classmate {
@@ -25,6 +25,8 @@ interface Known {
  * Real classmates in the Lobby: the Students of the same section who have the
  * Lobby open right now (Socket.IO). They come in, walk, sit, emote and leave
  * live. The Student's own spot and emotes go to them (sendSpot, sendEmote).
+ * The Teacher comes in as Ollie: the Students see him walk (`teacher`), and the
+ * Teacher's page sends where Ollie is (sendOllie).
  *
  * `who` null: nobody connects (the dev Lobby). The room opens without waiting
  * for this: Render's free server can take about a minute to wake up, and the
@@ -32,7 +34,12 @@ interface Known {
  */
 export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   const [classmates, setClassmates] = useState<LiveClassmate[]>([])
+  /** Everyone here, also those whose pictures are still being drawn (the Teacher's count). */
+  const [here, setHere] = useState(0)
   const [status, setStatus] = useState<LiveStatus>(who ? 'connecting' : 'offline')
+  /** The Students' view: the Teacher, while they are here (their name, and whether Ollie is on the desk). */
+  const [teacher, setTeacher] = useState<{ name: string; desk: boolean } | null>(null)
+  const teacherRef = useRef<LiveTeacher | null>(null)
   const socketRef = useRef<Socket | null>(null)
   const known = useRef(new Map<string, Known>())
   const gameRef = useRef(game)
@@ -53,6 +60,7 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     gameRef.current = game
     if (!game) return
     for (const k of known.current.values()) if (k.member) game.addClassmate(k.member, k.spot)
+    if (teacherRef.current) game.teacherHere(teacherRef.current)
     // The classmates should see where the Student starts.
     game.resendSpot()
   }, [game])
@@ -69,6 +77,7 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       if (!mate || people.has(mate.id)) return
       const entry: Known = { mate, spot: spotOf(player), member: null }
       people.set(mate.id, entry)
+      setHere(people.size)
       drawing = drawing.then(async () => {
         if (!alive || people.get(mate.id) !== entry) return
         try {
@@ -84,11 +93,19 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     }
     const remove = (pid: string) => {
       if (!people.delete(pid)) return
+      setHere(people.size)
       gameRef.current?.removeClassmate(pid)
       publish()
     }
+    const teacherGone = () => {
+      if (!teacherRef.current) return
+      teacherRef.current = null
+      gameRef.current?.teacherLeft()
+      setTeacher(null)
+    }
     const removeAll = () => {
       for (const pid of [...people.keys()]) remove(pid)
+      teacherGone()
     }
 
     const socket = io(API_URL || undefined, {
@@ -119,6 +136,15 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       for (const p of players) add(p)
     })
     socket.on('join', (player: LivePlayer) => add(player))
+    // The Teacher came in, or Ollie moved (Students only: the Teacher never gets these).
+    socket.on('teacher', (raw: unknown) => {
+      const t = teacherOf(raw)
+      if (!t || role !== 'student') return
+      teacherRef.current = t
+      gameRef.current?.teacherHere(t)
+      setTeacher((old) => (old && old.name === t.name && old.desk === t.desk ? old : { name: t.name, desk: t.desk }))
+    })
+    socket.on('teacherLeave', teacherGone)
     socket.on('leave', (pid: string) => remove(pid))
     socket.on('move', (m: { pid: string; x: number; y: number; seat: number | null }) => {
       const entry = people.get(m?.pid)
@@ -154,6 +180,10 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   const sendEmote = useCallback((emote: number) => {
     socketRef.current?.emit('emote', emote)
   }, [])
+  const sendOllie = useCallback((spot: OllieSpot) => {
+    const socket = socketRef.current
+    if (socket?.connected) socket.emit('ollie', spot)
+  }, [])
 
-  return { classmates, status, sendSpot, sendEmote }
+  return { classmates, here, status, teacher, sendSpot, sendEmote, sendOllie }
 }

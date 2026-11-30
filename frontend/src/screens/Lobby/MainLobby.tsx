@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSession } from '../../session/session'
 import { SECTION, type Look } from '../../setup/customizeData'
-import { isWalkKey, LobbyGame, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
+import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
 import { ZONE_IDS } from './game/room'
 import type { LobbyData, WheelPrize } from './lobbyData'
 import { GardenCard } from './ui/GardenCard'
@@ -164,7 +164,7 @@ export function MainLobby({
 
   // Real classmates (the live Lobby). The game sends the Student's spot and emotes through liveRef.
   const liveClassmates = useLiveClassmates(live ?? null, game)
-  const { classmates, status: liveStatus } = liveClassmates
+  const { classmates, status: liveStatus, teacher } = liveClassmates
   const liveRef = useRef(liveClassmates)
   useEffect(() => {
     liveRef.current = liveClassmates
@@ -178,6 +178,16 @@ export function MainLobby({
   if (liveStatus !== shownStatus) {
     setShownStatus(liveStatus)
     if (liveStatus === 'elsewhere') setToast({ text: 'Your classroom is open in another tab, so your classmates show there', id: -1 })
+    // The Teacher's view: once they are live, the Students in the room see them as Ollie.
+    if (liveStatus === 'live' && viewer) setToast({ text: 'Students in the classroom can see you as Ollie', id: -3 })
+  }
+
+  // The Students' view: the Teacher came in (as Ollie).
+  const teacherName = teacher?.name ?? null
+  const [shownTeacher, setShownTeacher] = useState(teacherName)
+  if (teacherName !== shownTeacher) {
+    setShownTeacher(teacherName)
+    if (teacherName) setToast({ text: `${teacherName} came into the classroom!`, id: -2 })
   }
 
   // Finishing Ollie's mission earns one spin a day, and waters the Class Garden.
@@ -274,6 +284,7 @@ export function MainLobby({
         moved: () => setHasMoved(true),
         spot: (spot) => liveRef.current.sendSpot(spot),
         emoted: (emote) => liveRef.current.sendEmote(emote),
+        ollie: (spot) => liveRef.current.sendOllie(spot),
       },
     )
     void created.start()
@@ -378,8 +389,9 @@ export function MainLobby({
                 </button>
               )
             })}
-            {/* Ollie's speech bubble is for Students: in the Teacher's view, Ollie is the Teacher. */}
-            {!viewer && (
+            {/* Ollie's speech bubble is for Students: in the Teacher's view, Ollie is the Teacher.
+                It stays at the desk, so it hides while the Teacher walks Ollie around. */}
+            {!viewer && !(teacher && !teacher.desk) && (
               <button ref={game.anchorRef('zone:ollie')} type="button" className={`${styles.anchored} ${styles.ollieBubble}`} onClick={() => game.walkToZone('ollie')}>
                 {ollieLines[ollieLine % ollieLines.length]}
               </button>
@@ -411,6 +423,12 @@ export function MainLobby({
                   {mate.name}
                 </span>
               ))}
+            {teacher && !viewer && (
+              <span ref={game.anchorRef(`tag:${TEACHER_ID}`)} className={`${styles.anchored} ${styles.tag} ${styles.tagTeacher}`}>
+                <small>Teacher</small>
+                {teacher.name}
+              </span>
+            )}
             <span ref={game.anchorRef(`tag:${game.playerId}`)} className={`${styles.anchored} ${styles.tag} ${styles.tagYou}`}>
               <i className={styles.dot} />
               {viewer ? viewer.name : `${student?.name ?? ''} (you)`}
@@ -428,7 +446,8 @@ export function MainLobby({
           {viewer ? (
             <ViewerHud
               section={viewer.section}
-              studentsHere={classmates.length}
+              studentsHere={liveClassmates.here}
+              live={live ? liveStatus : 'sample'}
               zoom={settings.zoom}
               showHint={!hasMoved}
               onBack={viewer.onBack}
