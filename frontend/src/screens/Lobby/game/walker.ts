@@ -747,9 +747,9 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
   // Straight view: the back of the room is a little smaller.
   const depth = proj.diag ? 1 : 0.86 + 0.14 * Math.min(1, Math.max(0, f.y / RD))
   // Turning around: narrow, then wide again facing the other way (a snap with reduced motion).
-  // Kids and buddies always face us (a flip looked odd): the kid's head and a lean show the way.
-  // Only Ollie (the Teacher's view) flips.
-  const facing = f.hopper ? f.face : 1
+  // Nobody flips (it looked odd): the kid's head and a lean show the way; buddies and
+  // Ollie lean toward where they go.
+  const facing = 1
   f.turn = still ? facing : f.turn + (facing - f.turn) * Math.min(1, dt * TURN_RATE)
   const scaleY = f.base * squash * depth
   f.rig.position.set(0, -f.z - lift)

@@ -1071,6 +1071,25 @@
     display: none;
   }
 
+  /* The Teacher's view: Back, Viewing and the students count don't fit in one
+     row, so the count sits right under the Viewing pill, and the walking hint
+     under both. */
+  .hud:has(.viewing) .topRight {
+    right: auto;
+    left: 50%;
+    top: calc(20 * var(--u) + 48px);
+    transform: translateX(-50%);
+    align-items: center;
+  }
+
+  .hud:has(.viewing) .online {
+    white-space: nowrap;
+  }
+
+  .hintLow {
+    top: calc(20 * var(--u) + 92px);
+  }
+
   /* A card taller than the phone scrolls; its buttons (Done, ...) stay
      pinned at the bottom of the card, so they're always on screen. */
   .card .acts {

@@ -29,7 +29,7 @@ const PRESETS: Record<string, LobbyStudent> = {
  * lessons (games/dev/sampleCards.ts), no login needed. ?p=a (girl + fox) or ?p=b
  * (boy + axolotl); ?mission=open (1 of 2 done, the default), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
- * the frame rate.
+ * the frame rate. ?teacher shows the Teacher's view-only visit.
  */
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
@@ -40,6 +40,10 @@ export function DevLobbyScreen() {
   const navigate = useNavigate()
   const student = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
   const at = params.get('at')
+  // ?teacher: the Teacher's view-only visit (Ollie, no Student).
+  if (params.has('teacher')) {
+    return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', onBack: () => navigate('/dev/lobby') }} data={data} />
+  }
   return (
     <MainLobby
       student={student}
