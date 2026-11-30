@@ -77,6 +77,8 @@ const CUTS = {
   // on top of every top's collar, so between the shoulders hair stops at the
   // boy's chin line (which keeps his tufts behind the neck, like today).
   hair: { head: (x, y) => mirror(x) < HAIR_NECK_FROM || y < CHIN.boy(mirror(x)) },
+  // The My Room hairstyles have no leftover neck strip, and the side braid hangs over the chest: keep every pixel.
+  hairRoom: { head: all },
   // Tops: body + sleeves (anything above the chin line goes to the body too).
   top: { armLeft: isArmLeft, armRight: isArmRight, body: (x, y) => !isArm(x, y) },
   // The skirt stays still: body only.
@@ -118,11 +120,37 @@ const SHIRT = {
 const SLEEVES = {
   'top/polo': SHIRT,
   'top/blouse': SHIRT,
+  // My Room's sailor top: puffy short sleeves, like the blouse.
+  'top/sailor': {
+    hem: line([700, 1205], [805, 1245]),
+    side: lerpTable([[1085, 9999], [1132, 9999], [1136, 828], [1200, 812], [1240, 801], [1300, 787], [1460, 770]]),
+  },
+  // My Room's jersey has no sleeves: its arm holes stay with the torso (nothing waves with the arm).
+  'top/jersey': { hem: () => -9999, side: () => -9999 },
   'top/hoodie': {
     hem: line([660, 1233], [765, 1308]), // its hem curves a little below the straight line
     side: lerpTable([[1085, 9999], [1132, 9999], [1136, 822], [1300, 765], [1366, 747], [1460, 747]]),
   },
 }
+/**
+ * Big long sleeves reach far past the arm cut lines (the raincoat's puffy sleeves
+ * go down past the hands): an arm takes the whole sleeve, outlined by hand (view
+ * units, left side; mirrored for the right).
+ */
+const SLEEVE_SHAPES = {
+  'top/raincoat': [[830, 1095], [700, 1100], [610, 1150], [540, 1230], [460, 1270], [400, 1420], [420, 1585], [645, 1585], [658, 1500], [682, 1420], [702, 1350], [730, 1280], [785, 1250], [805, 1150], [835, 1120]],
+}
+const SLEEVE_OVERLAP = 8
+const OFFSETS = [[0, 0], [SLEEVE_OVERLAP, 0], [-SLEEVE_OVERLAP, 0], [0, SLEEVE_OVERLAP], [0, -SLEEVE_OVERLAP]]
+function inPolygon(poly, x, y) {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
 /**
  * A top's cut: its arms keep only the sleeves (when measured). The rest of the arm
  * cut is bodyFront: the torso where it covers the arm's inner edge. It moves with
@@ -130,6 +158,20 @@ const SLEEVES = {
  * put when an arm waves.
  */
 function topCut(id) {
+  const shape = SLEEVE_SHAPES[id]
+  if (shape) {
+    const sleeveLeft = (x, y) => inPolygon(shape, x, y)
+    const sleeveRight = (x, y) => sleeveLeft(2 * MID - x, y)
+    // Each arm reaches a little under bodyFront (SLEEVE_OVERLAP), so no hairline opens between them.
+    const reachLeft = (x, y) => OFFSETS.some(([dx, dy]) => sleeveLeft(x + dx, y + dy))
+    // The rest of the arm cut is bodyFront, so the coat's torso covers the bare arm under it.
+    return {
+      armLeft: reachLeft,
+      armRight: (x, y) => reachLeft(2 * MID - x, y),
+      bodyFront: (x, y) => isArm(x, y) && !sleeveLeft(x, y) && !sleeveRight(x, y),
+      body: (x, y) => !isArm(x, y) && !sleeveLeft(x, y) && !sleeveRight(x, y),
+    }
+  }
   const s = SLEEVES[id]
   if (!s) return CUTS.top
   const sleeveLeft = (x, y) => isArmLeft(x, y) && y <= s.hem(x) + HEM_MARGIN && x < s.side(y) - SIDE_MARGIN
@@ -142,13 +184,17 @@ function topCut(id) {
   }
 }
 
+/** The My Room hairstyles (drawn clean, see CUTS.hairRoom). */
+const ROOM_HAIR = new Set(['spacebuns', 'sidebraid', 'highpony'].map((n) => `hair/girl-${n}-front`).concat(['spiky', 'bowlcut', 'minihawk'].map((n) => `hair/boy-${n}-front`)))
+
 // ---- The pieces --------------------------------------------------------------------
 function kindOf(id) {
   if (id === 'base' || id === 'base-noshorts') return 'base' // the same body, with or without its shorts
   if (id.startsWith('face-')) return 'head'
+  if (ROOM_HAIR.has(id)) return 'hairRoom'
   if (id.startsWith('hair/')) return 'hair'
   if (id.startsWith('top/')) return 'top'
-  if (id === 'bottom/skirt') return 'skirt'
+  if (id === 'bottom/skirt' || id === 'bottom/tutu') return 'skirt' // the tutu is wide like the skirt: it stays still
   if (id.startsWith('bottom/')) return 'pants'
   if (id.startsWith('shoes/')) return 'shoes'
   throw new Error(`unknown piece: ${id}`)

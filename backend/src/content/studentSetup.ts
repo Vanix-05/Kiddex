@@ -26,13 +26,13 @@ export const LOOK_ITEMS = {
   hair: ["brown", "black", "ginger", "platinum", "purple", "dark", "auburn", "blond", "pink", "blue"],
   /** Top color (bottomColor and shoesColor use the same colors). */
   shirt: CLOTH_COLORS,
-  hairStyle: ["bob", "soft", "bangs", "pigtails", "bald", "classic", "sideswept", "curly", "curtain"],
+  hairStyle: ["bob", "soft", "bangs", "pigtails", "bald", "classic", "sideswept", "curly", "curtain", "spacebuns", "sidebraid", "highpony", "spiky", "bowlcut", "minihawk"],
   eyes: ["round", "sparkly", "lashes"],
   eyeColor: ["brown", "black", "blue", "green", "amber", "grey", "violet"],
-  top: ["polo", "blouse", "layered", "hoodie"],
-  bottom: ["skirt", "shorts", "pants", "cargo"],
+  top: ["polo", "blouse", "layered", "hoodie", "jersey", "sailor", "raincoat"],
+  bottom: ["skirt", "shorts", "pants", "cargo", "joggers", "boardshorts", "tutu"],
   bottomColor: CLOTH_COLORS,
-  shoes: ["maryjanes", "school", "sneakers", "sandals"],
+  shoes: ["maryjanes", "school", "sneakers", "sandals", "tsinelas", "rainboots", "bunnyslippers"],
   shoesColor: CLOTH_COLORS,
   youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
@@ -46,6 +46,7 @@ export type LookKey = keyof typeof LOOK_ITEMS;
  * these items in frontend/src/setup/customizeData.ts). Everything else is free.
  */
 export const LOCKED_ITEMS: Partial<Record<LookKey, Record<string, number>>> = {
+  top: { raincoat: 4 },
   youExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
 };
 

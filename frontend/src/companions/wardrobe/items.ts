@@ -42,6 +42,13 @@ export const HAIR: readonly HairItem[] = [
   { id: 'sideswept', label: 'Side-swept', kid: 'boy', front: 'hair-boy-sideswept-front' },
   { id: 'curly', label: 'Curly', kid: 'boy', front: 'hair-boy-curly-front' },
   { id: 'curtain', label: 'Curtain', kid: 'boy', front: 'hair-boy-curtain-front' },
+  // My Room Dress Up only (customizeData marks them room: true).
+  { id: 'spacebuns', label: 'Space buns', kid: 'girl', front: 'hair-girl-spacebuns-front' },
+  { id: 'sidebraid', label: 'Side braid', kid: 'girl', front: 'hair-girl-sidebraid-front' },
+  { id: 'highpony', label: 'High pony', kid: 'girl', front: 'hair-girl-highpony-front' },
+  { id: 'spiky', label: 'Spiky', kid: 'boy', front: 'hair-boy-spiky-front' },
+  { id: 'bowlcut', label: 'Bowl cut', kid: 'boy', front: 'hair-boy-bowlcut-front' },
+  { id: 'minihawk', label: 'Mini hawk', kid: 'boy', front: 'hair-boy-minihawk-front' },
 ]
 
 export const TOPS: readonly ClothItem[] = [
@@ -49,6 +56,9 @@ export const TOPS: readonly ClothItem[] = [
   { id: 'blouse', label: 'Blouse', file: 'top-blouse' },
   { id: 'layered', label: 'Layered', file: 'top-layered' },
   { id: 'hoodie', label: 'Hoodie', file: 'top-hoodie' },
+  { id: 'jersey', label: 'Jersey', file: 'top-jersey' },
+  { id: 'sailor', label: 'Sailor', file: 'top-sailor' },
+  { id: 'raincoat', label: 'Raincoat', file: 'top-raincoat' },
 ]
 
 export const BOTTOMS: readonly ClothItem[] = [
@@ -56,6 +66,9 @@ export const BOTTOMS: readonly ClothItem[] = [
   { id: 'shorts', label: 'Shorts' },
   { id: 'pants', label: 'Pants', file: 'bottom-pants' },
   { id: 'cargo', label: 'Cargo', file: 'bottom-cargo' },
+  { id: 'joggers', label: 'Joggers', file: 'bottom-joggers' },
+  { id: 'boardshorts', label: 'Board shorts', file: 'bottom-boardshorts' },
+  { id: 'tutu', label: 'Tutu', file: 'bottom-tutu' },
 ]
 
 export const SHOES: readonly ClothItem[] = [
@@ -63,6 +76,9 @@ export const SHOES: readonly ClothItem[] = [
   { id: 'school', label: 'School', file: 'shoes-school' },
   { id: 'sneakers', label: 'Sneakers', file: 'shoes-sneakers' },
   { id: 'sandals', label: 'Sandals', file: 'shoes-sandals' },
+  { id: 'tsinelas', label: 'Tsinelas', file: 'shoes-tsinelas' },
+  { id: 'rainboots', label: 'Rain boots', file: 'shoes-rainboots' },
+  { id: 'bunnyslippers', label: 'Bunny slippers', file: 'shoes-bunnyslippers' },
 ]
 
 /** What each kid can pick, in the order the tray shows them. */
@@ -70,13 +86,13 @@ export const WARDROBE: Record<Kid, { hair: readonly HairItem[]; tops: readonly C
   girl: {
     hair: HAIR.filter((h) => h.kid === 'girl'),
     tops: TOPS,
-    bottoms: ['skirt', 'shorts', 'pants'].map((id) => BOTTOMS.find((b) => b.id === id)!),
+    bottoms: ['skirt', 'shorts', 'pants', 'joggers', 'boardshorts', 'tutu'].map((id) => BOTTOMS.find((b) => b.id === id)!),
     shoes: SHOES,
   },
   boy: {
     hair: HAIR.filter((h) => h.kid === 'boy'),
     tops: TOPS,
-    bottoms: ['pants', 'shorts', 'cargo'].map((id) => BOTTOMS.find((b) => b.id === id)!),
+    bottoms: ['pants', 'shorts', 'cargo', 'joggers', 'boardshorts'].map((id) => BOTTOMS.find((b) => b.id === id)!),
     shoes: SHOES,
   },
 }

@@ -120,6 +120,13 @@ const hairStyle: CustomizeItem[] = [
   { id: 'sideswept', label: 'Side-swept', kid: 'boy' },
   { id: 'curly', label: 'Curly', kid: 'boy' },
   { id: 'curtain', label: 'Curtain', kid: 'boy' },
+  // My Room Dress Up only.
+  { id: 'spacebuns', label: 'Space buns', kid: 'girl', room: true },
+  { id: 'sidebraid', label: 'Side braid', kid: 'girl', room: true },
+  { id: 'highpony', label: 'High pony', kid: 'girl', room: true },
+  { id: 'spiky', label: 'Spiky', kid: 'boy', room: true },
+  { id: 'bowlcut', label: 'Bowl cut', kid: 'boy', room: true },
+  { id: 'minihawk', label: 'Mini hawk', kid: 'boy', room: true },
 ]
 
 /** Eye styles: Round is the eyes as drawn. */
@@ -144,6 +151,11 @@ const top: CustomizeItem[] = [
   { id: 'blouse', label: 'Blouse' },
   { id: 'layered', label: 'Layered' },
   { id: 'hoodie', label: 'Hoodie' },
+  // My Room Dress Up only.
+  { id: 'jersey', label: 'Jersey', room: true },
+  { id: 'sailor', label: 'Sailor', room: true },
+  // Locked for now: its puffy sleeves still break when the kid waves (to be fixed).
+  { id: 'raincoat', label: 'Raincoat', room: true, level: 4 },
 ]
 
 /** Bottoms. Shorts are the body's own shorts (they take the bottom color too). */
@@ -152,6 +164,10 @@ const bottom: CustomizeItem[] = [
   { id: 'shorts', label: 'Shorts' },
   { id: 'pants', label: 'Pants' },
   { id: 'cargo', label: 'Cargo', kid: 'boy' },
+  // My Room Dress Up only.
+  { id: 'joggers', label: 'Joggers', room: true },
+  { id: 'boardshorts', label: 'Board shorts', room: true },
+  { id: 'tutu', label: 'Tutu', kid: 'girl', room: true },
 ]
 
 const shoes: CustomizeItem[] = [
@@ -159,6 +175,10 @@ const shoes: CustomizeItem[] = [
   { id: 'school', label: 'School' },
   { id: 'sneakers', label: 'Sneakers' },
   { id: 'sandals', label: 'Sandals' },
+  // My Room Dress Up only.
+  { id: 'tsinelas', label: 'Tsinelas', room: true },
+  { id: 'rainboots', label: 'Rain boots', room: true },
+  { id: 'bunnyslippers', label: 'Bunny slippers', room: true },
 ]
 
 const youExtra: CustomizeItem[] = [

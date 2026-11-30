@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { findBottom, findHair, findShoes, findTop } from '../companions/wardrobe/items'
 import { bridgeItems, cleanLook, isUnlocked, ITEMS, itemsFor, lookBuddyExtras, lookYouExtras, pickFor, roomItemsFor, type LookKey } from './customizeData'
 
 const keys = Object.keys(ITEMS) as LookKey[]
@@ -57,5 +58,35 @@ describe('My Room Dress Up: more items, some locked by level', () => {
   it('the boy still starts with his everyday pants', () => {
     expect(pickFor({}, 'bottom', 'boy')).toBe('pants')
     expect(itemsFor('bottom', 'boy').map((i) => i.id)).toEqual(['pants', 'shorts', 'cargo'])
+  })
+
+  it('has the 15 new outfits in My Room only, all free but the Raincoat (Lv 4)', () => {
+    const room = (key: LookKey, kid: 'girl' | 'boy') => roomItemsFor(key, kid).filter((i) => i.room).map((i) => i.id)
+    expect(room('hairStyle', 'girl')).toEqual(['spacebuns', 'sidebraid', 'highpony'])
+    expect(room('hairStyle', 'boy')).toEqual(['spiky', 'bowlcut', 'minihawk'])
+    expect(room('top', 'boy')).toEqual(['jersey', 'sailor', 'raincoat'])
+    expect(room('bottom', 'girl')).toEqual(['joggers', 'boardshorts', 'tutu'])
+    expect(room('bottom', 'boy')).toEqual(['joggers', 'boardshorts'])
+    expect(room('shoes', 'girl')).toEqual(['tsinelas', 'rainboots', 'bunnyslippers'])
+    for (const key of ['hairStyle', 'top', 'bottom', 'shoes'] as const) {
+      expect(bridgeItems(key).some((i) => i.room)).toBe(false)
+      expect(ITEMS[key].filter((i) => i.room && i.level).map((i) => i.id)).toEqual(key === 'top' ? ['raincoat'] : [])
+    }
+    expect(ITEMS.top.find((i) => i.id === 'raincoat')!.level).toBe(4)
+  })
+
+  it('every new outfit has its traced piece', () => {
+    for (const i of ITEMS.hairStyle.filter((i) => i.room)) expect(findHair(i.id)?.front).toBeTruthy()
+    for (const i of ITEMS.top.filter((i) => i.room)) expect(findTop(i.id)?.file).toBeTruthy()
+    for (const i of ITEMS.bottom.filter((i) => i.room)) expect(findBottom(i.id)?.file).toBeTruthy()
+    for (const i of ITEMS.shoes.filter((i) => i.room)) expect(findShoes(i.id)?.file).toBeTruthy()
+  })
+
+  it('a saved new outfit is kept and worn', () => {
+    const look = { hairStyle: 'spacebuns', top: 'raincoat', bottom: 'tutu', shoes: 'bunnyslippers' }
+    expect(cleanLook(look)).toEqual(look)
+    expect(pickFor(look, 'top', 'girl')).toBe('raincoat')
+    // The tutu is the girl's: the boy gets his default instead.
+    expect(pickFor(look, 'bottom', 'boy')).toBe('pants')
   })
 })

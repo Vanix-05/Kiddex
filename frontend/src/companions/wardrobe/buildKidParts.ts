@@ -29,8 +29,9 @@ interface LayerSpec {
 /** Which piece (and colors) each layer is for this look. Missing = nothing in that layer (e.g. Bald, Shorts). */
 export function kidLayers(kid: Kid, look: KidLook): Partial<Record<Layer, LayerSpec>> {
   const hair = findHair(look.hair)
+  // Clothes, and the bits of skin some tops show (the jersey's and raincoat's necklines).
   const cloth = (file: PieceFile | undefined, color: string): LayerSpec | undefined =>
-    file ? { file, keys: { cloth: K.cloth }, targets: { cloth: color } } : undefined
+    file ? { file, keys: { cloth: K.cloth, skin: K.skin }, targets: { cloth: color, skin: look.skin } } : undefined
   // Hair, and the bits of skin some hair pieces have between their strands.
   const hairLayer = (file: PieceFile | undefined): LayerSpec | undefined =>
     file ? { file, keys: { hair: K.hair, skin: K.skin }, targets: { hair: look.hairColor, skin: look.skin } } : undefined
