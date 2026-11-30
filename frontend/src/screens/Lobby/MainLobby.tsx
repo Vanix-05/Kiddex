@@ -18,6 +18,7 @@ import { Joystick } from './ui/Joystick'
 import { IS_TOUCH } from './ui/touch'
 import { LobbyIcon, type LobbyIconName } from './ui/icons'
 import { MissionCard } from './ui/MissionCard'
+import { MyRoomPanel } from './ui/MyRoomPanel'
 import { OpeningClassroom } from './OpeningClassroom'
 import { SettingsCard } from './ui/SettingsCard'
 import { StarShopCard } from './ui/StarShopCard'
@@ -31,7 +32,7 @@ import styles from './LobbyScreen.module.css'
 import { onViewportChange } from '../../hooks/viewportChange'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'door' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' }
+  | { type: 'howto' | 'settings' | 'door' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
   | { type: 'buddy'; id: string }
   | { type: 'soon'; kind: SoonKind }
 
@@ -111,6 +112,7 @@ export function MainLobby({
   onLogOut,
   onPlay,
   onAllGames,
+  onCustomize,
   startAt,
   onReady,
   live,
@@ -131,6 +133,8 @@ export function MainLobby({
   onPlay?: (game: LobbyGameId, from: LobbyGameFrom) => void
   /** Opens All games; `spot`: the game corner the Student is at, for coming back. */
   onAllGames?: (spot: LobbySpot | null) => void
+  /** Opens Customize (/customize) from My Room. */
+  onCustomize?: () => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
   /** The classroom is on screen, or couldn't open (called once). */
@@ -443,7 +447,7 @@ export function MainLobby({
               showHint={!hasMoved}
               onStart={startMission}
               onMission={() => setCard({ type: 'mission' })}
-              onMyRoom={() => soon('myRoom')}
+              onMyRoom={() => setCard({ type: 'myRoom' })}
               onAllGames={() => allGames(null)}
               onZoom={() => changeSettings({ zoom: settings.zoom === 'close' ? 'far' : 'close' })}
               onSettings={() => setCard({ type: 'settings' })}
@@ -497,6 +501,17 @@ export function MainLobby({
             />
           )}
           {card?.type === 'garden' && <GardenCard garden={{ ...garden, done: gardenDone }} stage={gardenStage} section={section} onClose={close} />}
+          {card?.type === 'myRoom' && student && (
+            <MyRoomPanel
+              student={student}
+              progress={{ ...data.student, stars: data.student.stars + bonusStars }}
+              headUrl={cast.me?.kid.url ?? ''}
+              section={section}
+              onClose={close}
+              onPlay={() => allGames(null)}
+              onCustomize={onCustomize}
+            />
+          )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}
           {buddyCardOf && (
             <BuddyCard

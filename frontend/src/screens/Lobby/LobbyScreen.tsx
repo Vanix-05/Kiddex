@@ -61,6 +61,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
         rememberLobbySpot(spot)
         navigate(paths.games)
       }}
+      onCustomize={() => navigate(paths.customize)}
       onLogOut={() => {
         logOut()
         navigate(paths.welcome)

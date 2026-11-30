@@ -1,0 +1,1534 @@
+/*
+ * KIDDEX — Responsive My Room Redesign
+ * Desktop: Centered 16:9 cozy wooden room stage.
+ * Mobile: Dedicated portrait composition (no desktop scale-down).
+ *
+ * All colors use CSS variables from src/theme/theme.ts.
+ */
+
+.roomOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: var(--color-bedroom-vignette);
+  padding: clamp(0px, 1.2vh, 14px);
+  overflow: hidden;
+  user-select: none;
+  animation: room-fade 220ms ease-out;
+}
+
+.roomOverlay button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes room-fade {
+  from { opacity: 0; }
+}
+
+/* ---------- Centered 16:9 Desktop Stage ---------- */
+
+.stage {
+  --w: 1cqw;
+  position: relative;
+  width: min(100vw, calc(100svh * 16 / 9));
+  height: min(100svh, calc(100vw * 9 / 16));
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 4px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-room-wall);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+/* ---------- Room Backdrop: Ceiling, Wall, Window, Lockers, Floor ---------- */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.ceilingBeam {
+  height: 5.5%;
+  background: linear-gradient(180deg, var(--color-wood-frame-dark) 0%, var(--color-wood-frame) 100%);
+  border-bottom: 3px solid var(--color-card-border);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14);
+  z-index: 2;
+}
+
+.wall {
+  position: relative;
+  flex: 0 0 58%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(156, 98, 48, 0.05) 0 4.5%,
+      transparent 4.5% 4.8%
+    ),
+    radial-gradient(circle at 50% 45%, var(--color-room-window) 0%, var(--color-room-wall) 68%, var(--color-room-panel) 100%);
+  border-bottom: 4px solid var(--color-card-border);
+  box-shadow: inset 0 -8px 0 var(--color-room-panel-line);
+}
+
+.floor {
+  position: relative;
+  flex: 1;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 7.2%,
+      var(--color-room-floor-line) 7.2% 7.45%
+    ),
+    linear-gradient(180deg, var(--color-room-floor-line) 0%, var(--color-room-floor) 18%, var(--color-lobby-wood) 100%);
+}
+
+/* Decorative bunting flags */
+.bunting {
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  display: flex;
+  justify-content: space-around;
+  z-index: 2;
+}
+
+.flag {
+  width: 0;
+  height: 0;
+  border-left: 1.5cqw solid transparent;
+  border-right: 1.5cqw solid transparent;
+  border-top: 2.3cqw solid var(--flag-color, var(--color-tint-peach));
+  filter: drop-shadow(0 2px 0 rgba(107, 74, 51, 0.16));
+}
+
+/* Left & right wooden shelves */
+.shelf {
+  position: absolute;
+  top: 18%;
+  width: 12.5%;
+  height: 1.3cqw;
+  background: var(--color-wood-frame);
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 rgba(107, 74, 51, 0.16);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding-bottom: 0.7cqw;
+  z-index: 2;
+}
+
+.shelfLeft {
+  left: 9%;
+}
+
+.shelfRight {
+  right: 18%;
+}
+
+.shelfProp,
+.shelfFrame {
+  font-size: 2.1cqw;
+  line-height: 1;
+  filter: drop-shadow(0 2px 0 rgba(107, 74, 51, 0.18));
+}
+
+/* Large Arched Sunset Window */
+.window {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  transform: translateX(-50%);
+  width: 24%;
+  height: 44%;
+  border: 4px solid var(--color-card-border);
+  border-radius: 999px 999px 14px 14px;
+  background: linear-gradient(
+    180deg,
+    var(--color-game-quiz) 0%,
+    var(--color-story-girl) 42%,
+    var(--color-title-rays) 66%,
+    var(--color-sea-deep) 66%,
+    var(--color-game-quiz-edge) 100%
+  );
+  box-shadow:
+    0 0 0 5px var(--color-wood-frame),
+    0 0 0 8px var(--color-card-border),
+    0 8px 0 rgba(107, 74, 51, 0.16);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.windowSun {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  transform: translateX(-50%);
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-room-window) 15%, var(--color-story-gold) 55%, var(--color-button-bg) 100%);
+  box-shadow: 0 0 22px var(--color-story-gold);
+}
+
+.windowSunReflect {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  width: 26%;
+  height: 18%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--color-story-gold) 0%, transparent 100%);
+  opacity: 0.65;
+}
+
+.windowIsland {
+  position: absolute;
+  left: 12%;
+  bottom: 34%;
+  width: 28%;
+  height: 12%;
+  border-radius: 50% 50% 0 0;
+  background: var(--color-game-blank);
+  border: 2px solid var(--color-card-border);
+  border-bottom: 0;
+}
+
+.windowIslandFar {
+  position: absolute;
+  right: 12%;
+  bottom: 34%;
+  width: 22%;
+  height: 9%;
+  border-radius: 50% 50% 0 0;
+  background: var(--color-game-blank-edge);
+  opacity: 0.85;
+}
+
+.windowFrameV {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  transform: translateX(-50%);
+  background: var(--color-wood-frame);
+  border-inline: 2px solid var(--color-card-border);
+  z-index: 2;
+}
+
+.windowFrameH {
+  position: absolute;
+  top: 56%;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--color-wood-frame);
+  border-block: 2px solid var(--color-card-border);
+  z-index: 2;
+}
+
+/* ---------- Lockers: Two Balanced Groups of Three (Desktop) ---------- */
+
+.lockersDesktop {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  transform: translateX(-50%);
+  width: 67%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.lockerGroup {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4cqw;
+  pointer-events: auto;
+}
+
+.lockersMobile {
+  display: none;
+}
+
+.locker {
+  position: relative;
+  width: 6.4cqw;
+  height: 19.5cqw;
+  border: 3px solid var(--color-card-border);
+  border-radius: 8px 8px 0 0;
+  background: var(--color-planner-ink);
+  padding: 0;
+  perspective: 560px;
+  box-shadow: 0 4px 0 rgba(107, 74, 51, 0.22);
+  transition: transform 140ms ease;
+}
+
+.locker:hover {
+  transform: translateY(-2px);
+}
+
+.locker[data-saved='true'] {
+  box-shadow: 0 0 0 2px var(--color-story-gold), 0 4px 0 rgba(107, 74, 51, 0.25);
+}
+
+.lockerInside {
+  position: absolute;
+  inset: 3px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, var(--color-card-border) 0%, var(--color-planner-cover-dark) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8cqw;
+}
+
+.lockerHanger {
+  font-size: 2cqw;
+  line-height: 1;
+}
+
+.lockerShelf {
+  width: 82%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-wood-frame);
+}
+
+.lockerDoor {
+  position: absolute;
+  inset: -2px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(160deg, var(--locker-top) 0%, var(--locker-bottom) 100%);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.3, 1.2, 0.4, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.1cqw 0.4cqw 0.7cqw;
+  box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.12);
+}
+
+.locker[data-open='true'] .lockerDoor {
+  transform: rotateY(-102deg);
+}
+
+.lockerLabel {
+  padding: 0.2cqw 0.45cqw;
+  border-radius: 4px;
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-card-border);
+  font-size: max(8px, 0.78cqw);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.lockerDoorIcon {
+  margin-top: 1.6cqw;
+  width: 3.3cqw;
+  height: 3.3cqw;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  display: grid;
+  place-items: center;
+}
+
+.lockerDoorIcon svg {
+  width: 72%;
+  height: 72%;
+}
+
+.lockerHandle {
+  position: absolute;
+  right: 0.5cqw;
+  top: 52%;
+  width: 0.65cqw;
+  height: 1.4cqw;
+  border-radius: 4px;
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-card-border);
+}
+
+.lockerCode {
+  margin-top: auto;
+  font-size: max(8px, 0.75cqw);
+  font-weight: 800;
+  color: var(--color-text-on-dark);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.lockerBlue { --locker-top: var(--color-game-letter-d); --locker-bottom: var(--color-sea-deep); }
+.lockerGreen { --locker-top: var(--color-game-match); --locker-bottom: var(--color-game-blank); }
+.lockerAmber { --locker-top: var(--color-game-star); --locker-bottom: var(--color-button-bg); }
+.lockerPurple { --locker-top: var(--color-game-letter-c); --locker-bottom: var(--color-game-quiz-edge); }
+.lockerPink { --locker-top: var(--color-story-girl); --locker-bottom: var(--color-pair-pink-yarn); }
+.lockerYellow { --locker-top: var(--color-game-xp-new); --locker-bottom: var(--color-story-ribbon-end); }
+
+/* Floor props (left bench & pet bed) */
+.cornerDecor {
+  position: absolute;
+  left: 8%;
+  top: 2%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.sideBench {
+  width: 11cqw;
+  height: 3.2cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 8px;
+  background: var(--color-wood-frame);
+  box-shadow: 0 4px 0 var(--color-wood-frame-dark);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding-bottom: 1cqw;
+}
+
+.benchBook,
+.benchPlant {
+  font-size: 2cqw;
+  line-height: 1;
+}
+
+.petBed {
+  width: 9.5cqw;
+  height: 4cqw;
+  margin-left: 1.2cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, var(--color-pair-pink) 0%, var(--color-story-girl) 100%);
+  box-shadow: 0 4px 0 rgba(107, 74, 51, 0.18);
+  display: grid;
+  place-items: center;
+}
+
+.petBedPlush {
+  font-size: 2.1cqw;
+  transform: translateY(-0.5cqw);
+}
+
+/* ---------- Top HUD ---------- */
+
+.topHud {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 1.1cqw 1.8cqw 0;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobileStreak {
+  display: none;
+}
+
+.brandBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  padding: 0.45cqw 1.1cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.brandHouse {
+  display: none;
+}
+
+.kiddexWord {
+  font-family: var(--font-display);
+  font-size: max(14px, 1.55cqw);
+  font-weight: 800;
+  color: var(--color-logo-orange);
+  -webkit-text-stroke: 2px var(--color-card-border);
+  paint-order: stroke fill;
+  letter-spacing: 0.03em;
+}
+
+.brandDivider {
+  color: var(--color-text-subtle);
+  font-weight: 700;
+}
+
+.brandRoom {
+  font-family: var(--font-display);
+  font-size: max(11px, 1.05cqw);
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: 0.04em;
+}
+
+.hudStatsRow {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+}
+
+.xpCard {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65cqw;
+  padding: 0.35cqw 1cqw 0.35cqw 0.45cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.avaCircle {
+  position: relative;
+  width: max(28px, 2.7cqw);
+  height: max(28px, 2.7cqw);
+  border-radius: 50%;
+  border: 2px solid var(--color-card-border);
+  background: linear-gradient(var(--color-sky), var(--color-sky-light));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avaCircle img {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  height: 205%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.xpDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.lvRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4cqw;
+}
+
+.lvText {
+  font-size: max(11px, 0.95cqw);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.xpTrack {
+  position: relative;
+  width: max(84px, 9.2cqw);
+  height: max(13px, 1.25cqw);
+  border: 2px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-lobby-chip);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.xpTrack i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, var(--color-game-letter-d), var(--color-lobby-xp));
+}
+
+.xpTrack span {
+  position: relative;
+  z-index: 1;
+  font-size: max(9px, 0.72cqw);
+  font-weight: 800;
+  color: var(--color-text);
+  text-shadow: 0 1px 0 var(--color-lobby-chip);
+}
+
+.currencies {
+  display: flex;
+  align-items: center;
+  gap: 0.55cqw;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4cqw;
+  height: max(32px, 2.9cqw);
+  padding: 0 0.95cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  font-size: max(12px, 1.05cqw);
+  font-weight: 800;
+  color: var(--color-text);
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.streakPill {
+  background: var(--color-title-pill-bg);
+}
+
+/* ---------- Middle Workspace ---------- */
+
+.mainArea {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.6cqw;
+  min-height: 0;
+}
+
+/* Left Side Panel (Stats, Customize, Store, Snapshot) */
+.leftNav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65cqw;
+  padding: 0.7cqw;
+  border: 3px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: rgba(252, 244, 230, 0.94);
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+  width: max(68px, 6.2cqw);
+}
+
+.sideNavBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25cqw;
+  padding: 0.55cqw 0.3cqw;
+  border: 2px solid var(--color-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--color-lobby-chip);
+  color: var(--color-text);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.sideNavBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-card-border);
+}
+
+.sideNavIcon {
+  width: 2.4cqw;
+  height: 2.4cqw;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--nav-bg, var(--color-tint-peach));
+  display: grid;
+  place-items: center;
+}
+
+.sideNavLabel {
+  font-size: max(10px, 0.8cqw);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Center Companion & Detailed Rug */
+.centerCompanion {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  padding-bottom: 2.2cqw;
+  position: relative;
+}
+
+.speechBubble {
+  position: relative;
+  margin-bottom: 0.5cqw;
+  padding: 0.55cqw 1.3cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-lobby-chip);
+  font-size: max(12px, 1.05cqw);
+  font-weight: 700;
+  color: var(--color-text);
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+  animation: pop-in 220ms ease-out;
+}
+
+.speechBubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  border-width: 9px 7px 0;
+  border-style: solid;
+  border-color: var(--color-card-border) transparent;
+}
+
+.companionBtn {
+  position: relative;
+  z-index: 3;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-bottom: -2.2cqw;
+}
+
+.characterWrap {
+  width: clamp(130px, 17cqw, 240px);
+  height: clamp(130px, 17cqw, 240px);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 8px 8px rgba(74, 52, 38, 0.24));
+}
+
+.characterWrap[data-action='bounce'] {
+  animation: mascot-bounce 560ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.characterWrap[data-action='wiggle'] {
+  animation: mascot-wiggle 520ms ease-in-out;
+}
+
+.rigFigure {
+  width: 100%;
+  height: 100%;
+}
+
+.dragonImg {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  animation: dragon-idle 2.8s ease-in-out infinite;
+}
+
+@keyframes dragon-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes mascot-bounce {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-24px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes mascot-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-9deg) scale(1.05); }
+  75% { transform: rotate(9deg) scale(1.05); }
+}
+
+.floatBurst {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: max(18px, 1.8cqw);
+  font-weight: 800;
+  color: var(--color-selected);
+  text-shadow: 0 2px 0 var(--color-lobby-chip);
+  pointer-events: none;
+  animation: float-up 1050ms ease-out forwards;
+  white-space: nowrap;
+}
+
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -50px) scale(1); }
+}
+
+/* Detailed Round Star Rug */
+.rug {
+  position: relative;
+  width: 31cqw;
+  height: 6.4cqw;
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--color-room-window) 0%, var(--color-card-bg) 68%, var(--color-title-pill-bg) 100%);
+  box-shadow:
+    inset 0 0 0 4px var(--color-tint-peach),
+    0 6px 0 rgba(107, 74, 51, 0.2);
+  display: grid;
+  place-items: center;
+}
+
+.rugInner {
+  width: 74%;
+  height: 66%;
+  border-radius: 50%;
+  border: 2px dashed var(--color-story-gold);
+}
+
+.rugStar {
+  position: absolute;
+  font-size: max(11px, 1.1cqw);
+  color: var(--color-story-gold);
+  text-shadow: 0 1px 0 var(--color-card-border);
+}
+
+.rugStarTL { left: 16%; top: 22%; }
+.rugStarTR { right: 16%; top: 22%; }
+.rugStarBL { left: 22%; bottom: 16%; }
+.rugStarBR { right: 22%; bottom: 16%; }
+
+.mobileActions {
+  display: none;
+}
+
+/* Right Companion Action Panel */
+.rightActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65cqw;
+  width: max(150px, 14.5cqw);
+  padding: 0.75cqw;
+  border: 3px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: rgba(252, 244, 230, 0.95);
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+}
+
+.portraitCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55cqw;
+}
+
+.portraitHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3cqw;
+  padding: 0.25cqw 0.4cqw;
+  border: 2px solid var(--color-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-lobby-chip);
+}
+
+.cycleBtn {
+  width: max(22px, 1.7cqw);
+  height: max(22px, 1.7cqw);
+  border: 1.5px solid var(--color-sheet-border);
+  border-radius: 50%;
+  background: var(--color-card-bg);
+  font-weight: 800;
+  color: var(--color-text);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.portraitName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: max(11px, 0.95cqw);
+  font-weight: 800;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portraitFrame {
+  position: relative;
+  height: max(76px, 8.2cqw);
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at center, var(--color-room-window) 0%, var(--color-tint-peach) 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3cqw;
+}
+
+.portraitFigure {
+  width: 68%;
+  height: 76%;
+  display: grid;
+  place-items: center;
+}
+
+.moodTag {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-title-pill-bg);
+  border: 1.5px solid var(--color-card-border);
+  font-size: max(9px, 0.72cqw);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+/* Action Buttons (shared by Desktop Right Panel & Mobile) */
+.careBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45cqw;
+  height: max(36px, 2.7cqw);
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  font-size: max(12px, 0.98cqw);
+  font-weight: 800;
+  color: var(--color-text);
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+  transition: transform 120ms ease;
+}
+
+.careBtn:hover {
+  transform: translateY(-2px);
+}
+
+.careBtn:active {
+  transform: translateY(1px);
+}
+
+.careFeed {
+  background: var(--color-tint-pink);
+}
+
+.carePet {
+  background: var(--color-tint-mint);
+}
+
+.playBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5cqw;
+  height: max(42px, 3.2cqw);
+  padding: 0 1cqw;
+  border: 3px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--color-button-bg-hover) 0%, var(--color-button-bg) 100%);
+  color: var(--color-button-text);
+  font-size: max(14px, 1.2cqw);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 0 var(--color-button-border);
+  transition: transform 120ms ease;
+}
+
+.playBtn:hover {
+  transform: translateY(-2px);
+}
+
+.playBtn:active {
+  transform: translateY(1px);
+}
+
+.togetherBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45cqw;
+  height: max(36px, 2.75cqw);
+  padding: 0 0.8cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-tint-lavender);
+  color: var(--color-text);
+  font-size: max(11px, 0.92cqw);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+  transition: transform 120ms ease;
+}
+
+.togetherBtn:hover {
+  transform: translateY(-2px);
+}
+
+/* ---------- Bottom Corners (Desktop) ---------- */
+
+.desktopBottom {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.6cqw 1.2cqw;
+  pointer-events: none;
+}
+
+.desktopBottom > * {
+  pointer-events: auto;
+}
+
+.bottomPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  height: max(38px, 3.1cqw);
+  padding: 0 1.2cqw;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  font-size: max(12px, 1cqw);
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+  transition: transform 120ms ease;
+}
+
+.bottomPill:hover {
+  transform: translateY(-2px);
+}
+
+.avaTiny {
+  position: relative;
+  width: max(22px, 1.9cqw);
+  height: max(22px, 1.9cqw);
+  border-radius: 50%;
+  border: 2px solid var(--color-card-border);
+  background: linear-gradient(var(--color-sky), var(--color-sky-light));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avaTiny img {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  height: 205%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.mobileNav {
+  display: none;
+}
+
+/* ---------- Snapshot Mode ---------- */
+
+.snapshotFlash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--color-lobby-chip);
+  pointer-events: none;
+  animation: camera-flash 420ms ease-out forwards;
+}
+
+.snapshotFrame {
+  position: absolute;
+  inset: 12px;
+  z-index: 20;
+  border: 6px solid var(--color-lobby-chip);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 3px var(--color-card-border);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+.snapshotControls {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+@keyframes camera-flash {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}
+
+/* ---------- Sub-modals (Store, Stats & Streak, Character & Closet) ---------- */
+
+.subBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--color-lobby-dim);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.subCard {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: 86svh;
+  overflow-y: auto;
+  padding: 24px 22px 20px;
+  border: 4px solid var(--color-card-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  animation: pop-in 200ms ease-out;
+}
+
+.subClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-lobby-chip);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+.subTitle {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.subDesc {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.subGrid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.subTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 12px 10px;
+  border: 2.5px solid var(--color-sheet-border);
+  border-radius: var(--radius-md);
+  background: var(--color-lobby-chip);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.subTile[data-picked='true'] {
+  border-color: var(--color-selected);
+  background: var(--color-tint-peach);
+}
+
+.charSwitchRow {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.charSwitchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2.5px solid var(--color-sheet-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-lobby-chip);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.charSwitchBtn[data-active='true'] {
+  border-color: var(--color-card-border);
+  background: var(--color-button-bg);
+  color: var(--color-button-text);
+}
+
+.modalActions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.saveSlotBtn {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-tint-mint);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text);
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.streakSection {
+  margin-top: 16px;
+}
+
+.streakHeader {
+  font-weight: 800;
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+}
+
+.streakDays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.streakDay {
+  padding: 8px 2px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--color-sheet-border);
+  background: var(--color-lobby-chip);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.streakDay[data-lit='true'] {
+  border-color: var(--color-selected);
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.92); }
+}
+
+/* ==========================================================================
+   DEDICATED MOBILE PORTRAIT LAYOUT
+   ========================================================================== */
+
+@media (max-width: 767px), ((max-width: 1024px) and (orientation: portrait)) {
+  .roomOverlay {
+    padding: 0;
+    background: var(--color-room-floor);
+  }
+
+  .stage {
+    --w: 1vw;
+    width: 100%;
+    max-width: 520px;
+    height: 100svh;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .ceilingBeam {
+    height: 14px;
+  }
+
+  .wall {
+    flex: 0 0 53%;
+  }
+
+  .bunting {
+    left: 0;
+    right: 0;
+  }
+
+  .flag {
+    border-left-width: 11px;
+    border-right-width: 11px;
+    border-top-width: 16px;
+  }
+
+  /* Hide desktop-only panels & 6-locker row */
+  .shelf,
+  .cornerDecor,
+  .lockersDesktop,
+  .leftNav,
+  .rightActions,
+  .desktopBottom {
+    display: none;
+  }
+
+  /* Mobile Top HUD: 2 balanced rows */
+  .topHud {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 12px 0;
+  }
+
+  .hudStatsRow {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .xpCard {
+    flex: 1;
+    padding: 5px 10px 5px 6px;
+    gap: 8px;
+  }
+
+  .avaCircle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lvText {
+    font-size: 14px;
+  }
+
+  .xpTrack {
+    width: 100%;
+    min-width: 96px;
+    height: 14px;
+  }
+
+  .xpTrack span {
+    font-size: 10px;
+  }
+
+  .currencies {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .currencies .streakPill {
+    display: none;
+  }
+
+  .statPill {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 13px;
+    justify-content: center;
+  }
+
+  .mobileStreak {
+    display: inline-flex;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .brandBadge {
+    align-self: flex-start;
+    padding: 5px 12px;
+    gap: 6px;
+  }
+
+  .brandHouse {
+    display: inline-flex;
+  }
+
+  .kiddexWord {
+    font-size: 15px;
+    -webkit-text-stroke-width: 1.5px;
+  }
+
+  .brandRoom {
+    font-size: 12px;
+  }
+
+  /* Show streak badge at top-right of second row via mobile position */
+  .window {
+    top: 26%;
+    width: 46%;
+    height: 42%;
+    max-width: 195px;
+  }
+
+  /* Mobile Lockers: Customize & Store flanking companion */
+  .lockersMobile {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .mobileLocker {
+    pointer-events: auto;
+    width: clamp(74px, 21vw, 94px);
+    height: clamp(140px, 25vh, 190px);
+  }
+
+  .mobileLocker .lockerLabel {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+
+  .mobileLocker .lockerDoorIcon {
+    margin-top: 16px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .mobileLocker .lockerHandle {
+    width: 7px;
+    height: 16px;
+    right: 7px;
+  }
+
+  /* Main Area */
+  .mainArea {
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 4px 12px 8px;
+  }
+
+  .centerCompanion {
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .speechBubble {
+    font-size: 13px;
+    padding: 6px 14px;
+    margin-bottom: 4px;
+  }
+
+  .characterWrap {
+    width: clamp(135px, 34vw, 175px);
+    height: clamp(135px, 34vw, 175px);
+  }
+
+  .companionBtn {
+    margin-bottom: -18px;
+  }
+
+  .rug {
+    width: min(230px, 64vw);
+    height: 44px;
+  }
+
+  .rugStar {
+    font-size: 12px;
+  }
+
+  /* Mobile Action Buttons directly below companion */
+  .mobileActions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .mobileCareRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .mobileActions .careBtn {
+    height: 46px;
+    font-size: 15px;
+    gap: 6px;
+  }
+
+  .mobileActions .playBtn {
+    height: 50px;
+    font-size: 18px;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mobileActions .togetherBtn {
+    height: 46px;
+    font-size: 15px;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* Mobile Bottom Navigation Bar */
+  .mobileNav {
+    position: relative;
+    z-index: 7;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom, 0px));
+    background: var(--color-card-bg);
+    border-top: 3px solid var(--color-card-border);
+  }
+
+  .mobileNavItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .mobileNavItem:active {
+    background: var(--color-tint-peach);
+  }
+
+  .avaTiny {
+    width: 22px;
+    height: 22px;
+  }
+
+  .modalActions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roomOverlay,
+  .dragonImg,
+  .characterWrap,
+  .floatBurst,
+  .speechBubble,
+  .subCard,
+  .snapshotFlash {
+    animation: none !important;
+    transition: none !important;
+  }
+}

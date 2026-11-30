@@ -48,6 +48,7 @@ export function DevLobbyScreen() {
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}
+      onCustomize={() => navigate(`/dev/bridge?kid=${student.avatar}`)}
     />
   )
 }
