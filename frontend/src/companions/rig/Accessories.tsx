@@ -10,8 +10,11 @@ const ACCESSORY_SLOT: Record<AccessoryId, 'head' | 'body' | null> = {
   bow: 'head',
   flowerPink: 'head',
   scarf: 'body',
-  cap: null, // locked: tile icon only for now
-  crown: null,
+  // My Room Dress Up extras (unlock by level).
+  cap: 'head',
+  sunglasses: 'head',
+  headphones: 'head',
+  crown: 'head',
 }
 
 const INK = '#5b3a22'
@@ -127,6 +130,65 @@ export function RigAccessories({
           </g>
         )
       }
+      case 'sunglasses': {
+        // Same frame as the glasses, with dark lenses and a little shine.
+        const s = d / 80
+        return (
+          <g transform={`translate(${left.cx - 40 * s} ${eyeY - 32 * s}) scale(${s})`}>
+            <g fill="#3d2c3e" stroke={INK} strokeWidth="6" strokeLinejoin="round">
+              <path d="M8 10 H72 V38 Q72 62 40 62 Q8 62 8 38Z" />
+              <path d="M88 10 H152 V38 Q152 62 120 62 Q88 62 88 38Z" />
+            </g>
+            <path d="M72 18 Q80 12 88 18" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+            <path d="M20 20 L34 20 M100 20 L114 20" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".7" />
+          </g>
+        )
+      }
+      case 'cap':
+        // A round cap on top of the head, brim to the front.
+        return place(
+          midX,
+          eyeY - 1.1 * d,
+          2.7 * d,
+          [200, 124],
+          <g stroke={INK} strokeWidth="5" strokeLinejoin="round">
+            <path d="M14 96 Q12 10 100 8 Q188 10 186 96Z" fill="#f27f6b" />
+            <path d="M100 10 V92 M56 20 Q44 50 46 94 M144 20 Q156 50 154 94" fill="none" strokeWidth="3.5" opacity=".55" />
+            <path d="M2 94 Q100 132 198 94 Q100 108 2 94Z" fill="#e0614d" />
+            <circle cx="100" cy="9" r="8" fill="#e0614d" />
+          </g>,
+        )
+      case 'crown':
+        // A small gold crown sitting on top of the head.
+        return place(
+          midX,
+          eyeY - 1.6 * d,
+          1.35 * d,
+          [120, 84],
+          <g stroke={INK} strokeWidth="5" strokeLinejoin="round">
+            <path d="M8 76 L4 18 L32 44 L60 6 L88 44 L116 18 L112 76Z" fill="#fbd34d" />
+            <path d="M10 64 H110" fill="none" strokeWidth="3.5" opacity=".6" />
+            <circle cx="60" cy="50" r="8" fill="#f2836b" />
+            <circle cx="30" cy="58" r="5.5" fill="#7aa8f0" />
+            <circle cx="90" cy="58" r="5.5" fill="#7fd1b0" />
+          </g>,
+        )
+      case 'headphones':
+        // A band over the head, a round cup over each ear.
+        return place(
+          midX,
+          eyeY - 0.35 * d,
+          3.1 * d,
+          [300, 220],
+          <g stroke={INK} strokeWidth="6" strokeLinejoin="round">
+            <path d="M32 150 Q30 8 150 8 Q270 8 268 150" fill="none" strokeWidth="22" stroke={INK} />
+            <path d="M32 150 Q30 8 150 8 Q270 8 268 150" fill="none" strokeWidth="12" stroke="#f59ab3" />
+            <rect x="4" y="120" width="56" height="92" rx="26" fill="#f59ab3" />
+            <rect x="240" y="120" width="56" height="92" rx="26" fill="#f59ab3" />
+            <rect x="18" y="138" width="28" height="56" rx="14" fill="#fbd0dc" strokeWidth="4" />
+            <rect x="254" y="138" width="28" height="56" rx="14" fill="#fbd0dc" strokeWidth="4" />
+          </g>,
+        )
       default:
         return null
     }

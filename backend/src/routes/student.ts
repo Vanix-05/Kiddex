@@ -14,10 +14,11 @@ import { z } from "zod";
 import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { makeStudentToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, LOOK_ITEMS, MAX_NICKNAME } from "../content/studentSetup";
+import { AVATARS, BUDDY_IDS, LOOK_ITEMS, MAX_NICKNAME, lockedItemIn } from "../content/studentSetup";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
-import { studentLoginStore, studentProfile, updateStudentProfile } from "../students/studentStore";
+import { studentLoginStore, studentProfile, studentXp, updateStudentProfile } from "../students/studentStore";
+import { levelFromXp } from "../games/rewards";
 
 export const studentRouter = Router();
 
@@ -139,6 +140,14 @@ studentRouter.put("/api/student/setup", ...ownData, async (req, res) => {
 
 studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
   const patch = parse(PatchBody, req.body);
-  const student = await updateStudentProfile(currentStudentId(req), patch);
+  const id = currentStudentId(req);
+  // My Room Dress Up: an item locked to a higher level can't be saved (the screen locks it too).
+  if (patch.look && lockedItemIn(patch.look, 0)) {
+    const xp = await studentXp(id);
+    if (xp === null) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+    const locked = lockedItemIn(patch.look, levelFromXp(xp).level);
+    if (locked) throw new AppError(403, "ITEM_LOCKED", `That one unlocks at level ${locked.level}. Keep playing to get there!`);
+  }
+  const student = await updateStudentProfile(id, patch);
   res.json({ student });
 });

@@ -1,7 +1,10 @@
 /**
- * Customize Bridge items (/customize): what the Student can change on their
- * own character (You) and on their buddy. Edit freely: the tray shows the
- * items in this order. Every item here is free: nothing is locked.
+ * Look items: what the Student can change on their own character (You) and on
+ * their buddy. Edit freely: the trays show the items in this order.
+ * - The Customize Bridge (/customize, first time only) shows the basic items.
+ * - My Room's Dress Up shows those AND the items marked `room: true`. Some room
+ *   items have a `level`: they unlock at that level (the backend checks it too:
+ *   LOCKED_ITEMS in backend/src/content/studentSetup.ts).
  */
 
 /**
@@ -13,12 +16,18 @@ export const SECTION = 'Grade 4 – Sampaguita'
 import type { Avatar } from './avatar'
 import type { EyeStyle, KidLook } from '../companions/wardrobe/items'
 
-/**
- * A drawn accessory (see companions/rig/Accessories.tsx). Cap and crown stay here
- * and in Accessories.tsx, but are not on the Bridge: they come back on the real
- * Customize page.
- */
-export type AccessoryId = 'glasses' | 'starClip' | 'flowerYellow' | 'scarf' | 'bow' | 'flowerPink' | 'cap' | 'crown'
+/** A drawn accessory (see companions/rig/Accessories.tsx). Cap, sunglasses, headphones and crown are My Room only. */
+export type AccessoryId =
+  | 'glasses'
+  | 'starClip'
+  | 'flowerYellow'
+  | 'scarf'
+  | 'bow'
+  | 'flowerPink'
+  | 'cap'
+  | 'sunglasses'
+  | 'headphones'
+  | 'crown'
 
 export interface CustomizeItem {
   id: string
@@ -32,6 +41,10 @@ export interface CustomizeItem {
   accessory?: AccessoryId | null
   /** Only for this kid (hair styles, skirt, cargo). Unset = both. */
   kid?: Avatar
+  /** Only in My Room's Dress Up (not on the Customize Bridge). */
+  room?: true
+  /** Dress Up only: unlocks at this level (unset = free). */
+  level?: number
 }
 
 /**
@@ -153,6 +166,11 @@ const youExtra: CustomizeItem[] = [
   { id: 'glasses', label: 'Glasses', icon: '👓', accessory: 'glasses' },
   { id: 'starClip', label: 'Star clip', icon: '⭐', accessory: 'starClip' },
   { id: 'flower', label: 'Flower', icon: '🌼', accessory: 'flowerYellow' },
+  // My Room Dress Up only, each from a level (same levels as the backend's LOCKED_ITEMS).
+  { id: 'cap', label: 'Cap', accessory: 'cap', room: true, level: 3 },
+  { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 5 },
+  { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 7 },
+  { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 10 },
 ]
 
 // ---------- Buddy ----------
@@ -196,13 +214,27 @@ export const ITEMS: Record<LookKey, CustomizeItem[]> = {
 /** Look keys that share another key's items (the backend's copy checks them against it). */
 export const SHARED_ITEMS: Partial<Record<LookKey, LookKey>> = { bottomColor: 'shirt', shoesColor: 'shirt' }
 
-/** The items this kid can pick for a key, in tray order. */
+/** The Customize Bridge's items for a key (no My Room ones), in tray order. */
+export const bridgeItems = (key: LookKey): CustomizeItem[] => ITEMS[key].filter((i) => !i.room)
+
+/** The Customize Bridge's items this kid can pick for a key, in tray order. */
 export function itemsFor(key: LookKey, kid: Avatar): CustomizeItem[] {
+  return roomItemsFor(key, kid).filter((i) => !i.room)
+}
+
+/** Every item this kid can wear for a key (the Bridge's, then My Room's), in tray order: My Room's Dress Up. */
+export function roomItemsFor(key: LookKey, kid: Avatar): CustomizeItem[] {
   const list = ITEMS[key].filter((i) => !i.kid || i.kid === kid)
   // The boy's bottoms start with his everyday pants.
-  if (key === 'bottom' && kid === 'boy') return ['pants', 'shorts', 'cargo'].map((id) => list.find((i) => i.id === id)!)
+  if (key === 'bottom' && kid === 'boy') {
+    const first = ['pants', 'shorts', 'cargo'].map((id) => list.find((i) => i.id === id)!)
+    return [...first, ...list.filter((i) => !first.includes(i))]
+  }
   return list
 }
+
+/** Whether a Student at this level can wear an item (items with no level are free). */
+export const isUnlocked = (item: CustomizeItem, level: number) => !item.level || level >= item.level
 
 // ---------- Tabs ----------
 
@@ -298,7 +330,7 @@ export const DEFAULT_PICKS: Record<Avatar, Record<WardrobeKey, string>> = {
  */
 export function pickFor(look: Look, key: WardrobeKey, kid: Avatar): string {
   const id = look[key]
-  return id && itemsFor(key, kid).some((i) => i.id === id) ? id : DEFAULT_PICKS[kid][key]
+  return id && roomItemsFor(key, kid).some((i) => i.id === id) ? id : DEFAULT_PICKS[kid][key]
 }
 
 const swatchOf = (key: LookKey, id: string) => findItem(key, id)?.swatch ?? ''

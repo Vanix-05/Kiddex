@@ -3,12 +3,13 @@ import storyDragon from '../../../assets/characters/web/story-dragon.webp'
 import { Companion, type Emotion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { Icon } from '../../../components/Icon/Icon'
-import { kidLook, lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras } from '../../../setup/customizeData'
+import { kidLook, lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
 import type { StudentProgress } from '../lobbyData'
 import type { LobbyStudent } from '../useLobbyCast'
 import { LobbyIcon } from './icons'
 import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
+import { DressUp } from './DressUp'
 
 type ActiveCharacter = 'hero' | 'buddy' | 'sparky'
 type SubModal = 'store' | 'stats' | 'wardrobe' | null
@@ -18,19 +19,19 @@ interface LockerDef {
   label: string
   colorClass: string
   icon: RoomIconName
-  gear: [string, string]
+  gear: [RoomIconName, RoomIconName]
 }
 
 const LEFT_LOCKERS: readonly LockerDef[] = [
-  { id: '#01', label: 'SWIM', colorClass: styles.lockerBlue, icon: 'swim', gear: ['🩱', '🥽'] },
-  { id: '#02', label: 'OUTDOOR', colorClass: styles.lockerGreen, icon: 'outdoor', gear: ['🎒', '🧭'] },
-  { id: '#03', label: 'SCHOOL', colorClass: styles.lockerAmber, icon: 'school', gear: ['📚', '✏️'] },
+  { id: '#01', label: 'SWIM', colorClass: styles.lockerBlue, icon: 'swim', gear: ['swimsuit', 'goggles'] },
+  { id: '#02', label: 'OUTDOOR', colorClass: styles.lockerGreen, icon: 'outdoor', gear: ['backpack', 'compass'] },
+  { id: '#03', label: 'SCHOOL', colorClass: styles.lockerAmber, icon: 'school', gear: ['book', 'pencil'] },
 ]
 
 const RIGHT_LOCKERS: readonly LockerDef[] = [
-  { id: '#04', label: 'PARTY', colorClass: styles.lockerPurple, icon: 'party', gear: ['👗', '🎀'] },
-  { id: '#05', label: 'MAGIC', colorClass: styles.lockerPink, icon: 'magic', gear: ['🪄', '✨'] },
-  { id: '#06', label: 'SPORTS', colorClass: styles.lockerYellow, icon: 'sports', gear: ['👟', '⚽'] },
+  { id: '#04', label: 'PARTY', colorClass: styles.lockerPurple, icon: 'party', gear: ['dress', 'bow'] },
+  { id: '#05', label: 'MAGIC', colorClass: styles.lockerPink, icon: 'magic', gear: ['wand', 'sparkle'] },
+  { id: '#06', label: 'SPORTS', colorClass: styles.lockerYellow, icon: 'sports', gear: ['sneaker', 'ball'] },
 ]
 
 const ALL_LOCKERS: readonly LockerDef[] = [...LEFT_LOCKERS, ...RIGHT_LOCKERS]
@@ -66,7 +67,7 @@ function saveLockerSlot(id: string) {
 
 interface Burst {
   id: number
-  text: string
+  icon: RoomIconName
 }
 
 /**
@@ -80,7 +81,7 @@ export function MyRoomPanel({
   section,
   onClose,
   onPlay,
-  onCustomize,
+  onSaveLook,
   onShop,
 }: {
   student: LobbyStudent
@@ -89,7 +90,8 @@ export function MyRoomPanel({
   section: string
   onClose: () => void
   onPlay: () => void
-  onCustomize?: () => void
+  /** Dress Up's Save my look: saves the Student's look (the same look the Customize Bridge saves). */
+  onSaveLook: (look: Look) => void
   onShop?: () => void
 }) {
   const [activeChar, setActiveChar] = useState<ActiveCharacter>('buddy')
@@ -98,9 +100,10 @@ export function MyRoomPanel({
   const [savedSlot, setSavedSlot] = useState<string>(readSavedSlot)
   const [justSaved, setJustSaved] = useState(false)
   const [snapshotMode, setSnapshotMode] = useState(false)
+  const [dressUp, setDressUp] = useState(false)
 
   const [speech, setSpeech] = useState('Ready to explore?')
-  const [mood, setMood] = useState('😊 Super Cozy!')
+  const [mood, setMood] = useState('Super Cozy!')
   const [emotion, setEmotion] = useState<Emotion>('calm')
   const [actionAnim, setActionAnim] = useState<'bounce' | 'wiggle' | null>(null)
   const [bursts, setBursts] = useState<Burst[]>([])
@@ -133,7 +136,6 @@ export function MyRoomPanel({
   const activeName =
     activeChar === 'hero' ? student.name : activeChar === 'sparky' ? 'Sparky' : student.buddyName
 
-  const coins = progress.stars * 2
   const xpPercent = Math.min(100, Math.round((progress.xp / progress.xpGoal) * 100))
 
   // Character look helpers (same as CustomizeScreen)
@@ -146,7 +148,7 @@ export function MyRoomPanel({
   const triggerReaction = (
     nextSpeech: string,
     nextMood: string,
-    burstText: string,
+    burstIcon: RoomIconName,
     anim: 'bounce' | 'wiggle' = 'bounce',
     nextEmotion: Emotion = 'happy',
   ) => {
@@ -157,7 +159,7 @@ export function MyRoomPanel({
     requestAnimationFrame(() => setActionAnim(anim))
 
     const id = ++burstId.current
-    setBursts((prev) => [...prev.slice(-3), { id, text: burstText }])
+    setBursts((prev) => [...prev.slice(-3), { id, icon: burstIcon }])
     later(1100, () => setBursts((prev) => prev.filter((b) => b.id !== id)))
     later(1400, () => {
       setActionAnim(null)
@@ -169,11 +171,11 @@ export function MyRoomPanel({
     setActiveChar(next)
     const who = next === 'hero' ? student.name : next === 'sparky' ? 'Sparky' : student.buddyName
     if (next === 'sparky') {
-      triggerReaction('Ready to roar! 🔥', '🔥 Fired Up!', '🔥✨', 'bounce')
+      triggerReaction('Ready to roar!', 'Fired Up!', 'sparkle', 'bounce')
     } else if (next === 'hero') {
-      triggerReaction(`${who} is ready to learn!`, '🌟 Ready!', '⭐', 'wiggle')
+      triggerReaction(`${who} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
     } else {
-      triggerReaction('Ready to explore?', '😊 Super Cozy!', '💖', 'bounce')
+      triggerReaction('Ready to explore?', 'Super Cozy!', 'heart', 'bounce')
     }
   }
 
@@ -198,18 +200,18 @@ export function MyRoomPanel({
     setSavedSlot(target)
     saveLockerSlot(target)
     setJustSaved(true)
-    triggerReaction(`Saved in Locker ${target}!`, '✨ Saved!', '💾 ✓', 'wiggle')
+    triggerReaction(`Saved in Locker ${target}!`, 'Saved!', 'sparkle', 'wiggle')
     later(1800, () => setJustSaved(false))
   }
 
-  const handleFeed = () =>
-    triggerReaction(`Yum! ${activeName} loved it!`, '😋 Yummy!', '🍎💖', 'wiggle')
+  // Feed, Pet and Play Together are placeholders for now (Carlo 2026-11-30): they only say so.
+  const comingSoon = () => setSpeech('Coming soon!')
+  const handleFeed = comingSoon
+  const handlePet = comingSoon
+  const handlePlayTogether = comingSoon
 
-  const handlePet = () =>
-    triggerReaction(`${activeName} feels loved!`, '💖 Super Happy!', '💖✨', 'bounce')
-
-  const handlePlayTogether = () =>
-    triggerReaction(`Yay! Playtime with ${activeName}!`, '🎈 Playful!', '🎈🎉', 'bounce')
+  /** Tapping the character in the middle: a happy hop. */
+  const handleTapCharacter = () => triggerReaction(`Hi, ${activeName}!`, 'Super Happy!', 'heart', 'bounce')
 
   const handlePlayGames = () => {
     onClose()
@@ -277,11 +279,11 @@ export function MyRoomPanel({
       >
         <span className={styles.lockerInside}>
           <span className={styles.lockerHanger} aria-hidden="true">
-            {locker.gear[0]}
+            <RoomIcon name={locker.gear[0]} size={30} />
           </span>
           <span className={styles.lockerShelf} />
           <span className={styles.lockerHanger} aria-hidden="true">
-            {locker.gear[1]}
+            <RoomIcon name={locker.gear[1]} size={30} />
           </span>
         </span>
         <span className={styles.lockerDoor}>
@@ -315,14 +317,14 @@ export function MyRoomPanel({
 
             {/* Left & Right wall shelves (desktop) */}
             <div className={`${styles.shelf} ${styles.shelfLeft}`}>
-              <span className={styles.shelfProp}>🪴</span>
-              <span className={styles.shelfFrame}>🖼️</span>
-              <span className={styles.shelfProp}>🐱</span>
+              <span className={styles.shelfProp}><RoomIcon name="plant" size={34} /></span>
+              <span className={styles.shelfFrame}><RoomIcon name="frame" size={34} /></span>
+              <span className={styles.shelfProp}><RoomIcon name="plush" size={34} /></span>
             </div>
             <div className={`${styles.shelf} ${styles.shelfRight}`}>
-              <span className={styles.shelfProp}>📚</span>
-              <span className={styles.shelfProp}>🏺</span>
-              <span className={styles.shelfProp}>🪴</span>
+              <span className={styles.shelfProp}><RoomIcon name="books" size={34} /></span>
+              <span className={styles.shelfProp}><RoomIcon name="vase" size={34} /></span>
+              <span className={styles.shelfProp}><RoomIcon name="plant" size={34} /></span>
             </div>
 
             {/* Arched Sunset Window */}
@@ -346,12 +348,12 @@ export function MyRoomPanel({
               <button
                 type="button"
                 className={`${styles.locker} ${styles.lockerBlue} ${styles.mobileLocker}`}
-                onClick={() => setSubModal('wardrobe')}
+                onClick={() => setDressUp(true)}
               >
                 <span className={styles.lockerDoor}>
-                  <span className={styles.lockerLabel}>CUSTOMIZE</span>
+                  <span className={styles.lockerLabel}>DRESS UP</span>
                   <span className={styles.lockerDoorIcon}>
-                    <RoomIcon name="shirt" size={28} />
+                    <RoomIcon name="hanger" size={28} />
                   </span>
                   <span className={styles.lockerHandle} />
                 </span>
@@ -376,18 +378,18 @@ export function MyRoomPanel({
             {/* Left room bench & cozy pet bed (desktop decorative corners) */}
             <div className={styles.cornerDecor}>
               <div className={styles.sideBench}>
-                <span className={styles.benchBook}>📖</span>
-                <span className={styles.benchPlant}>🪴</span>
+                <span className={styles.benchBook}><RoomIcon name="book" size={30} /></span>
+                <span className={styles.benchPlant}><RoomIcon name="plant" size={30} /></span>
               </div>
               <div className={styles.petBed}>
-                <span className={styles.petBedPlush}>🐱</span>
+                <span className={styles.petBedPlush}><RoomIcon name="plush" size={34} /></span>
               </div>
             </div>
           </div>
         </div>
 
         {/* ---------- Top HUD ---------- */}
-        {!snapshotMode && (
+        {!snapshotMode && !dressUp && (
           <header className={styles.topHud}>
             {/* Desktop Brand / Mobile Row 2 Brand + Streak */}
             <div className={styles.brandRow}>
@@ -400,15 +402,6 @@ export function MyRoomPanel({
                 <span className={styles.brandRoom}>MY ROOM</span>
               </div>
 
-              <button
-                type="button"
-                className={`${styles.statPill} ${styles.streakPill} ${styles.mobileStreak}`}
-                aria-label={`${progress.streakDays} day streak, view achievements`}
-                onClick={() => setSubModal('stats')}
-              >
-                <LobbyIcon name="flame" size={16} />
-                <span>{progress.streakDays}d</span>
-              </button>
             </div>
 
             {/* Compact Status Bar: Avatar + Level/XP, Stars, Coins, Streak */}
@@ -435,10 +428,6 @@ export function MyRoomPanel({
                   <LobbyIcon name="star" size={17} />
                   <span>{progress.stars}</span>
                 </div>
-                <div className={styles.statPill} aria-label={`${coins} coins`}>
-                  <RoomIcon name="coin" size={17} />
-                  <span>{coins}</span>
-                </div>
                 <button
                   type="button"
                   className={`${styles.statPill} ${styles.streakPill}`}
@@ -454,10 +443,16 @@ export function MyRoomPanel({
         )}
 
         {/* ---------- Main Middle Workspace ---------- */}
-        <div className={styles.mainArea}>
+        {!dressUp && <div className={styles.mainArea}>
           {/* Desktop Left Side Navigation Panel */}
           {!snapshotMode && (
             <aside className={styles.leftNav} aria-label="Room menu">
+              <button type="button" className={`${styles.sideNavBtn} ${styles.sideNavMain}`} onClick={() => setDressUp(true)}>
+                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-button-bg)' } as CSSProperties}>
+                  <RoomIcon name="hanger" size={26} />
+                </span>
+                <span className={styles.sideNavLabel}>Dress Up</span>
+              </button>
               <button type="button" className={styles.sideNavBtn} onClick={() => setSubModal('stats')}>
                 <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-lavender)' } as CSSProperties}>
                   <RoomIcon name="stats" size={22} />
@@ -465,12 +460,6 @@ export function MyRoomPanel({
                 <span className={styles.sideNavLabel}>Stats</span>
               </button>
 
-              <button type="button" className={styles.sideNavBtn} onClick={() => setSubModal('wardrobe')}>
-                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-pink)' } as CSSProperties}>
-                  <RoomIcon name="shirt" size={22} />
-                </span>
-                <span className={styles.sideNavLabel}>Customize</span>
-              </button>
 
               <button type="button" className={styles.sideNavBtn} onClick={handleStore}>
                 <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-peach)' } as CSSProperties}>
@@ -484,7 +473,7 @@ export function MyRoomPanel({
                 className={styles.sideNavBtn}
                 onClick={() => {
                   setSnapshotMode(true)
-                  triggerReaction('Say cheese! 📸', '📸 Photo Ready!', '📸✨', 'bounce')
+                  triggerReaction('Say cheese!', 'Photo Ready!', 'sparkle', 'bounce')
                 }}
               >
                 <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-sky-light)' } as CSSProperties}>
@@ -504,15 +493,15 @@ export function MyRoomPanel({
             <button
               type="button"
               className={styles.companionBtn}
-              aria-label={`Pet ${activeName}`}
-              onClick={handlePet}
+              aria-label={`Say hi to ${activeName}`}
+              onClick={handleTapCharacter}
             >
               <div className={styles.characterWrap} data-action={actionAnim ?? undefined}>
                 {renderActiveFigure(false)}
               </div>
               {bursts.map((b) => (
                 <span key={b.id} className={styles.floatBurst} aria-hidden="true">
-                  {b.text}
+                  <RoomIcon name={b.icon} size={34} />
                 </span>
               ))}
             </button>
@@ -613,10 +602,10 @@ export function MyRoomPanel({
               </button>
             </aside>
           )}
-        </div>
+        </div>}
 
         {/* ---------- Bottom Bar (Desktop Corners + Mobile Bottom Nav) ---------- */}
-        {!snapshotMode && (
+        {!snapshotMode && !dressUp && (
           <>
             <footer className={styles.desktopBottom}>
               <button type="button" className={styles.bottomPill} onClick={onClose}>
@@ -624,11 +613,9 @@ export function MyRoomPanel({
                 <span>Lobby</span>
               </button>
 
-              <button type="button" className={styles.bottomPill} onClick={() => setSubModal('wardrobe')}>
-                <span className={styles.avaTiny}>
-                  <img src={headUrl} alt="" draggable={false} />
-                </span>
-                <span>My Character</span>
+              <button type="button" className={`${styles.bottomPill} ${styles.bottomPillMain}`} onClick={() => setDressUp(true)}>
+                <RoomIcon name="hanger" size={22} />
+                <span>Dress Up</span>
                 <span aria-hidden="true">›</span>
               </button>
             </footer>
@@ -647,7 +634,7 @@ export function MyRoomPanel({
                 className={styles.mobileNavItem}
                 onClick={() => {
                   setSnapshotMode(true)
-                  triggerReaction('Say cheese! 📸', '📸 Photo Ready!', '📸✨', 'bounce')
+                  triggerReaction('Say cheese!', 'Photo Ready!', 'sparkle', 'bounce')
                 }}
               >
                 <RoomIcon name="camera" size={18} />
@@ -669,7 +656,10 @@ export function MyRoomPanel({
             <div className={styles.snapshotFlash} aria-hidden="true" />
             <div className={styles.snapshotFrame}>
               <div className={styles.snapshotControls}>
-                <span className={styles.bottomPill}>📸 {activeName}’s Room Snapshot</span>
+                <span className={styles.bottomPill}>
+                  <RoomIcon name="camera" size={18} />
+                  {activeName}’s Room Snapshot
+                </span>
                 <button type="button" className={styles.bottomPill} onClick={() => setSnapshotMode(false)}>
                   Done
                 </button>
@@ -680,6 +670,8 @@ export function MyRoomPanel({
             </div>
           </>
         )}
+
+        {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
 
         {/* ---------- Sub-modals (Store, Stats & Streak, Wardrobe & Character Switcher) ---------- */}
         {subModal && (
@@ -698,18 +690,18 @@ export function MyRoomPanel({
                 <>
                   <h2 className={styles.subTitle}>Island Room Shop</h2>
                   <p className={styles.subDesc}>
-                    You have <strong>★ {progress.stars} stars</strong> and <strong>{coins} coins</strong>. Play mini games to earn more!
+                    You have <strong>{progress.stars} stars</strong>. Play mini games to earn more!
                   </p>
                   <div className={styles.subGrid}>
-                    {[
-                      { name: 'Cozy Star Rug', price: 30, icon: '🌟' },
-                      { name: 'Dragon Plushie', price: 45, icon: '🐉' },
-                      { name: 'Rainbow Bunting', price: 25, icon: '🎏' },
-                      { name: 'Golden Locker', price: 60, icon: '🔐' },
-                    ].map((item) => (
+                    {([
+                      { name: 'Cozy Star Rug', price: 30, icon: 'sparkle' },
+                      { name: 'Dragon Plushie', price: 45, icon: 'plush' },
+                      { name: 'Rainbow Bunting', price: 25, icon: 'party' },
+                      { name: 'Golden Locker', price: 60, icon: 'lock' },
+                    ] as const).map((item) => (
                       <div key={item.name} className={styles.subTile}>
                         <span style={{ fontSize: '1.8rem' }} aria-hidden="true">
-                          {item.icon}
+                          <RoomIcon name={item.icon} size={30} />
                         </span>
                         <span>{item.name}</span>
                         <span style={{ fontSize: '0.85rem', color: 'var(--color-link)' }}>★ {item.price} · Coming soon</span>
@@ -725,26 +717,26 @@ export function MyRoomPanel({
                   <p className={styles.subDesc}>Keep learning with {student.buddyName} to grow your streak!</p>
                   <div className={styles.subGrid}>
                     <div className={styles.subTile}>
-                      <span style={{ fontSize: '1.5rem' }}>🏆</span>
+                      <RoomIcon name="stats" size={28} />
                       <strong>Level {progress.level}</strong>
                       <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
                         {progress.xp} / {progress.xpGoal} XP
                       </span>
                     </div>
                     <div className={styles.subTile}>
-                      <span style={{ fontSize: '1.5rem' }}>⭐</span>
+                      <LobbyIcon name="star" size={28} />
                       <strong>{progress.stars} Stars</strong>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{coins} Coins</span>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>from mini games</span>
                     </div>
                   </div>
                   <div className={styles.streakSection}>
-                    <div className={styles.streakHeader}>🔥 {progress.streakDays}-Day Learning Streak</div>
+                    <div className={styles.streakHeader}><LobbyIcon name="flame" size={18} /> {progress.streakDays}-Day Learning Streak</div>
                     <div className={styles.streakDays}>
                       {Array.from({ length: 7 }, (_, i) => {
                         const lit = i < progress.streakDays
                         return (
                           <div key={i} className={styles.streakDay} data-lit={lit}>
-                            <div>{lit ? '🔥' : '⚪'}</div>
+                            <div className={styles.streakFlame}>{lit ? <LobbyIcon name="flame" size={20} /> : <span className={styles.streakDot} />}</div>
                             <div>Day {i + 1}</div>
                           </div>
                         )
@@ -780,7 +772,9 @@ export function MyRoomPanel({
                       className={styles.charSwitchBtn}
                       onClick={() => switchCharacter('hero')}
                     >
-                      <span aria-hidden="true">{student.avatar === 'girl' ? '👧' : '👦'}</span>
+                      <span className={styles.avaTiny} aria-hidden="true">
+                        <img src={headUrl} alt="" draggable={false} />
+                      </span>
                       <span>{student.name}</span>
                     </button>
                     <button
@@ -791,7 +785,7 @@ export function MyRoomPanel({
                       className={styles.charSwitchBtn}
                       onClick={() => switchCharacter('sparky')}
                     >
-                      <span aria-hidden="true">🐉</span>
+                      <img src={storyDragon} alt="" className={styles.switchDragon} draggable={false} />
                       <span>Sparky</span>
                     </button>
                   </div>
@@ -812,7 +806,7 @@ export function MyRoomPanel({
                       >
                         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <RoomIcon name={locker.icon} size={20} />
-                          <span aria-hidden="true">{locker.gear[0]}</span>
+                          <RoomIcon name={locker.gear[0]} size={20} />
                         </span>
                         <span>
                           {locker.id} · {locker.label}
@@ -830,14 +824,19 @@ export function MyRoomPanel({
                       className={styles.saveSlotBtn}
                       onClick={() => handleSaveOutfit()}
                     >
-                      <span>💾 {justSaved ? 'Saved!' : `Save to ${savedSlot}`}</span>
+                      <span>{justSaved ? 'Saved!' : `Save to ${savedSlot}`}</span>
                     </button>
-                    {onCustomize && (
-                      <button type="button" className={styles.playBtn} onClick={onCustomize}>
-                        <RoomIcon name="shirt" size={18} />
-                        <span>Dress-up Hero</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={styles.playBtn}
+                      onClick={() => {
+                        setSubModal(null)
+                        setDressUp(true)
+                      }}
+                    >
+                      <RoomIcon name="hanger" size={18} />
+                      <span>Dress Up</span>
+                    </button>
                   </div>
                 </>
               )}

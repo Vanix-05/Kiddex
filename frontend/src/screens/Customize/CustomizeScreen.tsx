@@ -12,6 +12,7 @@ import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
 import type { Avatar } from '../../setup/avatar'
 import {
+  bridgeItems,
   findItem,
   ITEMS,
   kidLook,
@@ -238,8 +239,8 @@ export function Bridge({
 
   /** The picked item in a tab; with no pick yet, the one closest to the art as drawn. */
   const pickedId = (key: LookKey): string | undefined => {
-    // An old saved id that is no longer on the Bridge (cap, crown) shows as None.
-    if (look[key] && findItem(key, look[key])) return look[key]
+    // A My Room item (cap, crown, ...) isn't on the Bridge: it shows as None here.
+    if (look[key] && findItem(key, look[key]) && !findItem(key, look[key])?.room) return look[key]
     // Skin: the swatch nearest the art's own (hair and clothes default per kid: customizeData's DEFAULT_PICKS).
     if (key === 'skin') {
       const art = ART_KEYS[avatar].skin?.main
@@ -296,7 +297,7 @@ export function Bridge({
   // ---------- Bits for the page ----------
 
   const youTab = side === 'you' && tab !== 'youExtra' ? (tab as YouTab) : null
-  const items = youTab ? [] : ITEMS[tab as LookKey]
+  const items = youTab ? [] : bridgeItems(tab as LookKey)
   const colors = lookColors(look)
   // The Student drawn from the wardrobe; the old rig shows until its pieces load.
   const kid = kidLook(look, avatar)

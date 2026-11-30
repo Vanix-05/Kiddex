@@ -73,6 +73,12 @@ export async function studentProfile(id: string): Promise<StudentProfile | null>
 }
 
 /** Saves setup or look changes and answers the new profile. */
+/** A Student's XP (for what their level unlocks), or null if they're gone. */
+export async function studentXp(id: string): Promise<number | null> {
+  const row = await fromDb(() => prisma.student.findUnique({ where: { id }, select: { xp: true } }));
+  return row?.xp ?? null;
+}
+
 export async function updateStudentProfile(id: string, data: Prisma.StudentUpdateInput): Promise<StudentProfile> {
   const row = await fromDb(() => prisma.student.update({ where: { id }, data, select: PROFILE_FIELDS }));
   return toProfile(row);

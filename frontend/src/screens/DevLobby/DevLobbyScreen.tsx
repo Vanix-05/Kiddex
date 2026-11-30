@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MainLobby } from '../Lobby/MainLobby'
 import { SAMPLE_PROGRESS, sampleMission } from '../../games/dev/sampleCards'
 import { lobbyDataFrom, lobbyProgress } from '../Lobby/useLobbyData'
 import type { LobbyStudent } from '../Lobby/useLobbyCast'
+import type { Look } from '../../setup/customizeData'
 
 /** Sample Students for the Lobby (the same two as /dev/cutscene). */
 const PRESETS: Record<string, LobbyStudent> = {
@@ -36,9 +38,15 @@ export function DevLobbyScreen() {
   // &done (old link): the same as ?mission=done. &garden=N: missions the class has done.
   const garden = params.get('garden')
   const sample = lobbyDataFrom(lobbyProgress(SAMPLE_PROGRESS), sampleMission(params.has('done') ? 'done' : params.get('mission')))
-  const data = { ...sample, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
+  // &lv=N: the Student's level (My Room's Dress Up locks items by level).
+  const lv = Number(params.get('lv'))
+  const withLevel = lv > 0 ? { ...sample.student, level: lv } : sample.student
+  const data = { ...sample, student: withLevel, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
   const navigate = useNavigate()
-  const student = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
+  const preset = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
+  // Dress Up's saves stay on this page (no backend here).
+  const [savedLook, setSavedLook] = useState<Look | null>(null)
+  const student = savedLook ? { ...preset, look: savedLook } : preset
   const at = params.get('at')
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
@@ -52,7 +60,7 @@ export function DevLobbyScreen() {
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}
-      onCustomize={() => navigate(`/dev/bridge?kid=${student.avatar}`)}
+      onSaveLook={setSavedLook}
     />
   )
 }

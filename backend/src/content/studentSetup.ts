@@ -14,7 +14,10 @@ export const BUDDY_IDS = ["otter", "fox", "kitty", "axolotl", "dog", "monkey", "
 /** A buddy name: letters and spaces only, at most this many characters (trimmed; empty = the buddy's own name). */
 export const MAX_NICKNAME = 12;
 
-/** Every Customize Bridge item id, per look key (same as frontend/src/setup/customizeData.ts). Nothing is locked. */
+/**
+ * Every look item id, per look key (same as frontend/src/setup/customizeData.ts):
+ * the Customize Bridge's and the My Room Dress Up's. Only LOCKED_ITEMS need a level.
+ */
 const CLOTH_COLORS = ["yellow", "red", "rose", "blue", "teal", "green", "grey", "peach", "pink", "purple", "navy", "mint", "white", "charcoal"] as const;
 
 export const LOOK_ITEMS = {
@@ -31,9 +34,27 @@ export const LOOK_ITEMS = {
   bottomColor: CLOTH_COLORS,
   shoes: ["maryjanes", "school", "sneakers", "sandals"],
   shoesColor: CLOTH_COLORS,
-  youExtra: ["none", "glasses", "starClip", "flower"],
+  youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
   buddyExtra: ["none", "scarf", "bow", "flower"],
 } as const;
 
 export type LookKey = keyof typeof LOOK_ITEMS;
+
+/**
+ * Dress Up items a Student can only wear from a level (same as the `level:` of
+ * these items in frontend/src/setup/customizeData.ts). Everything else is free.
+ */
+export const LOCKED_ITEMS: Partial<Record<LookKey, Record<string, number>>> = {
+  youExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
+};
+
+/** The first locked item in a look this level can't wear yet, or null when it's all allowed. */
+export function lockedItemIn(look: Partial<Record<LookKey, string>>, level: number): { key: LookKey; id: string; level: number } | null {
+  for (const [key, levels] of Object.entries(LOCKED_ITEMS) as [LookKey, Record<string, number>][]) {
+    const id = look[key];
+    const needs = id ? levels[id] : undefined;
+    if (needs !== undefined && level < needs) return { key, id: id!, level: needs };
+  }
+  return null;
+}

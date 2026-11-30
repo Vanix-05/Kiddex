@@ -18,7 +18,7 @@ import { requireStudent } from "../auth/requireStudent";
 import { requireTeacher } from "../auth/requireTeacher";
 import { hashPassword } from "../auth/passwords";
 import { makeStudentToken, makeTeacherToken, readAdminToken, readStudentToken, readTeacherToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, LOOK_ITEMS, MAX_NICKNAME } from "../content/studentSetup";
+import { AVATARS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, MAX_NICKNAME, lockedItemIn } from "../content/studentSetup";
 import { AppError } from "../middleware/AppError";
 import { dueDateFromText, dueDateText } from "../sections/dueDate";
 import { MAX_STUDENTS_PER_SECTION } from "../sections/limits";
@@ -144,6 +144,7 @@ async function main() {
   await tokenChecks();
   await adminStatsChecks();
   sameAsFrontendChecks();
+  lockedItemChecks();
   await removeWalkthrough();
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
@@ -328,7 +329,31 @@ function sameAsFrontendChecks() {
     }
     const block = new RegExp(`const ${key}: CustomizeItem\\[\\] = \\[([\\s\\S]*?)\\n\\]`).exec(customize)?.[1] ?? "";
     check(`same as frontend: look ${key}`, same(ids(block), LOOK_ITEMS[key]));
+    // The levels the frontend locks (`level: 3`) are the ones the backend checks.
+    const frontLevels = Object.fromEntries([...block.matchAll(/\bid: '([^']+)'[^}]*?\blevel: (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+    const backLevels = LOCKED_ITEMS[key] ?? {};
+    check(
+      `same as frontend: look ${key} levels`,
+      JSON.stringify(Object.entries(frontLevels).sort()) === JSON.stringify(Object.entries(backLevels).sort()),
+      JSON.stringify(frontLevels),
+    );
   }
+}
+
+// ---------- Dress Up: items locked to a level ----------
+
+function lockedItemChecks() {
+  check("locked: nothing locked in an empty look", lockedItemIn({}, 1) === null);
+  check("locked: a free extra is fine at level 1", lockedItemIn({ youExtra: "glasses" }, 1) === null);
+  check("locked: the cap needs level 3", lockedItemIn({ youExtra: "cap" }, 2)?.level === 3);
+  check("locked: the cap is fine at level 3", lockedItemIn({ youExtra: "cap" }, 3) === null);
+  check("locked: the crown needs level 10", lockedItemIn({ youExtra: "crown" }, 9)?.level === 10);
+  check(
+    "locked: every locked item is a real look item",
+    Object.entries(LOCKED_ITEMS).every(([key, levels]) =>
+      Object.keys(levels ?? {}).every((id) => (LOOK_ITEMS[key as keyof typeof LOOK_ITEMS] as readonly string[]).includes(id)),
+    ),
+  );
 }
 
 // ---------- Remove, Restore and Delete forever (database walkthrough) ----------

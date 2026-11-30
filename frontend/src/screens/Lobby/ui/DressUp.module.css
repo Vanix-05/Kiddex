@@ -1,0 +1,437 @@
+.dressUp {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: stretch;
+  gap: 1.5cqw;
+  padding: 1.4cqw 1.6cqw 1.6cqw;
+  font-family: var(--font-body);
+  animation: in 260ms ease-out;
+}
+@keyframes in { from { opacity: 0; } }
+
+.back {
+  position: absolute;
+  top: 1.4cqw;
+  left: 1.6cqw;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(44px, 3.3cqw);
+  padding: 0 max(16px, 1.3cqw);
+  border: 3px solid var(--color-card-border);
+  border-radius: 999px;
+  background: var(--color-card-bg);
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(16px, 1.15cqw);
+  font-weight: 600;
+}
+
+/* Left: the kid big, on the star rug, buddy beside. */
+.stageSide {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 247, 232, 0.6);
+}
+/* A tall wooden standing mirror behind the kid. */
+.mirror {
+  position: absolute;
+  left: 44%;
+  bottom: 12%;
+  height: 72%;
+  aspect-ratio: 0.6;
+  transform: translateX(-50%);
+  border: 0.9cqw solid var(--color-wood-frame, #b77a45);
+  outline: 3px solid var(--color-card-border);
+  box-shadow: inset 0 0 0 3px var(--color-card-border), 0 6px 0 var(--color-lobby-shadow);
+  border-radius: 999px 999px 999px 999px;
+  background:
+    linear-gradient(120deg, transparent 0 28%, rgba(255, 255, 255, 0.7) 28% 33%, transparent 33% 38%, rgba(255, 255, 255, 0.5) 38% 40%, transparent 40%),
+    linear-gradient(180deg, #e6f4fb, #cfe8f3);
+}
+.mirror::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9%;
+  width: 70%;
+  height: 7%;
+  transform: translateX(-50%);
+  border: 3px solid var(--color-card-border);
+  border-radius: 8px;
+  background: var(--color-wood-frame, #b77a45);
+}
+.kidWrap {
+  position: relative;
+  z-index: 2;
+  width: 60%;
+  margin-bottom: 6%;
+}
+.kidWrap[data-hop] { animation: hop 420ms ease-out; }
+@keyframes hop { 40% { transform: translateY(-5%) scale(1.03); } }
+.kid { display: block; width: 100%; height: auto; }
+.buddyWrap {
+  position: relative;
+  z-index: 2;
+  width: 24%;
+  margin-left: -6%;
+  margin-bottom: 6%;
+}
+.buddy { display: block; width: 100%; height: auto; }
+.rug {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 78%;
+  height: 15%;
+  transform: translateX(-50%);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-card-bg);
+  box-shadow: inset 0 0 0 6px #fff6e6, inset 0 0 0 8px var(--color-story-gold);
+}
+.nameRibbon {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 4px 18px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 10px;
+  background: var(--color-button-bg);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: max(15px, 1.1cqw);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Right: an open locker = the wardrobe. Tabs hang on its left edge. */
+.locker {
+  position: relative;
+  flex: 0 0 47%;
+  min-width: 0;
+  display: flex;
+  align-self: stretch;
+  margin-top: 0;
+}
+.tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+  padding-top: 4.6cqw;
+  margin-right: -3px;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: max(62px, 5.4cqw);
+  height: max(48px, 4.9cqw);
+  border: 3px solid var(--color-card-border);
+  border-right: 0;
+  border-radius: 16px 0 0 16px;
+  background: var(--color-room-panel, #f2dcb8);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(12px, 0.95cqw);
+  font-weight: 600;
+}
+.tab[aria-pressed='true'] {
+  background: #fffaf1;
+  box-shadow: inset 5px 0 0 var(--color-button-bg);
+}
+.inside {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 4px solid var(--color-card-border);
+  border-radius: 22px;
+  background: #fffaf1;
+  box-shadow: 0 6px 0 var(--color-lobby-shadow), inset 0 0 0 6px #f6e7cf;
+  overflow: hidden;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+  padding: 1cqw 1.6cqw 0.6cqw;
+  border-bottom: 3px dashed #ead6b5;
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: max(20px, 1.9cqw);
+  color: var(--color-text);
+}
+.headTab {
+  margin-left: auto;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--color-tint-peach);
+  font-family: var(--font-display);
+  font-size: max(13px, 1cqw);
+  font-weight: 600;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.2cqw 1.6cqw;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9cqw;
+  margin: 0;
+  padding: 0.6cqw 0 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: max(72px, 7.4cqw);
+  height: max(82px, 8.6cqw);
+  padding: 0;
+  border: 3px solid var(--color-card-border);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.tileOn {
+  border-color: var(--color-button-border);
+  box-shadow: 0 0 0 3px var(--color-button-bg);
+}
+.tileOn::after {
+  content: '✓';
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--color-button-bg);
+  color: #fff;
+  font-size: 14px;
+}
+.tileLocked {
+  border-style: dashed;
+  background: #f7efe2;
+  cursor: default;
+}
+.tileLocked .tileLabel { color: #9a8170; }
+.tilePic {
+  display: grid;
+  place-items: center;
+  width: 80%;
+  height: 62%;
+}
+.tileLabel {
+  font-size: max(12px, 0.95cqw);
+  line-height: 1.1;
+  text-align: center;
+  padding: 0 4px;
+}
+.thumb { width: 100%; height: 100%; }
+.thumbHead {
+  width: max(46px, 4.3cqw);
+  height: max(46px, 4.3cqw);
+  overflow: hidden;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: #fde9d8;
+}
+.thumbEye { width: 70%; height: 100%; }
+.lockBadge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 4px;
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+  background: var(--color-card-bg);
+  font-size: max(11px, 0.85cqw);
+  white-space: nowrap;
+}
+.colors {
+  margin-top: 1.3cqw;
+  padding-top: 1cqw;
+  border-top: 3px dashed #ead6b5;
+}
+.colorsTitle {
+  margin: 0 0 0.7cqw;
+  font-family: var(--font-display);
+  font-size: max(14px, 1.05cqw);
+  font-weight: 600;
+  color: var(--color-text);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 7), max(36px, 2.9cqw));
+  gap: 0.7cqw 0.8cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dot {
+  position: relative;
+  display: block;
+  width: max(36px, 2.9cqw);
+  height: max(36px, 2.9cqw);
+  padding: 0;
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+.dotOn { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--color-button-bg); }
+.dotOn::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 0 3px rgba(60, 35, 30, 0.9);
+}
+.foot {
+  display: flex;
+  gap: 0.9cqw;
+  justify-content: flex-end;
+  padding: 0.9cqw 1.6cqw 1.1cqw;
+  border-top: 3px solid #ead6b5;
+  background: #fbf1e1;
+}
+.undo,
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(44px, 3.5cqw);
+  padding: 0 max(16px, 1.4cqw);
+  border: 3px solid var(--color-card-border);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: max(15px, 1.2cqw);
+  font-weight: 600;
+}
+.undo { background: #fff; color: var(--color-text); }
+.save {
+  background: var(--color-button-bg);
+  border-color: var(--color-button-border);
+  box-shadow: 0 4px 0 var(--color-button-border);
+  color: #fff;
+}
+
+/* Sideways phone: tighter, tabs smaller, everything still 44px to tap. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .dressUp { padding: 8px 10px 8px; gap: 8px; }
+  .back { top: 8px; left: 10px; height: 40px; font-size: 14px; }
+  .locker { flex-basis: 56%; }
+  .tabs { padding-top: 46px; gap: 4px; }
+  .tab { width: 52px; height: 52px; font-size: 11px; }
+  .head { padding: 6px 12px 4px; }
+  .head h2 { font-size: 18px; }
+  .scroll { padding: 8px 12px; }
+  .tiles { gap: 12px 8px; padding: 10px 2px 2px; }
+  .tile { width: 66px; height: 74px; }
+  .tileLabel { font-size: 10.5px; padding: 0 2px; }
+  .tabs { gap: 3px; padding-top: 44px; }
+  .tab { height: 48px; }
+  .colors { margin-top: 6px; padding-top: 6px; }
+  .colorsTitle { display: none; }
+  .swatches { grid-template-columns: repeat(var(--cols, 7), 32px); gap: 7px 9px; }
+  .dot { width: 32px; height: 32px; }
+  .foot { padding: 6px 12px; gap: 8px; }
+  .undo, .save { height: 44px; font-size: 14px; }
+  .kidWrap { width: 66%; margin-bottom: 5%; }
+  .buddyWrap { width: 27%; }
+  .mirror { height: 70%; border-width: 6px; }
+  .scroll { overflow-x: hidden; }
+  .nameRibbon { font-size: 13px; padding: 2px 12px; }
+}
+
+.noneDot {
+  width: 36px;
+  height: 36px;
+  border: 3px dashed var(--color-card-border);
+  border-radius: 50%;
+}
+
+/* A locked tile: its picture faded, the lock + level badge on top. */
+.tilePicLocked {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.lockNote {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-card-border);
+  font-family: var(--font-display);
+  font-size: max(13px, 0.95cqw);
+  font-weight: 600;
+  color: var(--color-text);
+  animation: in 200ms ease-out;
+}
+
+.undo:disabled,
+.save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Something to save: the button bobs gently. */
+.save[data-ready] {
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dressUp,
+  .kidWrap[data-hop],
+  .save[data-ready],
+  .lockNote {
+    animation: none;
+  }
+}

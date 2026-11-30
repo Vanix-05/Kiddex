@@ -22,7 +22,7 @@ const STUDENT_LIVE = { role: 'student' } as const
 
 export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const navigate = useNavigate()
-  const { avatar, companionId, buddyName, look, logOut } = useSession()
+  const { avatar, companionId, buddyName, look, saveLook, logOut } = useSession()
   const { data, error, retry } = useLobbyData()
   const [params] = useSearchParams()
   const at = params.get('at')
@@ -53,6 +53,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
       data={data}
       startAt={at === 'stage' || at === 'match' ? at : undefined}
       onReady={onReady}
+      onSaveLook={saveLook}
       live={STUDENT_LIVE}
       onPlay={(game, from) =>
         mission.lessonId ? navigate(`${paths.play}/${game}?from=${from}&lesson=${mission.lessonId}`) : navigate(paths.games)
@@ -61,7 +62,6 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
         rememberLobbySpot(spot)
         navigate(paths.games)
       }}
-      onCustomize={() => navigate(paths.customize)}
       onLogOut={() => {
         logOut()
         navigate(paths.welcome)

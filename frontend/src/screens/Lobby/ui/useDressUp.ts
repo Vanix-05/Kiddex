@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import type { ClothSlot } from '../../../companions/wardrobe/thumbs'
+import type { Avatar } from '../../../setup/avatar'
+import {
+  findItem,
+  isUnlocked,
+  kidLook,
+  pickFor,
+  roomItemsFor,
+  type CustomizeItem,
+  type Look,
+  type LookKey,
+  type WardrobeKey,
+} from '../../../setup/customizeData'
+
+/**
+ * My Room's Dress Up: everything it DOES, with no styling, so the look of
+ * DressUp.tsx / DressUp.module.css can change without touching this.
+ * - The tabs, and for each tab its style items and color items (the Bridge's
+ *   items plus the My Room ones: customizeData's roomItemsFor).
+ * - A draft look: picks change only the draft until "Save my look".
+ * - Items with a `level` are locked below that level (the backend checks it too).
+ */
+
+export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras'
+export const DRESS_UP_TABS: readonly DressUpTab[] = ['hair', 'top', 'bottom', 'shoes', 'eyes', 'extras']
+
+/** Each tab's style key and color key (Extras has no colors). */
+const TAB_KEYS: Record<DressUpTab, { style: LookKey; color?: WardrobeKey }> = {
+  hair: { style: 'hairStyle', color: 'hair' },
+  top: { style: 'top', color: 'shirt' },
+  bottom: { style: 'bottom', color: 'bottomColor' },
+  shoes: { style: 'shoes', color: 'shoesColor' },
+  eyes: { style: 'eyes', color: 'eyeColor' },
+  extras: { style: 'youExtra' },
+}
+
+/** The clothes thumbnail slot for a tab (null for hair, eyes and extras). */
+export const clothSlot = (tab: DressUpTab): ClothSlot | null => (tab === 'top' || tab === 'bottom' || tab === 'shoes' ? tab : null)
+
+export interface DressUpItem {
+  item: CustomizeItem
+  picked: boolean
+  locked: boolean
+}
+
+export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; saved: Look; level: number; onSave: (look: Look) => void }) {
+  const [tab, setTab] = useState<DressUpTab>('top')
+  const [draft, setDraft] = useState<Look>(saved)
+  /** The last locked item tapped (shows "Unlocks at Lv N"). */
+  const [lockedTap, setLockedTap] = useState<CustomizeItem | null>(null)
+  /** Goes up on every pick: the kid hops. */
+  const [picks, setPicks] = useState(0)
+
+  const { style, color } = TAB_KEYS[tab]
+
+  /** The picked id for a key: the draft's, or this kid's default (None for Extras). */
+  const pickedId = (key: LookKey) => {
+    if (key === 'youExtra') return findItem(key, draft.youExtra) ? draft.youExtra! : 'none'
+    return pickFor(draft, key as WardrobeKey, avatar)
+  }
+
+  const list = (key: LookKey): DressUpItem[] =>
+    roomItemsFor(key, avatar).map((item) => ({ item, picked: item.id === pickedId(key), locked: !isUnlocked(item, level) }))
+
+  const styles = list(style)
+  // Bald: no hair, so no hair color.
+  const colors = color && !(tab === 'hair' && pickedId('hairStyle') === 'bald') ? list(color) : []
+
+  const pick = (key: LookKey, entry: DressUpItem) => {
+    if (entry.locked) {
+      setLockedTap(entry.item)
+      return
+    }
+    setLockedTap(null)
+    if (entry.picked) return
+    setDraft((d) => ({ ...d, [key]: entry.item.id }))
+    setPicks((n) => n + 1)
+  }
+
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved)
+
+  return {
+    tab,
+    setTab: (t: DressUpTab) => {
+      setTab(t)
+      setLockedTap(null)
+    },
+    /** The draft drawn on the kid (KidRig). */
+    draft,
+    kid: kidLook(draft, avatar),
+    picks,
+    styles,
+    colors,
+    pickStyle: (entry: DressUpItem) => pick(style, entry),
+    pickColor: (entry: DressUpItem) => color && pick(color, entry),
+    lockedTap,
+    changed,
+    /** Back to the saved look. */
+    undo: () => {
+      setDraft(saved)
+      setLockedTap(null)
+    },
+    save: () => {
+      if (changed) onSave(draft)
+    },
+  }
+}

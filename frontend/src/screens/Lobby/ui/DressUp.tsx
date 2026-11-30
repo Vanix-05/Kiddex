@@ -1,0 +1,183 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { Companion } from '../../../companions/Companion'
+import { KidRig } from '../../../companions/wardrobe/KidRig'
+import { ClothThumb, EyeThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
+import type { EyeStyle } from '../../../companions/wardrobe/items'
+import { Icon } from '../../../components/Icon/Icon'
+import { lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
+import type { LobbyStudent } from '../useLobbyCast'
+import { RoomIcon, type RoomIconName } from './roomIcons'
+import { clothSlot, DRESS_UP_TABS, useDressUp, type DressUpItem, type DressUpTab } from './useDressUp'
+import styles from './DressUp.module.css'
+
+/**
+ * My Room's Dress Up (see the approved mockups, mockups/my-room-dress-up/): the
+ * kid big in front of a standing mirror with the buddy beside, and an open
+ * locker on the right with tabs on its edge, the style tiles, the colors, and
+ * Undo all + Save my look. What it does lives in useDressUp.ts; this file and
+ * DressUp.module.css are only how it looks.
+ */
+
+const TAB_LOOK: Record<DressUpTab, { label: string; icon: RoomIconName }> = {
+  hair: { label: 'Hair', icon: 'hair' },
+  top: { label: 'Top', icon: 'shirt' },
+  bottom: { label: 'Bottom', icon: 'pants' },
+  shoes: { label: 'Shoes', icon: 'sneaker' },
+  eyes: { label: 'Eyes', icon: 'goggles' },
+  extras: { label: 'Extras', icon: 'sparkle' },
+}
+
+/** The Extras tiles' pictures (None has a dashed circle). */
+const EXTRA_ICONS: Record<string, RoomIconName> = {
+  glasses: 'goggles',
+  starClip: 'sparkle',
+  flower: 'flower',
+  cap: 'cap',
+  sunglasses: 'shades',
+  headphones: 'headphones',
+  crown: 'crown',
+}
+
+export function DressUp({
+  student,
+  level,
+  onSave,
+  onBack,
+}: {
+  student: LobbyStudent
+  /** The Student's level (from their XP): what's unlocked. */
+  level: number
+  onSave: (look: Look) => void
+  onBack: () => void
+}) {
+  const avatar = student.avatar
+  const d = useDressUp({ avatar, saved: student.look, level, onSave })
+  const slot = clothSlot(d.tab)
+
+  const picture = (entry: DressUpItem): ReactNode => {
+    const { item } = entry
+    if (d.tab === 'hair') return <HairThumb className={styles.thumbHead} kid={avatar} id={item.id} hairColor={d.kid.hairColor} skin={d.kid.skin} />
+    if (d.tab === 'eyes') return <EyeThumb className={styles.thumbEye} kid={avatar} style={item.id as EyeStyle} color={d.kid.eyeColor ?? ''} />
+    if (slot) {
+      const color = slot === 'top' ? d.kid.topColor : slot === 'bottom' ? d.kid.bottomColor : d.kid.shoesColor
+      return <ClothThumb className={styles.thumb} slot={slot} id={item.id} color={color} />
+    }
+    const icon = EXTRA_ICONS[item.id]
+    return icon ? <RoomIcon name={icon} size={44} /> : <span className={styles.noneDot} />
+  }
+
+  const cols = d.colors.length > 7 ? Math.ceil(d.colors.length / 2) : d.colors.length
+
+  return (
+    <div className={styles.dressUp} role="region" aria-label="Dress Up">
+      <div className={styles.veil} aria-hidden="true" />
+
+      <button type="button" className={styles.back} onClick={onBack}>
+        <Icon name="arrowLeft" size={18} />
+        <span>Room</span>
+      </button>
+
+      <div className={styles.stageSide}>
+        <div className={styles.mirror} aria-hidden="true" />
+        <div key={d.picks} className={styles.kidWrap} data-hop={d.picks > 0 || undefined}>
+          <KidRig
+            kid={avatar}
+            look={d.kid}
+            className={styles.kid}
+            extras={lookYouExtras(d.draft)}
+            // Always calm: the happy face shuts the eyes, which hides the eye style and color being picked.
+            emotion="calm"
+            fallback={<Companion id={avatar} className={styles.kid} colors={lookColors(d.draft)} extras={lookYouExtras(d.draft)} />}
+          />
+        </div>
+        <div className={styles.buddyWrap}>
+          <Companion id={student.buddy} className={styles.buddy} buddyColor={lookBuddyColor(student.look)} extras={lookBuddyExtras(student.look)} emotion="happy" />
+        </div>
+        <div className={styles.rug} aria-hidden="true" />
+        <span className={styles.nameRibbon}>You</span>
+      </div>
+
+      <section className={styles.locker}>
+        <nav className={styles.tabs} aria-label="What to change">
+          {DRESS_UP_TABS.map((t) => (
+            <button key={t} type="button" aria-pressed={t === d.tab} className={styles.tab} onClick={() => d.setTab(t)}>
+              <RoomIcon name={TAB_LOOK[t].icon} size={26} />
+              <span>{TAB_LOOK[t].label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className={styles.inside}>
+          <header className={styles.head}>
+            <RoomIcon name="hanger" size={26} />
+            <h2>Dress Up</h2>
+            {d.lockedTap ? (
+              <span className={styles.lockNote} role="status">
+                <RoomIcon name="lock" size={16} />
+                {d.lockedTap.label} unlocks at Lv {d.lockedTap.level}. Keep playing!
+              </span>
+            ) : (
+              <span className={styles.headTab}>{TAB_LOOK[d.tab].label}</span>
+            )}
+          </header>
+
+          <div className={styles.scroll}>
+            <ul className={styles.tiles}>
+              {d.styles.map((entry) => (
+                <li key={entry.item.id}>
+                  <button
+                    type="button"
+                    className={entry.locked ? `${styles.tile} ${styles.tileLocked}` : entry.picked ? `${styles.tile} ${styles.tileOn}` : styles.tile}
+                    aria-pressed={entry.picked}
+                    aria-label={entry.locked ? `${entry.item.label}, unlocks at level ${entry.item.level}` : entry.item.label}
+                    onClick={() => d.pickStyle(entry)}
+                  >
+                    <span className={entry.locked ? `${styles.tilePic} ${styles.tilePicLocked}` : styles.tilePic}>{picture(entry)}</span>
+                    <span className={styles.tileLabel}>{entry.item.label}</span>
+                    {entry.locked && (
+                      <span className={styles.lockBadge}>
+                        <RoomIcon name="lock" size={16} />
+                        Lv {entry.item.level}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {d.colors.length > 0 && (
+              <div className={styles.colors}>
+                <p className={styles.colorsTitle}>Color</p>
+                <ul className={styles.swatches} style={{ '--cols': cols } as CSSProperties}>
+                  {d.colors.map((entry, i) => (
+                    <li key={entry.item.id}>
+                      <button
+                        type="button"
+                        className={entry.picked ? `${styles.dot} ${styles.dotOn}` : styles.dot}
+                        style={{ background: entry.item.swatch }}
+                        aria-pressed={entry.picked}
+                        aria-label={entry.item.label || `Color ${i + 1}`}
+                        onClick={() => d.pickColor(entry)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <footer className={styles.foot}>
+            <button type="button" className={styles.undo} onClick={d.undo} disabled={!d.changed}>
+              <Icon name="arrowLeft" size={16} />
+              <span>Undo all</span>
+            </button>
+            <button type="button" className={styles.save} onClick={d.save} disabled={!d.changed} data-ready={d.changed || undefined}>
+              <RoomIcon name="sparkle" size={20} />
+              <span>Save my look</span>
+            </button>
+          </footer>
+        </div>
+      </section>
+    </div>
+  )
+}

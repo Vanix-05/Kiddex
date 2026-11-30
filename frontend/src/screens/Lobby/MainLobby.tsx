@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSession } from '../../session/session'
-import { SECTION } from '../../setup/customizeData'
+import { SECTION, type Look } from '../../setup/customizeData'
 import { isWalkKey, LobbyGame, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
 import { ZONE_IDS } from './game/room'
 import type { LobbyData, WheelPrize } from './lobbyData'
@@ -112,7 +112,7 @@ export function MainLobby({
   onLogOut,
   onPlay,
   onAllGames,
-  onCustomize,
+  onSaveLook,
   startAt,
   onReady,
   live,
@@ -133,8 +133,8 @@ export function MainLobby({
   onPlay?: (game: LobbyGameId, from: LobbyGameFrom) => void
   /** Opens All games; `spot`: the game corner the Student is at, for coming back. */
   onAllGames?: (spot: LobbySpot | null) => void
-  /** Opens Customize (/customize) from My Room. */
-  onCustomize?: () => void
+  /** My Room's Dress Up saved a new look. */
+  onSaveLook?: (look: Look) => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
   /** The classroom is on screen, or couldn't open (called once). */
@@ -509,7 +509,7 @@ export function MainLobby({
               section={section}
               onClose={close}
               onPlay={() => allGames(null)}
-              onCustomize={onCustomize}
+              onSaveLook={(look) => onSaveLook?.(look)}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}
