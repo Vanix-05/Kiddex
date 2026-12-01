@@ -73,3 +73,58 @@ export function spotOf(p: { x: number; y: number; seat: number | null }): FloorS
   const seat = Number.isInteger(p.seat) && (p.seat as number) >= 0 && (p.seat as number) < SEATS.length ? p.seat : null
   return { x: p.x, y: p.y, seat }
 }
+
+// ---------- The Teacher's messages: Ollie's speech bubble and the pinned note ----------
+
+/** At most this many characters (backend lobbyRooms.ts MESSAGE_MAX). */
+export const MESSAGE_MAX = 80
+/** How long Ollie's speech bubble stays (its timer bar runs down in this time). */
+export const SAY_MS = 8000
+
+/** A message as the server will keep it (backend readMessage): one line, single spaces, trimmed. */
+export function cleanMessage(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/** How many characters a message counts as (an emoji is one, like on the server). */
+export const messageLength = (text: string) => Array.from(cleanMessage(text)).length
+
+/** A message the Teacher can send: 1 to MESSAGE_MAX characters after cleaning. */
+export const messageOk = (text: string) => {
+  const n = messageLength(text)
+  return n >= 1 && n <= MESSAGE_MAX
+}
+
+/** The pinned note, or Ollie's words: who wrote it (the Teacher's name) and the text. */
+export interface LiveNote {
+  name: string
+  text: string
+}
+
+/** A note or speech bubble from the server, or null (none, or anything unknown in it). */
+export function noteOf(raw: unknown): LiveNote | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const { name, text } = raw as Record<string, unknown>
+  if (typeof name !== 'string' || typeof text !== 'string') return null
+  const clean = cleanMessage(text)
+  if (!clean || Array.from(clean).length > MESSAGE_MAX) return null
+  return { name: name.trim().slice(0, 60) || 'Teacher', text: clean }
+}
+
+/** The answer to the Teacher's say / pin / remove. */
+export type SendResult = { ok: true } | { ok: false; reason: 'BAD_TEXT' | 'NOT_HERE' | 'TOO_SOON' | 'DB_UNAVAILABLE' | 'OFFLINE' }
+
+/** What the Teacher sees when a message wasn't sent. */
+export function sendProblem(reason: Exclude<SendResult, { ok: true }>['reason']): string {
+  switch (reason) {
+    case 'BAD_TEXT':
+      return `Type a message (up to ${MESSAGE_MAX} characters).`
+    case 'TOO_SOON':
+      return 'Wait a few seconds before the next message.'
+    case 'DB_UNAVAILABLE':
+      return "Couldn't save it. Try again."
+    default:
+      return "You're not connected to the live classroom. Try again in a moment."
+  }
+}

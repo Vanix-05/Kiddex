@@ -28,6 +28,9 @@ import type { LiveWho } from './live/liveLobby'
 import { useLiveClassmates } from './live/useLiveClassmates'
 import { useLobbySettings } from './useLobbySettings'
 import { ViewerHud } from './ui/ViewerHud'
+import { PinnedNote, SayBubble, TalkButton, TalkPanel } from './ui/Announce'
+import announce from './ui/announce.module.css'
+import { cleanMessage, type LiveNote, type SendResult } from './live/liveLobby'
 import styles from './LobbyScreen.module.css'
 import { onViewportChange } from '../../hooks/viewportChange'
 
@@ -169,6 +172,35 @@ export function MainLobby({
   useEffect(() => {
     liveRef.current = liveClassmates
   }, [liveClassmates])
+
+  // The Teacher's messages: Ollie's speech bubble and the pinned note (see Announce.tsx).
+  // The dev Teacher sample (no live Lobby) keeps them on its own screen, to try the panel.
+  const sample = !live && !!viewer
+  const [sampleNote, setSampleNote] = useState<LiveNote | null>(null)
+  const [sampleSaid, setSampleSaid] = useState<(LiveNote & { id: number }) | null>(null)
+  const note = sample ? sampleNote : liveClassmates.note
+  const said = sample ? sampleSaid : liveClassmates.said
+  const [talking, setTalking] = useState(false)
+  const sayIt = (text: string): Promise<SendResult> => {
+    if (!viewer) return Promise.resolve({ ok: false, reason: 'NOT_HERE' })
+    if (!sample) return liveClassmates.say(viewer.name, text)
+    setSampleSaid({ name: viewer.name, text: cleanMessage(text), id: Date.now() })
+    return Promise.resolve({ ok: true })
+  }
+  const pinIt = (text: string | null): Promise<SendResult> => {
+    if (!sample) return liveClassmates.pin(text)
+    setSampleNote(text === null || !viewer ? null : { name: viewer.name, text: cleanMessage(text) })
+    return Promise.resolve({ ok: true })
+  }
+  const sayDone = (id: number) => (sample ? setSampleSaid((now) => (now?.id === id ? null : now)) : liveClassmates.sayDone(id))
+  // The Teacher's bubble stays under the HUD and the pinned note (screen px, for the game).
+  const noteRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    game?.setSayTop(() => {
+      const shown = noteRef.current?.firstElementChild
+      return shown ? shown.getBoundingClientRect().bottom + 12 : 0
+    })
+  }, [game])
 
   // Their Buddy card closes when the classmate leaves.
   if (card?.type === 'buddy' && !classmates.some((c) => c.id === card.id)) setCard(null)
@@ -319,6 +351,8 @@ export function MainLobby({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      // Typing (the Teacher's message box) is not a shortcut.
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return
       if (card) {
         if (e.key === 'Escape' || (card.type === 'howto' && isWalkKey(e.key))) setCard(null)
         return
@@ -391,7 +425,7 @@ export function MainLobby({
             })}
             {/* Ollie's speech bubble is for Students: in the Teacher's view, Ollie is the Teacher.
                 It stays at the desk, so it hides while the Teacher walks Ollie around. */}
-            {!viewer && !(teacher && !teacher.desk) && (
+            {!viewer && !(teacher && !teacher.desk) && !said && (
               <button ref={game.anchorRef('zone:ollie')} type="button" className={`${styles.anchored} ${styles.ollieBubble}`} onClick={() => game.walkToZone('ollie')}>
                 {ollieLines[ollieLine % ollieLines.length]}
               </button>
@@ -440,6 +474,8 @@ export function MainLobby({
               </span>
             ))}
 
+            {said && <SayBubble key={said.id} words={said} anchorRef={game.anchorRef(`say:${TEACHER_ID}`)} onDone={() => sayDone(said.id)} />}
+
             {near && !card && <ActionButton key={near.id} id={near.id} label={near.label} anchorRef={game.anchorRef('action')} onRun={() => game.runAction()} />}
           </div>
 
@@ -449,7 +485,7 @@ export function MainLobby({
               studentsHere={liveClassmates.here}
               live={live ? liveStatus : 'sample'}
               zoom={settings.zoom}
-              showHint={!hasMoved}
+              showHint={!hasMoved && !note}
               onBack={viewer.onBack}
               onZoom={() => changeSettings({ zoom: settings.zoom === 'close' ? 'far' : 'close' })}
               onSettings={() => setCard({ type: 'settings' })}
@@ -474,6 +510,27 @@ export function MainLobby({
             >
               {toast && <Toast key={toast.id} text={toast.text} onDone={() => setToast(null)} />}
             </Hud>
+          )}
+
+          {/* The Teacher's pinned note (everyone in the section), and the Teacher's Talk to class. */}
+          <div className={`${announce.layer} ${announce.noteLayer}`} ref={noteRef}>
+            {note && <PinnedNote note={note} viewer={!!viewer} onRemove={viewer ? () => pinIt(null) : undefined} />}
+          </div>
+          {viewer && !card && (
+            <div className={announce.layer}>
+              {talking ? (
+                <TalkPanel
+                  section={viewer.section}
+                  hasNote={!!note}
+                  connected={sample || liveStatus === 'live'}
+                  onSay={sayIt}
+                  onPin={(text) => pinIt(text)}
+                  onClose={() => setTalking(false)}
+                />
+              ) : (
+                <TalkButton onOpen={() => setTalking(true)} />
+              )}
+            </div>
           )}
 
           {/* Phones and tablets: the walking joystick, bottom left (in the

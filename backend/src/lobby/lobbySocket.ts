@@ -6,16 +6,26 @@
 //     section's Lobby and their classmates see them walk around;
 //   - a Teacher, with `auth: { token, sectionId }` for one of THEIR sections: they see the
 //     Students, and the Students see them as Ollie (with the Teacher's name tag) walking
-//     around. The Teacher sends only where Ollie is: no emotes, no text.
+//     around. The Teacher can also type short messages for the whole section: a speech
+//     bubble over Ollie (gone after about 8 seconds) or ONE pinned note that stays until
+//     the Teacher removes it (saved on the section, so late Students see it too).
+//     Students still can't type: they only have the 5 emote buttons.
 //
 // Page -> server:  "move"  { x, y, seat }   (floor units; seat = chair number or null)
 //                  "emote" n                (one of the 5 emote buttons, 0..4; never typed text)
 //                  "ollie" { x, y, desk }   (the Teacher only: where Ollie is; desk = sitting on it)
+//                  "say" text, ack          (the Teacher only: Ollie's speech bubble, 1..80 characters)
+//                  "pin" text, ack          (the Teacher only: pin a note, replacing the old one)
+//                  "unpin" ack              (the Teacher only: remove the pinned note)
+//                  ack answers { ok: true, ... } or { ok: false, reason }
 // Server -> page:  "everyone" [players]     (right after connecting: who is here)
 //                  "join" player, "leave" pid, "move" { pid, x, y, seat }, "emote" { pid, emote }
 //                  "teacher" { name, x, y, desk }  (the Teacher is here, or Ollie moved; also right
 //                                           after "everyone" when the Teacher is already here)
 //                  "teacherLeave"           (the Teacher left: Ollie goes back behind the desk)
+//                  "say" { name, text }     (to the Students: the Teacher's speech bubble)
+//                  "pin" { name, text } | null  (the pinned note changed; also right after
+//                                           connecting, null = none, for Students and Teachers)
 //                  "replaced"               (the same Student opened the Lobby in another tab)
 // A player has no School ID and no database id (see LobbyPlayer).
 // Never log a token or a School ID.
@@ -27,14 +37,20 @@ import { env } from "../config/env";
 import { prisma } from "../db/prisma";
 import { levelFromXp } from "../games/rewards";
 import { setLobbyServer, studentRoomOf } from "./lobbyKick";
-import { LobbyRooms, readEmote, readSpot, readTeacherSpot } from "./lobbyRooms";
+import { LobbyRooms, readEmote, readMessage, readSpot, readTeacherSpot, type LobbyNote } from "./lobbyRooms";
 
 /** The connect answers the page understands (Socket.IO "connect_error" message). */
 export type LobbyRefusal = "LOGIN_NEEDED" | "SETUP_NEEDED" | "NO_SECTION" | "DB_UNAVAILABLE";
 
 type Who =
-  | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3] }
-  | { role: "teacher"; sectionId: string; name: string };
+  | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3]; note: LobbyNote | null }
+  | { role: "teacher"; sectionId: string; name: string; note: LobbyNote | null };
+
+/** The answer to the Teacher's "say" / "pin" / "unpin". */
+type Ack = (answer: { ok: true; note?: LobbyNote | null } | { ok: false; reason: "BAD_TEXT" | "NOT_HERE" | "TOO_SOON" | "DB_UNAVAILABLE" }) => void;
+const ackOf = (value: unknown): Ack => (typeof value === "function" ? (value as Ack) : () => {});
+
+const noteOf = (text: string | null, name: string): LobbyNote | null => (text ? { name, text } : null);
 
 const roomOf = (sectionId: string) => `section:${sectionId}`;
 
@@ -49,7 +65,10 @@ async function whoIs(auth: unknown): Promise<Who> {
     // A removed Student is refused like an ended login.
     const row = await prisma.student.findUnique({
       where: { id: student.accountId, removedAt: null },
-      select: { id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, look: true, xp: true },
+      select: {
+        id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, look: true, xp: true,
+        section: { select: { lobbyNote: true, teacher: { select: { name: true } } } },
+      },
     });
     if (!row || row.tokenVersion !== student.tokenVersion) throw refuse("LOGIN_NEEDED");
     if (!row.avatar || !row.buddy) throw refuse("SETUP_NEEDED");
@@ -58,6 +77,7 @@ async function whoIs(auth: unknown): Promise<Who> {
       studentId: row.id,
       sectionId: row.sectionId,
       look: { avatar: row.avatar, buddy: row.buddy, buddyName: row.buddyName ?? "", look: row.look ?? {}, level: levelFromXp(row.xp).level },
+      note: noteOf(row.section.lobbyNote, row.section.teacher.name),
     };
   }
 
@@ -68,10 +88,10 @@ async function whoIs(auth: unknown): Promise<Who> {
     if (typeof sectionId !== "string" || sectionId.length > 100) throw refuse("NO_SECTION");
     const section = await prisma.section.findFirst({
       where: { id: sectionId, teacherId: account.id },
-      select: { id: true, teacher: { select: { name: true } } },
+      select: { id: true, lobbyNote: true, teacher: { select: { name: true } } },
     });
     if (!section) throw refuse("NO_SECTION");
-    return { role: "teacher", sectionId: section.id, name: section.teacher.name };
+    return { role: "teacher", sectionId: section.id, name: section.teacher.name, note: noteOf(section.lobbyNote, section.teacher.name) };
   }
 
   throw refuse("LOGIN_NEEDED");
@@ -108,6 +128,7 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     if (who.role === "teacher") {
       const { sectionId } = who;
       socket.emit("everyone", rooms.players(sectionId));
+      socket.emit("pin", who.note);
       socket.to(room).emit("teacher", rooms.teacherJoin(sectionId, socket.id, who.name));
 
       socket.on("ollie", (value: unknown) => {
@@ -116,6 +137,40 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
         const teacher = rooms.teacherMove(sectionId, socket.id, spot);
         if (teacher) socket.to(room).emit("teacher", teacher);
       });
+
+      // Ollie's speech bubble: for everyone in the section now, never saved.
+      socket.on("say", (value: unknown, ackValue: unknown) => {
+        const ack = ackOf(ackValue);
+        const text = readMessage(value);
+        if (!text) return ack({ ok: false, reason: "BAD_TEXT" });
+        const refused = rooms.teacherSay(sectionId, socket.id);
+        if (refused) return ack({ ok: false, reason: refused });
+        socket.to(room).emit("say", { name: who.name, text });
+        ack({ ok: true });
+      });
+
+      // The pinned note: saved on the section (a server restart keeps it), one at a time.
+      const setNote = async (text: string | null, ack: Ack) => {
+        const refused = rooms.teacherPin(sectionId, socket.id);
+        if (refused) return ack({ ok: false, reason: refused });
+        try {
+          await prisma.section.update({ where: { id: sectionId }, data: { lobbyNote: text, lobbyNoteAt: text ? new Date() : null } });
+        } catch {
+          console.warn("[lobby] could not save the pinned note (database?)");
+          return ack({ ok: false, reason: "DB_UNAVAILABLE" });
+        }
+        const note = noteOf(text, who.name);
+        // Everyone else in the section: the Students, and the Teacher's other tabs.
+        socket.to(room).emit("pin", note);
+        ack({ ok: true, note });
+      };
+      socket.on("pin", (value: unknown, ackValue: unknown) => {
+        const ack = ackOf(ackValue);
+        const text = readMessage(value);
+        if (!text) return ack({ ok: false, reason: "BAD_TEXT" });
+        void setNote(text, ack);
+      });
+      socket.on("unpin", (ackValue: unknown) => void setNote(null, ackOf(ackValue)));
 
       socket.on("disconnect", () => {
         if (rooms.teacherLeave(sectionId, socket.id)) socket.to(room).emit("teacherLeave");
@@ -133,6 +188,7 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
       old?.disconnect(true);
     }
     socket.emit("everyone", others);
+    socket.emit("pin", who.note);
     const teacher = rooms.teacherOf(sectionId);
     if (teacher) socket.emit("teacher", teacher);
     socket.to(room).emit("join", player);

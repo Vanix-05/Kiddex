@@ -17,6 +17,12 @@ export const EMOTE_COUNT = 5;
 export const MAX_MOVES_PER_SECOND = 15;
 /** At least this long between two emotes from the same Student. */
 export const EMOTE_GAP_MS = 800;
+/** The Teacher's messages (Ollie's speech bubble and the pinned note): at most this many characters. */
+export const MESSAGE_MAX = 80;
+/** At least this long between two speech bubbles from the Teacher (so the screen never fills up). */
+export const SAY_GAP_MS = 5000;
+/** At least this long between two pin / remove changes from the Teacher. */
+export const PIN_GAP_MS = 2000;
 
 /**
  * One Student in a Lobby, as their classmates see them. No School ID and no
@@ -71,6 +77,25 @@ export function readEmote(value: unknown): number | null {
 }
 
 /**
+ * A message the Teacher typed (a speech bubble or the pinned note), or null when it
+ * isn't one. Line breaks, tabs and other control characters become spaces, runs of
+ * spaces become one, and it must be 1 to MESSAGE_MAX characters after trimming.
+ */
+export function readMessage(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > MESSAGE_MAX * 4) return null;
+  // eslint-disable-next-line no-control-regex
+  const text = value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim();
+  const length = Array.from(text).length;
+  return length >= 1 && length <= MESSAGE_MAX ? text : null;
+}
+
+/** The pinned note, as the section's Students see it. */
+export interface LobbyNote {
+  name: string;
+  text: string;
+}
+
+/**
  * The Teacher's Ollie, as the section's Students see him: the Teacher's name (on
  * his name tag), where he is, and whether he sits on the Teacher's Desk.
  */
@@ -105,7 +130,12 @@ interface TeacherVisit {
   teacher: LobbyTeacher;
   moveWindowStart: number;
   movesInWindow: number;
+  lastSayAt: number;
+  lastPinAt: number;
 }
+
+/** Why the Teacher's message was not sent. */
+export type TeacherMessageRefusal = "NOT_HERE" | "TOO_SOON";
 
 /** Where a Student is until their page sends its first spot (frontend room.ts START). */
 export const START_SPOT: Spot = { x: 13.6, y: 6.6, seat: null };
@@ -183,7 +213,7 @@ export class LobbyRooms {
    */
   teacherJoin(sectionId: string, connectionId: string, name: string): LobbyTeacher {
     const teacher: LobbyTeacher = { name, ...DESK_SPOT };
-    this.teachers.set(sectionId, { connectionId, teacher, moveWindowStart: 0, movesInWindow: 0 });
+    this.teachers.set(sectionId, { connectionId, teacher, moveWindowStart: 0, movesInWindow: 0, lastSayAt: 0, lastPinAt: 0 });
     return teacher;
   }
 
@@ -198,6 +228,27 @@ export class LobbyRooms {
     if (++visit.movesInWindow > MAX_MOVES_PER_SECOND) return null;
     Object.assign(visit.teacher, spot);
     return visit.teacher;
+  }
+
+  /**
+   * The Teacher wants Ollie to say something (a speech bubble for everyone in the
+   * section). null = fine; otherwise why not: not the shown tab, or too soon after the last one.
+   */
+  teacherSay(sectionId: string, connectionId: string, now = Date.now()): TeacherMessageRefusal | null {
+    const visit = this.teachers.get(sectionId);
+    if (!visit || visit.connectionId !== connectionId) return "NOT_HERE";
+    if (now - visit.lastSayAt < SAY_GAP_MS) return "TOO_SOON";
+    visit.lastSayAt = now;
+    return null;
+  }
+
+  /** The Teacher wants to pin or remove the note. null = fine; otherwise why not (as teacherSay). */
+  teacherPin(sectionId: string, connectionId: string, now = Date.now()): TeacherMessageRefusal | null {
+    const visit = this.teachers.get(sectionId);
+    if (!visit || visit.connectionId !== connectionId) return "NOT_HERE";
+    if (now - visit.lastPinAt < PIN_GAP_MS) return "TOO_SOON";
+    visit.lastPinAt = now;
+    return null;
   }
 
   /** The Teacher's connection closed. true = Ollie goes back behind the desk (it was the shown tab). */

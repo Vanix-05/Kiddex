@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMOTES } from '../game/emotes'
 import { SEATS } from '../game/room'
-import { classmateOf, spotOf, teacherOf, type LivePlayer } from './liveLobby'
+import { classmateOf, cleanMessage, MESSAGE_MAX, messageLength, messageOk, noteOf, sendProblem, spotOf, teacherOf, type LivePlayer } from './liveLobby'
 
 const player = (extra: Partial<LivePlayer> = {}): LivePlayer => ({
   pid: 'p1',
@@ -60,5 +60,31 @@ describe('teacherOf (the Teacher as Ollie)', () => {
     expect(teacherOf({ name: 'Ms. Cruz', x: 3, y: 4 })).toBeNull()
     expect(teacherOf({ name: 'Ms. Cruz', x: '3', y: 4, desk: true })).toBeNull()
     expect(teacherOf({ name: 'Ms. Cruz', x: NaN, y: 4, desk: true })).toBeNull()
+  })
+
+  // The Teacher's messages: the same rules as backend readMessage (lobbyRooms.ts MESSAGE_MAX 80).
+  it('cleans a Teacher message like the server does', () => {
+    expect(MESSAGE_MAX).toBe(80)
+    expect(cleanMessage('  Good   job,\n\tclass!  ')).toBe('Good job, class!')
+    expect(cleanMessage('hi\u0000there\u2028now')).toBe('hi there now')
+    expect(messageLength('🎉🎉')).toBe(2)
+    expect(messageOk('')).toBe(false)
+    expect(messageOk('   ')).toBe(false)
+    expect(messageOk('a'.repeat(80))).toBe(true)
+    expect(messageOk('a'.repeat(81))).toBe(false)
+  })
+
+  it('reads a pinned note or speech bubble from the server', () => {
+    expect(noteOf({ name: 'Ms. Cruz', text: 'Finish Fractions Review by Friday!' })).toEqual({ name: 'Ms. Cruz', text: 'Finish Fractions Review by Friday!' })
+    expect(noteOf(null)).toBeNull()
+    expect(noteOf({ name: 'Ms. Cruz', text: '' })).toBeNull()
+    expect(noteOf({ name: 'Ms. Cruz', text: 'a'.repeat(81) })).toBeNull()
+    expect(noteOf({ name: 5, text: 'hi' })).toBeNull()
+    expect(noteOf({ name: '  ', text: 'hi' })?.name).toBe('Teacher')
+  })
+
+  it('explains why a message was not sent', () => {
+    expect(sendProblem('TOO_SOON')).toMatch(/few seconds/)
+    expect(sendProblem('OFFLINE')).toMatch(/not connected/)
   })
 })

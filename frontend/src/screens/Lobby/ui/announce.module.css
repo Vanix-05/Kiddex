@@ -1,0 +1,718 @@
+/* The Teacher's messages in the Lobby (Announce.tsx): Ollie's speech bubble,
+   the pinned note, and the Teacher's Talk to class button and panel. Same
+   cream cards, brown borders and orange as the rest of the Lobby, a bit bigger
+   than the emote bubbles so Students notice them. */
+
+/* ---------- Ollie's speech bubble (the game moves it: anchor "say:teacher") ----------
+   Sizes are design px: the game scales it with the HUD (like the emote bubbles). */
+
+.say {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 240px;
+  max-width: 440px;
+  padding: 12px 22px 18px;
+  color: var(--color-text);
+  background: var(--color-lobby-chip);
+  border: 4px solid var(--color-card-border);
+  border-radius: 24px;
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.sayBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: sayIn 0.32s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-link);
+}
+
+.sayText {
+  margin-top: 2px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* The timer: a thin orange bar that runs down while the bubble stays. */
+.timer {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 8px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-card-border) 15%, transparent);
+}
+
+.timer i {
+  display: block;
+  height: 100%;
+  background: var(--color-button-bg);
+  border-radius: 9px;
+  transform-origin: 0 50%;
+  animation: timer var(--say-ms, 8s) linear both;
+}
+
+/* The tail, under Ollie's head (--tail: when the bubble is pushed sideways to stay on screen). */
+.say::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail, 0px));
+  bottom: -14px;
+  width: 20px;
+  height: 20px;
+  margin-left: -12px;
+  background: var(--color-lobby-chip);
+  border-right: 4px solid var(--color-card-border);
+  border-bottom: 4px solid var(--color-card-border);
+  transform: rotate(45deg);
+}
+
+/* Ollie's face: only when the bubble waits at the screen's edge (he is off screen). */
+.sayFace {
+  position: relative;
+  display: none;
+  flex: none;
+  width: 74px;
+  height: 74px;
+  background: var(--color-tint-peach);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+
+.sayFace img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+  border-radius: 50%;
+  transform: scale(1.35);
+  transform-origin: 50% 20%;
+  clip-path: circle(37% at 50% 37%);
+}
+
+/* An arrow around Ollie's face, turned toward him (--point, set by the game). */
+.sayPoint {
+  position: absolute;
+  inset: -16px;
+  transform: rotate(var(--point, 0rad));
+}
+
+.sayPoint::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-top: 0;
+  border-bottom: 13px solid var(--color-card-border);
+}
+
+.say[data-docked='1'] {
+  padding-left: 10px;
+}
+
+.say[data-docked='1'] .sayFace {
+  display: block;
+}
+
+.say[data-docked='1']::after {
+  display: none;
+}
+
+.say[data-docked='1'] .sayText {
+  font-size: 28px;
+}
+
+.say[data-docked='1'] .timer {
+  left: 96px;
+}
+
+@keyframes sayIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+
+@keyframes timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- The layer for the note and the Talk button (above the room, with the HUD) ---------- */
+
+.layer {
+  --u: calc(1px * var(--s, 1));
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.layer > * {
+  pointer-events: auto;
+}
+
+/* The pinned note goes under the HUD: the Student's own card (tap on the phone
+   chip) opens over it. The Talk panel stays on top (.layer). */
+.noteLayer {
+  z-index: 2;
+}
+
+.layer button {
+  cursor: pointer;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- The pinned note ---------- */
+
+.note {
+  position: absolute;
+  left: 50%;
+  top: calc(16 * var(--u));
+  /* Clear of the Student card (left) and the mission card (right). */
+  width: min(calc(720 * var(--u)), calc(100vw - 2 * 370 * var(--u)));
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: max(3px, calc(4 * var(--u))) solid var(--color-card-border);
+  border-radius: calc(18 * var(--u));
+  box-shadow: 0 calc(6 * var(--u)) 0 var(--color-lobby-shadow);
+  transform: translateX(-50%) rotate(-1deg);
+  animation: noteIn 0.4s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+/* The red pushpin on top (like the mission card's). */
+.note::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(-13 * var(--u));
+  width: max(16px, calc(22 * var(--u)));
+  height: max(16px, calc(22 * var(--u)));
+  margin-left: calc(-11 * var(--u));
+  border-radius: 50%;
+  background: var(--color-pin, #e2574c);
+  border: 3px solid var(--color-card-border);
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 15%);
+}
+
+/* The Teacher's view: under the Viewing pill. */
+.note.forTeacher {
+  top: calc(92 * var(--u));
+}
+
+.noteIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(68 * var(--u)));
+  height: max(44px, calc(68 * var(--u)));
+  color: var(--color-card-border);
+  background: var(--color-tint-peach);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+
+.noteBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.note .label {
+  font-size: max(11px, calc(16 * var(--u)));
+}
+
+.noteText {
+  font-size: max(17px, calc(31 * var(--u)));
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  margin-top: 4px;
+  font-size: max(13px, calc(15 * var(--u)));
+  font-weight: 600;
+  color: var(--color-danger-text);
+}
+
+.fold,
+.remove {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 999px;
+}
+
+.fold {
+  padding: 0;
+}
+
+.remove:disabled {
+  opacity: 0.6;
+}
+
+/* The note made small (Students): a round pin button where it was. */
+.pinSmall {
+  position: absolute;
+  left: 50%;
+  top: calc(16 * var(--u));
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(60 * var(--u)));
+  height: max(44px, calc(60 * var(--u)));
+  padding: 0;
+  color: var(--color-card-border);
+  background: var(--color-card-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+  transform: translateX(-50%);
+}
+
+.pinSmall::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-pin, #e2574c);
+  border: 2px solid var(--color-card-border);
+}
+
+@keyframes noteIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px) rotate(-1deg) scale(0.9);
+  }
+}
+
+/* ---------- The Teacher's Talk to class button and panel ---------- */
+
+.talk {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, calc(20 * var(--u)), env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  height: max(52px, calc(68 * var(--u)));
+  padding: 0 calc(28 * var(--u)) 0 calc(10 * var(--u));
+  font-size: max(17px, calc(24 * var(--u)));
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-button-text);
+  background: var(--color-button-bg);
+  border: max(3px, calc(4 * var(--u))) solid var(--color-card-border);
+  border-radius: calc(22 * var(--u));
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+}
+
+.talk:active {
+  transform: translateX(-50%) translateY(3px);
+  box-shadow: 0 2px 0 var(--color-lobby-shadow);
+}
+
+.talkIcon {
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(46 * var(--u)));
+  aspect-ratio: 1;
+  color: var(--color-card-border);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, calc(20 * var(--u)));
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 24px));
+  padding: 18px 22px 16px;
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 4px solid var(--color-card-border);
+  border-radius: 26px;
+  box-shadow: 0 7px 0 var(--color-lobby-shadow);
+  animation: panelIn 0.26s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+.panelClose {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-right: 52px;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.panelTitle svg {
+  flex: none;
+  color: var(--color-card-border);
+}
+
+.panelTitle b {
+  font-weight: 700;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 14px;
+  text-align: left;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 16px;
+}
+
+.mode small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.mode[aria-checked='true'] {
+  background: var(--color-tint-peach);
+  box-shadow: inset 0 0 0 3px var(--color-button-bg);
+}
+
+.modeIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--color-card-border);
+  background: var(--color-card-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.box input {
+  width: 100%;
+  height: 56px;
+  padding: 0 72px 0 16px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 16px;
+  outline: none;
+}
+
+.box input:focus-visible {
+  border-color: var(--color-button-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-button-bg) 35%, transparent);
+}
+
+.box input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.count {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.countOver {
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.send {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 24px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-button-text);
+  background: var(--color-button-bg);
+  border: 4px solid var(--color-card-border);
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+}
+
+.send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hint {
+  margin: 10px 2px 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.hint.problem {
+  font-size: 15px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+  }
+}
+
+/* ---------- Phone held sideways ----------
+   The note sits under the top-left chips (top middle is too narrow on small
+   phones), the Talk button stays bottom middle, and the panel opens at the TOP
+   so the phone's keyboard doesn't cover it. Every button stays 44px. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .note,
+  .note.forTeacher {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    top: 74px;
+    width: min(380px, 48vw);
+    gap: 10px;
+    padding: 8px 10px 8px 10px;
+    border-width: 3px;
+    border-radius: 14px;
+    transform: rotate(-1deg);
+    animation-name: noteInPhone;
+  }
+
+  /* The Teacher's view: under Back to planner and the students count. */
+  .note.forTeacher {
+    top: 104px;
+  }
+
+  .noteIcon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .noteIcon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .note .label {
+    font-size: 11px;
+  }
+
+  .noteText {
+    font-size: 18px;
+  }
+
+  /* Phones: just the X (44px), so the note keeps 2 lines. */
+  .remove {
+    padding: 0;
+  }
+
+  .removeText {
+    display: none;
+  }
+
+  .pinSmall,
+  .pinSmall.forTeacher {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    top: 74px;
+    transform: none;
+  }
+
+  .talk {
+    height: 52px;
+    font-size: 17px;
+  }
+
+  .panel {
+    top: 6px;
+    bottom: auto;
+    width: min(600px, calc(100vw - 24px));
+    padding: 10px 14px 10px;
+    border-width: 3px;
+    border-radius: 18px;
+    animation-name: panelInTop;
+  }
+
+  .panelTitle {
+    font-size: 17px;
+  }
+
+  .panelClose {
+    right: 8px;
+    top: 6px;
+  }
+
+  .modes {
+    margin-top: 8px;
+    gap: 8px;
+  }
+
+  .mode {
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 15px;
+  }
+
+  .mode small {
+    font-size: 11px;
+  }
+
+  .modeIcon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .row {
+    margin-top: 8px;
+  }
+
+  .box input,
+  .send {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .send {
+    padding: 0 16px;
+  }
+
+  .hint {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+}
+
+@keyframes noteInPhone {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) rotate(-1deg) scale(0.9);
+  }
+}
+
+@keyframes panelInTop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sayBody,
+  .note,
+  .panel {
+    animation: none;
+  }
+
+  .timer i {
+    /* The bar still shows the time (it is information, not decoration). */
+    animation-timing-function: steps(8);
+  }
+}

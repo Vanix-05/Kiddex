@@ -153,6 +153,8 @@ model Section {
   nameKey     String // the name in lowercase: one Teacher can't have "Sampaguita" and "sampaguita" in the same grade
   color       String // yellow | pink | coral (the tab color)
   icon        String // flower | tulip | rose (the tab icon)
+  lobbyNote   String? // the Teacher's pinned note in this section's Lobby (1 to 80 characters), null = none
+  lobbyNoteAt DateTime? // when it was pinned
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   students    Student[]

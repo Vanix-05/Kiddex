@@ -2,7 +2,7 @@
 // and no database. Prints PASS or FAIL for each rule.
 import fs from "node:fs";
 import path from "node:path";
-import { DESK_SPOT, EMOTE_GAP_MS, LobbyRooms, MAX_MOVES_PER_SECOND, ROOM_D, ROOM_W, START_SPOT, readEmote, readSpot, readTeacherSpot } from "../lobby/lobbyRooms";
+import { DESK_SPOT, EMOTE_GAP_MS, LobbyRooms, MAX_MOVES_PER_SECOND, MESSAGE_MAX, PIN_GAP_MS, ROOM_D, ROOM_W, SAY_GAP_MS, START_SPOT, readEmote, readMessage, readSpot, readTeacherSpot } from "../lobby/lobbyRooms";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -79,6 +79,32 @@ check("ollie spot: outside the room is refused", readTeacherSpot({ x: -1, y: 6, 
   check("teacher second tab: takes over", rooms.teacherMove("sec-1", "conn-t", { x: 3, y: 3, desk: false }, 30_000) === null);
   check("teacher second tab: the old tab closing changes nothing", !rooms.teacherLeave("sec-1", "conn-t") && rooms.teacherOf("sec-1") !== null);
   check("teacher leave: gone", rooms.teacherLeave("sec-1", "conn-t2") && rooms.teacherOf("sec-1") === null);
+}
+
+// ---------- The Teacher's messages (speech bubble + pinned note) ----------
+check("message: a normal message is kept", readMessage("5 minutes left, finish your round!") === "5 minutes left, finish your round!");
+check("message: spaces trimmed and squeezed", readMessage("  Good   job,\n\tclass!  ") === "Good job, class!");
+check(`message: ${MESSAGE_MAX} characters is fine`, readMessage("a".repeat(MESSAGE_MAX)) === "a".repeat(MESSAGE_MAX));
+check(`message: ${MESSAGE_MAX + 1} characters is refused`, readMessage("a".repeat(MESSAGE_MAX + 1)) === null);
+check("message: emoji count as one character", readMessage("🎉".repeat(MESSAGE_MAX)) !== null);
+check("message: empty or only spaces is refused", readMessage("") === null && readMessage("   \n ") === null);
+check("message: not text is refused", readMessage(5) === null && readMessage(null) === null && readMessage({ text: "hi" }) === null);
+check("message: control characters become spaces", readMessage("hi\u0000there\u2028now") === "hi there now");
+{
+  const rooms = new LobbyRooms();
+  check("say: no Teacher here, refused", rooms.teacherSay("sec-1", "conn-t", 1_000) === "NOT_HERE");
+  rooms.teacherJoin("sec-1", "conn-t", "Ms. Cruz");
+  check("say: the Teacher can", rooms.teacherSay("sec-1", "conn-t", 10_000) === null);
+  check("say: not again right away", rooms.teacherSay("sec-1", "conn-t", 10_000 + SAY_GAP_MS - 1) === "TOO_SOON");
+  check("say: fine after the gap", rooms.teacherSay("sec-1", "conn-t", 10_000 + SAY_GAP_MS) === null);
+  check("say: only in their own section", rooms.teacherSay("sec-2", "conn-t", 99_000) === "NOT_HERE");
+  check("pin: the Teacher can", rooms.teacherPin("sec-1", "conn-t", 10_000) === null);
+  check("pin: not again right away", rooms.teacherPin("sec-1", "conn-t", 10_000 + PIN_GAP_MS - 1) === "TOO_SOON");
+  check("pin: fine after the gap", rooms.teacherPin("sec-1", "conn-t", 10_000 + PIN_GAP_MS) === null);
+  check("pin: saying doesn't block pinning", rooms.teacherSay("sec-1", "conn-t", 50_000) === null && rooms.teacherPin("sec-1", "conn-t", 50_001) === null);
+  rooms.teacherJoin("sec-1", "conn-t2", "Ms. Cruz");
+  check("second tab: the old tab can't say or pin", rooms.teacherSay("sec-1", "conn-t", 90_000) === "NOT_HERE" && rooms.teacherPin("sec-1", "conn-t", 90_000) === "NOT_HERE");
+  check("second tab: the new tab can", rooms.teacherSay("sec-1", "conn-t2", 90_000) === null);
 }
 
 // ---------- The copies match the frontend ----------

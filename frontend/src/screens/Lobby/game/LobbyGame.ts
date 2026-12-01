@@ -663,6 +663,12 @@ export class LobbyGame {
     this.uiScale = scale
   }
 
+  /** The Teacher's speech bubble never goes above this (screen px): under the HUD and the pinned note. */
+  private sayTop: () => number = () => 0
+  setSayTop(top: () => number) {
+    this.sayTop = top
+  }
+
   /** Hands over (or takes back) an element the game moves each frame. */
   setAnchor(key: string, el: HTMLElement | null) {
     if (el) this.anchors.set(key, el)
@@ -1263,6 +1269,32 @@ export class LobbyGame {
         const [sx, sy] = camera.toScreen(figure.topX, figure.topY)
         // Bottom of the bubble (its tail's tip) just above the head.
         this.place(el, sx, sy - 22 * ui, 0.5, 1, ui)
+      } else if (kind === 'say') {
+        // The Teacher's speech bubble (Ollie). Over his head while he is on screen;
+        // otherwise it waits at the screen's edge, nearest him, pointing to him
+        // (the whole section must see it, wherever they are in the room).
+        const figure = this.figureOf(id)
+        if (!figure) continue
+        const [sx, sy] = camera.toScreen(figure.topX, figure.topY)
+        const top = Math.max(this.sayTop(), 70 + 60 * ui)
+        const bottom = H - 100 * ui
+        const w = el.offsetWidth * ui
+        const h = el.offsetHeight * ui
+        const pad = 16
+        const seen = sx > 24 && sx < W - 24 && sy > top && sy < bottom
+        el.dataset.docked = seen ? '0' : '1'
+        if (seen) {
+          // Kept on screen: under the top HUD, and not past the sides.
+          const x = Math.min(Math.max(sx, w / 2 + pad), W - w / 2 - pad)
+          const y = Math.max(sy - 22 * ui, top + h)
+          this.place(el, x, y, 0.5, 1, ui)
+          el.style.setProperty('--tail', `${Math.round((sx - x) / ui)}px`)
+        } else {
+          const x = Math.min(Math.max(sx, w / 2 + pad), W - w / 2 - pad)
+          const y = Math.min(Math.max(sy, top + h / 2), bottom - h / 2)
+          this.place(el, x, y, 0.5, 0.5, ui)
+          el.style.setProperty('--point', `${(Math.atan2(sy - y, sx - x) + Math.PI / 2).toFixed(2)}rad`)
+        }
       } else if (kind === 'action') {
         // Over the Student's head, above their bubble if they have one.
         const [sx, sy] = camera.toScreen(me.kid.topX, me.kid.topY)

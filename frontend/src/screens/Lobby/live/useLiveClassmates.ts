@@ -6,7 +6,7 @@ import { API_URL } from '../../../teacher/api/client'
 import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
 import { buddyPicture, kidPicture } from '../useLobbyCast'
-import { classmateOf, FINAL_REFUSALS, spotOf, teacherOf, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho } from './liveLobby'
+import { classmateOf, cleanMessage, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
 export interface LiveClassmate extends Classmate {
@@ -27,6 +27,8 @@ interface Known {
  * live. The Student's own spot and emotes go to them (sendSpot, sendEmote).
  * The Teacher comes in as Ollie: the Students see him walk (`teacher`), and the
  * Teacher's page sends where Ollie is (sendOllie).
+ * The Teacher can also type for the whole section: Ollie's speech bubble (`said`,
+ * gone after SAY_MS) and one pinned note (`note`, until the Teacher removes it).
  *
  * `who` null: nobody connects (the dev Lobby). The room opens without waiting
  * for this: Render's free server can take about a minute to wake up, and the
@@ -40,6 +42,10 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   /** The Students' view: the Teacher, while they are here (their name, and whether Ollie is on the desk). */
   const [teacher, setTeacher] = useState<{ name: string; desk: boolean } | null>(null)
   const teacherRef = useRef<LiveTeacher | null>(null)
+  /** The Teacher's pinned note for the section (everyone sees it), or null. */
+  const [note, setNote] = useState<LiveNote | null>(null)
+  /** Ollie's newest speech bubble; `id` changes with every new one. */
+  const [said, setSaid] = useState<(LiveNote & { id: number }) | null>(null)
   const socketRef = useRef<Socket | null>(null)
   const known = useRef(new Map<string, Known>())
   const gameRef = useRef(game)
@@ -102,6 +108,7 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       teacherRef.current = null
       gameRef.current?.teacherLeft()
       setTeacher(null)
+      setSaid(null)
     }
     const removeAll = () => {
       for (const pid of [...people.keys()]) remove(pid)
@@ -145,6 +152,13 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       setTeacher((old) => (old && old.name === t.name && old.desk === t.desk ? old : { name: t.name, desk: t.desk }))
     })
     socket.on('teacherLeave', teacherGone)
+    // The pinned note: sent right after connecting (null = none) and whenever it changes.
+    socket.on('pin', (raw: unknown) => setNote(noteOf(raw)))
+    // Ollie's speech bubble (Students only: the Teacher shows their own after the server says ok).
+    socket.on('say', (raw: unknown) => {
+      const words = noteOf(raw)
+      if (words && role === 'student') setSaid({ ...words, id: Date.now() })
+    })
     socket.on('leave', (pid: string) => remove(pid))
     socket.on('move', (m: { pid: string; x: number; y: number; seat: number | null }) => {
       const entry = people.get(m?.pid)
@@ -185,5 +199,40 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     if (socket?.connected) socket.emit('ollie', spot)
   }, [])
 
-  return { classmates, here, status, teacher, sendSpot, sendEmote, sendOllie }
+  /** The Teacher's messages. The server answers ok, or why not (or no answer: OFFLINE). */
+  const ask = useCallback(async (event: 'say' | 'pin' | 'unpin', text?: string): Promise<SendResult & { note?: LiveNote | null }> => {
+    const socket = socketRef.current
+    if (!socket?.connected) return { ok: false, reason: 'OFFLINE' }
+    try {
+      const args = text === undefined ? [] : [cleanMessage(text)]
+      const answer = (await socket.timeout(8000).emitWithAck(event, ...args)) as { ok?: unknown; reason?: unknown; note?: unknown }
+      if (answer?.ok === true) return { ok: true, note: noteOf(answer.note) }
+      const reason = answer?.reason
+      return { ok: false, reason: reason === 'BAD_TEXT' || reason === 'NOT_HERE' || reason === 'TOO_SOON' || reason === 'DB_UNAVAILABLE' ? reason : 'OFFLINE' }
+    } catch {
+      return { ok: false, reason: 'OFFLINE' }
+    }
+  }, [])
+  /** The Teacher: Ollie says it to everyone in the section (and on the Teacher's own screen). */
+  const say = useCallback(
+    async (name: string, text: string): Promise<SendResult> => {
+      const result = await ask('say', text)
+      if (result.ok) setSaid({ name, text: cleanMessage(text), id: Date.now() })
+      return result
+    },
+    [ask],
+  )
+  /** The Teacher: pins a note (replacing the old one), or removes it (null). */
+  const pin = useCallback(
+    async (text: string | null): Promise<SendResult> => {
+      const result = text === null ? await ask('unpin') : await ask('pin', text)
+      if (result.ok) setNote(result.note ?? null)
+      return result
+    },
+    [ask],
+  )
+  /** Ollie's bubble ran out. */
+  const sayDone = useCallback((id: number) => setSaid((now) => (now?.id === id ? null : now)), [])
+
+  return { classmates, here, status, teacher, note, said, sendSpot, sendEmote, sendOllie, say, pin, sayDone }
 }
