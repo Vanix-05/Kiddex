@@ -87,7 +87,7 @@ export function TeacherLoginStep() {
           </p>
         )}
       </form>
-      <p className={styles.hint}>Forgot your password? Ask your school’s KIDDEX admin.</p>
+      <p className={styles.hint}>New here or forgot your password? Ask your school’s KIDDEX admin.</p>
 
       <BackLink to={paths.welcome}>I’m a Student</BackLink>
     </LoginCard>

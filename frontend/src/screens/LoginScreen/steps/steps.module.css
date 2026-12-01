@@ -51,30 +51,6 @@
 
 /* ---------- Links ---------- */
 
-.linkRow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  color: var(--color-text-subtle);
-  font-size: clamp(0.9rem, 2vh, 1.1rem);
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background: rgba(107, 74, 51, 0.2);
-}
-
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -108,7 +84,7 @@ section.welcomeCard {
     0 18px 36px rgba(107, 74, 51, 0.18);
 }
 
-/* Big "I'm a Student" / "I'm a Teacher" buttons. Each variant sets the
+/* The big pressable button style used by "Let's play!". A variant sets the
    colors; the bottom edge is a solid shadow the button presses down onto. */
 .roleButton {
   --edge: 5px;
@@ -137,14 +113,6 @@ section.welcomeCard {
   --btn-border: var(--color-button-border);
   --btn-edge: var(--color-button-border);
   --btn-text: var(--color-button-text);
-}
-
-.teacher {
-  --btn-bg: var(--color-teacher-button-bg);
-  --btn-bg-hover: var(--color-teacher-button-bg-hover);
-  --btn-border: var(--color-teacher-button-border);
-  --btn-edge: var(--color-teacher-button-edge);
-  --btn-text: var(--color-text);
 }
 
 .roleButton:hover {
@@ -181,37 +149,6 @@ section.welcomeCard {
   object-fit: contain;
 }
 
-.roleText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  text-align: left;
-}
-
-.roleTitle {
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 3.8vh, 2.1rem);
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.roleHint {
-  font-size: clamp(0.95rem, 2vh, 1.2rem);
-  font-weight: 500;
-}
-
-.adminNote {
-  margin: clamp(4px, 0.8vh, 8px) 0 0;
-  color: var(--color-text-muted);
-  font-size: clamp(0.9rem, 1.9vh, 1.05rem);
-  text-align: center;
-}
-
-.adminNote strong {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .roleButton {
     transition: none;
@@ -232,15 +169,6 @@ section.welcomeCard {
     height: 48px;
   }
 
-  .roleTitle {
-    font-size: 1.25rem;
-  }
-
-  .roleHint {
-    font-size: 0.85rem;
-  }
-
-  .divider,
   .backLink {
     font-size: 0.95rem;
   }
@@ -248,9 +176,277 @@ section.welcomeCard {
   .error {
     font-size: 0.9rem;
   }
+}
 
-  .adminNote {
-    margin-top: 0;
-    font-size: 0.8rem;
+/* ---------- Welcome card: Students first ---------- */
+
+/* The one big "Let's play!" button. It gently glows to invite a tap. */
+.playButton {
+  min-height: clamp(130px, 24vh, 230px);
+  padding: clamp(12px, 2vh, 22px);
+  gap: clamp(14px, 2.2vh, 26px);
+  animation: playGlow 2.6s ease-in-out infinite;
+}
+
+.playIcon {
+  width: clamp(96px, 17vh, 168px);
+  height: clamp(96px, 17vh, 168px);
+  border-radius: var(--radius-lg);
+}
+
+.playIcon img {
+  width: 96%;
+  height: 96%;
+}
+
+.playTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.6vh, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.goArrow {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 6.4vh, 60px);
+  height: clamp(44px, 6.4vh, 60px);
+  margin-left: auto;
+  border-radius: 50%;
+  background: #fff8ec;
+  box-shadow: 0 3px 0 rgba(107, 74, 51, 0.25);
+  transition: transform 120ms ease;
+}
+
+.goArrow svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: var(--btn-edge);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.playButton:hover .goArrow {
+  transform: translateX(3px);
+}
+
+@keyframes playGlow {
+  0%,
+  100% {
+    box-shadow: 0 var(--edge) 0 var(--btn-edge), 0 0 0 0 rgba(240, 160, 80, 0);
   }
+  50% {
+    box-shadow: 0 var(--edge) 0 var(--btn-edge), 0 0 0 8px rgba(240, 160, 80, 0.22);
+  }
+}
+
+/* Small "Teacher? Log in here" link under the big button. */
+.teacherLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--size-tap-target, 48px);
+  margin-top: calc(var(--gap) * -0.2);
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2vh, 1.15rem);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.teacherLink:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.teacherLink:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.teacherFace {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 2px solid var(--color-teacher-button-border);
+  border-radius: 50%;
+  background: var(--color-teacher-button-bg);
+}
+
+.teacherFace img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+/* Laptop: the card is a little wider so "Let's play!" has room. */
+@media (min-width: 1200px) {
+  section.welcomeCard {
+    width: calc(100% + 100px);
+    max-width: 620px;
+    margin-left: -100px;
+  }
+
+  .playButton {
+    gap: 20px;
+    padding: 16px 20px;
+  }
+
+  .playIcon {
+    width: clamp(100px, 14vh, 132px);
+    height: clamp(100px, 14vh, 132px);
+  }
+
+  .playTitle {
+    font-size: clamp(2.4rem, 6vh, 3.3rem);
+  }
+
+  .goArrow {
+    width: 56px;
+    height: 56px;
+  }
+
+  .teacherLink {
+    font-size: clamp(1.05rem, 2.2vh, 1.25rem);
+  }
+
+  .teacherFace {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .playButton {
+    gap: 16px;
+    padding: 14px 16px;
+  }
+
+  .playIcon {
+    width: clamp(90px, 12.5vh, 118px);
+    height: clamp(90px, 12.5vh, 118px);
+  }
+
+  .goArrow {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Phone held sideways. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .playButton {
+    min-height: 120px;
+    padding: 10px 12px;
+  }
+
+  .playIcon {
+    width: 84px;
+    height: 84px;
+  }
+
+  .playTitle {
+    font-size: 2.1rem;
+  }
+
+  .goArrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .teacherLink {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .teacherFace {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playButton {
+    animation: none;
+  }
+
+  .goArrow {
+    transition: none;
+  }
+}
+
+/* ---------- sf-1b: "Let's play!" always fits its button ---------- */
+
+/* On narrow cards only (the two media queries below), the button is a size
+   container, so the fox, words and arrow shrink with the button's own width
+   (cqi = 1% of it). Each size keeps its sf-1 value as the maximum. Everywhere
+   else the plain sf-1 sizes above apply. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .playButton {
+    --play-icon: clamp(90px, 12.5vh, 118px);
+    --play-title: clamp(2.2rem, 5.6vh, 3rem);
+    --play-arrow: 48px;
+    container-type: inline-size;
+    gap: min(clamp(14px, 2.2vh, 26px), 3.5cqi);
+    min-height: clamp(110px, 16vh, 150px);
+    padding: 12px 14px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
+  .playButton {
+    --play-icon: 84px;
+    --play-title: 2.1rem;
+    --play-arrow: 44px;
+    container-type: inline-size;
+    gap: min(clamp(14px, 2.2vh, 26px), 3.5cqi);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px),
+  (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
+  .playButton .playIcon {
+    width: min(var(--play-icon), 21cqi);
+    height: min(var(--play-icon), 21cqi);
+  }
+
+  .playButton .playTitle {
+    font-size: min(var(--play-title), 11cqi);
+  }
+
+  .playButton .goArrow {
+    width: min(var(--play-arrow), 11cqi);
+    height: min(var(--play-arrow), 11cqi);
+  }
+}
+
+/* Very short sideways phones (Chrome's bars, ~340px tall): a shorter button
+   so the card clears the "Play like an app" chip. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .playButton {
+    min-height: 100px;
+  }
+}
+
+/* The smallest sideways phones (568 x 320). */
+@media (orientation: landscape) and (max-height: 330px) {
+  .playButton {
+    min-height: 90px;
+  }
+}
+
+/* Pressed / hovered: pause the glow, so the button's own pressed and hover
+   shadows show (the animation's shadow would win over them). */
+.playButton:hover,
+.playButton:active {
+  animation: none;
 }

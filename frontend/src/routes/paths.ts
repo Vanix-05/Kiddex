@@ -1,6 +1,6 @@
 /** All route paths in one place, so links never drift out of sync. */
 export const paths = {
-  /** Welcome card: "I'm a Student" (popup + notebook pages) or "I'm a Teacher". */
+  /** Welcome card: "Let's play!" (popup + notebook pages) or the "Teacher? Log in here" link. */
   welcome: '/',
   /**
    * First-time setup, for students with no buddy yet: one storybook at /setup

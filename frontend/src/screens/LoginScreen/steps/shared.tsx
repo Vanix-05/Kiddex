@@ -13,11 +13,6 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
   )
 }
 
-/** Thin line – text – thin line. */
-export function Divider({ children }: { children: ReactNode }) {
-  return <span className={styles.divider}>{children}</span>
-}
-
 /** Error message. Always in the page (empty when there's no error) so screen readers announce it. */
 export function FormError({ id, message }: { id?: string; message: string }) {
   return (

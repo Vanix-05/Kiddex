@@ -68,7 +68,7 @@ const PADLOCK_MS = 550
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Everything "I'm a Student" opens, drawn over the login screen without
+ * Everything "Let's play!" opens, drawn over the login screen without
  * changing the URL: one storybook. Closed, it is the "Welcome, Student!"
  * popup; open, it shows the New Student set-up steps or the Returning
  * Student login steps, one per spread (Ollie's page left, the step right).

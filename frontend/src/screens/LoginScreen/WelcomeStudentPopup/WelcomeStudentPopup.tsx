@@ -18,7 +18,7 @@ interface WelcomeCoverProps {
 }
 
 /**
- * The "Welcome, Student!" popup, opened by "I'm a Student" on the Welcome
+ * The "Welcome, Student!" popup, opened by "Let's play!" on the Welcome
  * card. It is the closed storybook: this is the front of its hardcover
  * (StoryBook draws the book around it and swings it open). 608x748.
  * Back, Esc or a tap on the dark area closes the popup.

@@ -58,7 +58,7 @@ export const theme = {
     tintPeriwinkle: '#DCDDF5',
     labelPillBg: '#FFF8EE',
 
-    // "I'm a Teacher" button on the Welcome card (lavender)
+    // Lavender: Ollie's face circle on the Welcome card's "Teacher? Log in here" link
     teacherButtonBg: '#DEDCF5',
     teacherButtonBgHover: '#E8E6FA',
     teacherButtonBorder: '#A9A3E0',
