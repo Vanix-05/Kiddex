@@ -95,6 +95,7 @@ export const theme = {
     // Ollie's live layers (StoryBook/OllieLive)
     ollieFace: '#FEF3E2', // eyelids
     ollieMouth: '#8A3A1C', // inside of the open beak
+    mochiFace: '#FFB4BA', // pink Mochi's face, under the dizzy swirl eyes (LoadErrorScreen)
 
     // The kid's bedroom at night (components/Bedroom): the intro clip and the setup book's background.
     bedroomNight: '#0E102B', // behind every layer
