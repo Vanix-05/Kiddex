@@ -1020,18 +1020,59 @@
 
   /* Room for the bigger ⋯ (7-phone-menu): Buddy and Mastery give some width,
      and the mastery bar gets shorter, so the streak never touches New code. */
+  /* Narrow phones (iPhone in Chrome is only 750px wide): the other columns
+     share the width in percent, so New code + Open
+     never slide over Mastery and Streak. */
+  .table thead th:nth-child(1) {
+    width: 17%;
+  }
   .table thead th:nth-child(2) {
-    width: 110px;
+    width: 10%;
+  }
+  .table thead th:nth-child(3) {
+    width: 17%;
+  }
+  .table thead th:nth-child(4) {
+    width: 10%;
   }
   .table thead th:nth-child(5) {
-    width: 175px;
+    width: 14%;
+  }
+  .table thead th:nth-child(6) {
+    width: 6%;
   }
   .table thead th:nth-child(8) {
-    width: 83px;
+    width: 10%;
   }
 
   .masteryBar {
-    width: 80px;
+    width: 56px;
+  }
+
+  /* Long headings (LAST PLAYED) may take two lines instead of running into the next one. */
+  .table thead th {
+    height: 44px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+
+  /* New code shows only its key icon here (the button keeps its name for
+     screen readers), so New code + Open fit beside each other. */
+  .actions {
+    gap: 4px;
+  }
+
+  .actions .quietLink {
+    justify-content: center;
+    min-width: 67px;
+    min-height: 67px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .actions .quietLink svg {
+    width: 26px;
+    height: 26px;
   }
 
   /* Tap sizes: 67 design px (44px or more on the screen). */

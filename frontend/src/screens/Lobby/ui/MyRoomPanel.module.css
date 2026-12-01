@@ -1234,7 +1234,7 @@
    DEDICATED MOBILE PORTRAIT LAYOUT
    ========================================================================== */
 
-@media (max-width: 767px), ((max-width: 1024px) and (orientation: portrait)) {
+@media ((max-width: 767px) and (min-height: 501px)), ((max-width: 1024px) and (orientation: portrait)) {
   .roomOverlay {
     padding: 0;
     background: var(--color-room-floor);
