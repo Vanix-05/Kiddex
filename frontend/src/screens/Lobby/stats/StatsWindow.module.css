@@ -262,7 +262,7 @@ button.tile { cursor: pointer; box-shadow: 0 4px 0 var(--color-card-border); }
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
   align-content: center;
   padding: 2px 6px 6px 2px;
@@ -366,7 +366,7 @@ button.tile { cursor: pointer; box-shadow: 0 4px 0 var(--color-card-border); }
   .total { padding: 3px 10px; font-size: 12px; border-width: 2px; border-radius: 12px; gap: 6px; }
   .total svg { width: 16px; height: 16px; }
   .total b { font-size: 16px; }
-  .stickerPage { gap: 8px; }
+  .stickerPage { gap: 8px; align-content: start; }
   .group { padding: 6px 6px 8px; border-radius: 14px; }
   .groupTitle { font-size: 13px; margin: 0 2px 6px; flex-wrap: wrap; }
   .groupTitle span { font-size: 12px; }
@@ -379,6 +379,26 @@ button.tile { cursor: pointer; box-shadow: 0 4px 0 var(--color-card-border); }
   .stickerHint { display: none; }
   .status { font-size: 16px; gap: 8px; }
   .retry { min-height: 40px; font-size: 15px; }
+}
+
+/* Narrow phones: each sticker shows its picture above its name, so all 5 groups fit across. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
+  .stickerPage { gap: 6px; }
+  .group { padding: 5px 4px 6px; }
+  .groupTitle { font-size: 12px; }
+  .sticker { flex-direction: column; gap: 2px; text-align: center; }
+  .stickerBadge { width: 40px; height: 40px; }
+  .stickerName { font-size: 11px; }
+}
+
+/* Very short phone screens (browser bars showing): the Me page still fits without scrolling. */
+@media (orientation: landscape) and (max-height: 345px) {
+  .head { margin-bottom: 4px; }
+  .me { gap: 4px; }
+  .tile { padding: 3px 10px; }
+  .day { padding: 2px 4px; }
+  .dayDot { width: 22px; height: 22px; }
+  .total { padding: 2px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

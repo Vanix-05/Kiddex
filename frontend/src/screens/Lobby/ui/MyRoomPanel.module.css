@@ -1528,10 +1528,35 @@
     height: 17cqw;
   }
   .rightActions {
-    width: 150px;
+    width: 162px;
     gap: 6px;
   }
   .shelfRight {
     right: 22%;
+  }
+  /* Bigger ‹ › character arrows: easy to tap with a finger. */
+  .portraitHead {
+    padding: 2px;
+  }
+  .cycleBtn {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    font-size: 22px;
+  }
+}
+
+/* Very short phone screens (browser bars showing): the right panel stays above Dress Up. */
+@media (orientation: landscape) and (max-height: 345px) {
+  .rightActions {
+    gap: 4px;
+    padding: 6px;
+  }
+  .careBtn,
+  .togetherBtn {
+    height: 30px;
+  }
+  .playBtn {
+    height: 36px;
   }
 }

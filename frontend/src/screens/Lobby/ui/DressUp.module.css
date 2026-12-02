@@ -411,6 +411,21 @@
   .sideSwitch button { height: 36px; min-width: 64px; font-size: 13px; padding: 0 10px; }
   .buddyFront { width: 54%; margin-bottom: 8%; }
 }
+/* Very short phone screens (browser bars showing, small Androids): all 6 tabs fit. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .tabs { gap: 3px; padding-top: 40px; }
+  .tab { height: min(48px, calc((100dvh - 80px) / 6)); gap: 0; }
+}
+@media (max-height: 345px) and (orientation: landscape) {
+  .kid, .buddy { transform: scale(1.3); }
+}
+/* Narrow phones: the Room button and the You / buddy switch fit side by side. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 700px) {
+  .back { padding: 0 10px; }
+  .sideSwitch { right: 6px; }
+  .sideSwitch button { min-width: 50px; padding: 0 8px; font-size: 12px; }
+  .undo, .save { padding: 0 8px; font-size: 12.5px; white-space: nowrap; }
+}
 
 .noneDot {
   width: 36px;
