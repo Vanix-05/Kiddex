@@ -32,6 +32,7 @@
     "@tanstack/react-query": "^5.107.1",
     "dompurify": "^3.5.0",
     "lucide-react": "^1.70.0",
+    "modern-screenshot": "4.7.0",
     "pdfjs-dist": "^6.5.438",
     "pixi.js": "^8.22.0",
     "react": "^19.3.1",

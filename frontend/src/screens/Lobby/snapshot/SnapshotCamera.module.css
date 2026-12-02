@@ -1,0 +1,233 @@
+/* My Room's Snapshot (SnapshotCamera.tsx): camera frame, shutter, photo card. */
+
+.camera {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: flash 500ms ease-out forwards;
+}
+@keyframes flash {
+  from { opacity: 0.95; }
+  to { opacity: 0; }
+}
+
+/* Camera corners */
+.frame {
+  position: absolute;
+  inset: max(14px, 1.4cqw);
+  transition: inset 160ms ease;
+}
+.frame[data-taking] { inset: max(22px, 2.2cqw); }
+.corner {
+  position: absolute;
+  width: max(44px, 4.5cqw);
+  height: max(44px, 4.5cqw);
+  border: 0 solid #fff;
+  filter: drop-shadow(0 0 2px rgba(91, 58, 36, 0.8));
+}
+.tl { top: 0; left: 0; border-top-width: 6px; border-left-width: 6px; border-top-left-radius: 18px; }
+.tr { top: 0; right: 0; border-top-width: 6px; border-right-width: 6px; border-top-right-radius: 18px; }
+.bl { bottom: 0; left: 0; border-bottom-width: 6px; border-left-width: 6px; border-bottom-left-radius: 18px; }
+.br { bottom: 0; right: 0; border-bottom-width: 6px; border-right-width: 6px; border-bottom-right-radius: 18px; }
+
+.top {
+  position: absolute;
+  top: max(24px, 2.4cqw);
+  left: max(28px, 2.8cqw);
+  right: max(28px, 2.8cqw);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: max(44px, 3.6cqw);
+  padding: 0 max(16px, 1.4cqw);
+  border: 3px solid var(--color-card-border);
+  border-radius: 99px;
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(16px, 1.3cqw);
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+}
+button.pill { cursor: pointer; }
+
+/* The shutter sits at the right edge, like a camera app, so it never covers the buddy. */
+.bottom {
+  position: absolute;
+  top: 50%;
+  right: max(34px, 3.4cqw);
+  transform: translateY(-50%);
+  width: max(130px, 11cqw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.shutter {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: max(84px, 7.4cqw);
+  height: max(84px, 7.4cqw);
+  padding: 0;
+  border: 4px solid var(--color-card-border);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--color-card-border), 0 0 0 6px rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+.shutter:hover { transform: scale(1.05); }
+.shutter:active { transform: scale(0.94); }
+.shutter:disabled { cursor: default; transform: scale(0.94); }
+.shutterInner {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  height: 78%;
+  border: 3px solid var(--color-button-border);
+  border-radius: 50%;
+  background: var(--color-button-bg);
+  color: #fff;
+}
+.shutterInner svg { width: 46%; height: 46%; }
+.hint {
+  padding: 4px 14px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 99px;
+  background: var(--color-card-bg);
+  font-family: var(--font-display);
+  font-size: max(15px, 1.2cqw);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Photo card */
+.backdrop {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(40, 24, 12, 0.5);
+  animation: fade 200ms ease-out;
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: max(22px, 2.2cqw);
+  max-width: 100%;
+  max-height: 100%;
+  padding: max(20px, 2cqw);
+  border: 4px solid var(--color-card-border);
+  border-radius: 24px;
+  background: var(--color-card-bg);
+  box-shadow: 0 8px 0 var(--color-lobby-shadow);
+  animation: pop 240ms ease-out;
+}
+@keyframes pop {
+  from { transform: scale(0.92); opacity: 0; }
+}
+.photo {
+  display: block;
+  width: min(54cqw, 760px);
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 6px;
+  transform: rotate(-2deg);
+  box-shadow: 0 8px 18px rgba(60, 36, 20, 0.35);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 220px;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: max(26px, 2.2cqw);
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.main,
+.other {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: max(54px, 4.4cqw);
+  padding: 0 24px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-size: max(19px, 1.5cqw);
+  font-weight: 700;
+  cursor: pointer;
+}
+.main {
+  border-color: var(--color-button-border);
+  background: var(--color-button-bg);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--color-button-border);
+}
+.main:disabled { opacity: 0.7; cursor: default; }
+.other {
+  background: #fffaf1;
+  color: var(--color-text);
+  box-shadow: 0 4px 0 var(--color-card-border);
+}
+.note {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: max(15px, 1.15cqw);
+}
+
+/* Sideways phones */
+@media (orientation: landscape) and (max-height: 500px) {
+  .top { top: 18px; left: 22px; right: 22px; }
+  .pill { height: 42px; font-size: 15px; }
+  .bottom { right: 20px; width: 128px; gap: 5px; }
+  .shutter { width: 74px; height: 74px; }
+  .hint { font-size: 13px; padding: 2px 10px; }
+  /* The photo as big as the screen allows, so the kid can see it well. */
+  .backdrop { padding: 6px; }
+  .card { gap: 12px; padding: 8px 12px 8px 8px; border-radius: 16px; border-width: 3px; }
+  .photo { width: auto; max-width: calc(100vw - 240px); max-height: calc(100svh - 30px); transform: rotate(-1deg); border-radius: 4px; }
+  .side { min-width: 0; width: 170px; gap: 8px; }
+  .title { font-size: 18px; }
+  .actions { gap: 8px; }
+  .main, .other { min-height: 48px; padding: 0 12px; font-size: 16px; }
+  .note { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash, .backdrop, .card { animation: none; }
+  .flash { display: none; }
+}

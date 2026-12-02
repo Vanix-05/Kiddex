@@ -593,7 +593,6 @@ export function MainLobby({
               student={student}
               progress={{ ...data.student, stars: data.student.stars + bonusStars }}
               headUrl={cast.me?.kid.url ?? ''}
-              section={section}
               onClose={close}
               onPlay={() => allGames(null)}
               onSaveLook={(look) => onSaveLook?.(look)}

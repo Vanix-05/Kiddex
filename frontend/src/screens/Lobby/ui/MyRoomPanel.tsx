@@ -9,6 +9,7 @@ import { LobbyIcon } from './icons'
 import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
 import { DressUp } from './DressUp'
+import { SnapshotCamera } from '../snapshot/SnapshotCamera'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
@@ -79,7 +80,6 @@ export function MyRoomPanel({
   student,
   progress,
   headUrl,
-  section,
   onClose,
   onPlay,
   onSaveLook,
@@ -88,7 +88,6 @@ export function MyRoomPanel({
   student: LobbyStudent
   progress: StudentProgress
   headUrl: string
-  section: string
   onClose: () => void
   onPlay: () => void
   /** Dress Up's Save my look: saves the Student's look (the same look the Customize Bridge saves). */
@@ -102,6 +101,7 @@ export function MyRoomPanel({
   const [savedSlot, setSavedSlot] = useState<string>(readSavedSlot)
   const [justSaved, setJustSaved] = useState(false)
   const [snapshotMode, setSnapshotMode] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [dressUp, setDressUp] = useState(false)
 
   const [speech, setSpeech] = useState('Ready to explore?')
@@ -287,7 +287,7 @@ export function MyRoomPanel({
 
   return (
     <div className={styles.roomOverlay} role="dialog" aria-modal="true" aria-label="My Room">
-      <div className={styles.stage}>
+      <div className={styles.stage} ref={stageRef}>
         {/* ---------- Cozy Illustrated Wooden Room Backdrop ---------- */}
         <div className={styles.backdrop} aria-hidden="true">
           <div className={styles.ceilingBeam} />
@@ -437,10 +437,7 @@ export function MyRoomPanel({
                 type="button"
                 className={styles.sideNavBtn}
                 style={{ '--nav-bg': 'var(--color-sky-light)' } as CSSProperties}
-                onClick={() => {
-                  setSnapshotMode(true)
-                  triggerReaction('Say cheese!', 'Photo Ready!', 'sparkle', 'bounce')
-                }}
+                onClick={() => setSnapshotMode(true)}
               >
                 <span className={styles.sideNavIcon}>
                   <RoomIcon name="camera" size={22} />
@@ -598,10 +595,7 @@ export function MyRoomPanel({
               <button
                 type="button"
                 className={styles.mobileNavItem}
-                onClick={() => {
-                  setSnapshotMode(true)
-                  triggerReaction('Say cheese!', 'Photo Ready!', 'sparkle', 'bounce')
-                }}
+                onClick={() => setSnapshotMode(true)}
               >
                 <RoomIcon name="camera" size={18} />
                 <span>Snapshot</span>
@@ -616,25 +610,19 @@ export function MyRoomPanel({
           </>
         )}
 
-        {/* ---------- Snapshot Photo Mode Overlay ---------- */}
+        {/* ---------- Snapshot: a real photo of the room, saved on the device ---------- */}
         {snapshotMode && (
-          <>
-            <div className={styles.snapshotFlash} aria-hidden="true" />
-            <div className={styles.snapshotFrame}>
-              <div className={styles.snapshotControls}>
-                <span className={styles.bottomPill}>
-                  <RoomIcon name="camera" size={18} />
-                  {activeName}’s Room Snapshot
-                </span>
-                <button type="button" className={styles.bottomPill} onClick={() => setSnapshotMode(false)}>
-                  Done
-                </button>
-              </div>
-              <div className={styles.snapshotControls} style={{ justifyContent: 'center' }}>
-                <span className={styles.moodTag}>★ KIDDEX · {section.toUpperCase()} ★</span>
-              </div>
-            </div>
-          </>
+          <SnapshotCamera
+            stageRef={stageRef}
+            caption={activeChar === 'buddy' ? `My Room with ${student.buddyName}` : 'My Room'}
+            onCheese={() => {
+              setSpeech('Say cheese!')
+              setMood('Photo time!')
+              setEmotion('happy')
+              later(1600, () => setEmotion('calm'))
+            }}
+            onClose={() => setSnapshotMode(false)}
+          />
         )}
 
         {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
