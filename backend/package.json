@@ -15,6 +15,7 @@
     "test-lobby": "tsx src/scripts/testLobby.ts",
     "test-teacher-password": "tsx src/scripts/testTeacherPassword.ts",
     "test-game-rounds": "tsx src/scripts/testGameRounds.ts",
+    "test-stats": "tsx src/scripts/testStats.ts",
     "test-reports": "tsx src/scripts/testReports.ts",
     "test-lesson-archive": "tsx src/scripts/testLessonArchive.ts",
     "test-lesson-files": "tsx src/scripts/testLessonFiles.ts",

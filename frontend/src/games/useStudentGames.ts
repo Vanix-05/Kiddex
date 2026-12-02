@@ -22,7 +22,7 @@ function forgetOldProgress() {
 }
 
 /** The logged-in Student (their School ID), or '' for anyone else. */
-function useOwner() {
+export function useOwner() {
   const { user } = useSession()
   return user?.role === 'student' ? user.username : ''
 }

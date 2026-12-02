@@ -52,7 +52,7 @@ export interface Progress {
 }
 
 /** The streak is shown only while it is still going (today or yesterday, Philippine time). */
-const progressOf = (
+export const progressOf = (
   s: { xp: number; stars: number; streakDays: number; lastPlayDay: string | null },
   now = new Date(),
 ): Progress => ({

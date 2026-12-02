@@ -194,10 +194,11 @@ model Student {
   seenBridgeCutscene Boolean @default(false)
 
   // Game progress (gp-1). The level is worked out from xp (300 XP per level), not saved.
-  xp          Int     @default(0) // all XP ever earned
-  stars       Int     @default(0)
-  streakDays  Int     @default(0)
+  xp          Int      @default(0) // all XP ever earned
+  stars       Int      @default(0)
+  streakDays  Int      @default(0)
   lastPlayDay String? // the Philippine calendar day of the last saved round, e.g. "2026-11-23"
+  stickers    String[] @default([]) // My Room Stats stickers earned (src/games/stats.ts ids). Never removed once earned.
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

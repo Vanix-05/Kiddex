@@ -7,6 +7,7 @@ import type { LobbyStudent } from '../Lobby/useLobbyCast'
 import type { Look } from '../../setup/customizeData'
 import { companionRegistry } from '../../companions/registry'
 import { isBuddyId } from '../../setup/quizData'
+import { sampleStats } from './sampleStats'
 
 /** Sample Students for the Lobby (the same two as /dev/cutscene). */
 const PRESETS: Record<string, LobbyStudent> = {
@@ -33,7 +34,8 @@ const PRESETS: Record<string, LobbyStudent> = {
  * lessons (games/dev/sampleCards.ts), no login needed. ?p=a (girl + fox) or ?p=b
  * (boy + axolotl); ?mission=open (1 of 2 done, the default), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
- * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up). ?teacher shows the Teacher's view-only visit.
+ * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up); &allStickers earns every
+ * sticker in My Room's Stats. ?teacher shows the Teacher's view-only visit.
  */
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
@@ -65,6 +67,7 @@ export function DevLobbyScreen() {
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}
       onSaveLook={setSavedLook}
+      sampleStats={sampleStats(params.has('allStickers'))}
     />
   )
 }

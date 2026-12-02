@@ -103,7 +103,7 @@ export interface SavedRound {
 }
 
 /** The free server can take about 50 seconds to wake up: wait as long as the Student login does. */
-const WAKE_TIMEOUT_MS = 75_000
+export const WAKE_TIMEOUT_MS = 75_000
 
 export const getGames = () => api<StudentGames>('/api/student/games', { timeoutMs: WAKE_TIMEOUT_MS })
 

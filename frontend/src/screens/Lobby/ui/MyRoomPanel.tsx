@@ -9,6 +9,8 @@ import { LobbyIcon } from './icons'
 import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
 import { DressUp } from './DressUp'
+import { StatsWindow } from '../stats/StatsWindow'
+import type { StudentStats } from '../stats/studentStats'
 
 type ActiveCharacter = 'hero' | 'buddy'
 type SubModal = 'store' | 'stats' | 'wardrobe' | null
@@ -82,6 +84,7 @@ export function MyRoomPanel({
   onPlay,
   onSaveLook,
   onShop,
+  sampleStats,
 }: {
   student: LobbyStudent
   progress: StudentProgress
@@ -92,6 +95,8 @@ export function MyRoomPanel({
   /** Dress Up's Save my look: saves the Student's look (the same look the Customize Bridge saves). */
   onSaveLook: (look: Look) => void
   onShop?: () => void
+  /** The dev Lobby's sample Stats (no backend there). A Student's come from the server. */
+  sampleStats?: StudentStats
 }) {
   const [activeChar, setActiveChar] = useState<ActiveCharacter>('buddy')
   const [subModal, setSubModal] = useState<SubModal>(null)
@@ -659,8 +664,9 @@ export function MyRoomPanel({
 
         {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
 
-        {/* ---------- Sub-modals (Store, Stats & Streak, Wardrobe & Character Switcher) ---------- */}
-        {subModal && (
+        {/* ---------- Sub-modals (Stats; Store, Wardrobe & Character Switcher) ---------- */}
+        {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}
+        {subModal && subModal !== 'stats' && (
           <div
             className={styles.subBackdrop}
             onPointerDown={(e) => {
@@ -693,41 +699,6 @@ export function MyRoomPanel({
                         <span style={{ fontSize: '0.85rem', color: 'var(--color-link)' }}>★ {item.price} · Coming soon</span>
                       </div>
                     ))}
-                  </div>
-                </>
-              )}
-
-              {subModal === 'stats' && (
-                <>
-                  <h2 className={styles.subTitle}>Stats &amp; Achievements</h2>
-                  <p className={styles.subDesc}>Keep learning with {student.buddyName} to grow your streak!</p>
-                  <div className={styles.subGrid}>
-                    <div className={styles.subTile}>
-                      <RoomIcon name="stats" size={28} />
-                      <strong>Level {progress.level}</strong>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-                        {progress.xp} / {progress.xpGoal} XP
-                      </span>
-                    </div>
-                    <div className={styles.subTile}>
-                      <LobbyIcon name="star" size={28} />
-                      <strong>{progress.stars} Stars</strong>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>from mini games</span>
-                    </div>
-                  </div>
-                  <div className={styles.streakSection}>
-                    <div className={styles.streakHeader}><LobbyIcon name="flame" size={18} /> {progress.streakDays}-Day Learning Streak</div>
-                    <div className={styles.streakDays}>
-                      {Array.from({ length: 7 }, (_, i) => {
-                        const lit = i < progress.streakDays
-                        return (
-                          <div key={i} className={styles.streakDay} data-lit={lit}>
-                            <div className={styles.streakFlame}>{lit ? <LobbyIcon name="flame" size={20} /> : <span className={styles.streakDot} />}</div>
-                            <div>Day {i + 1}</div>
-                          </div>
-                        )
-                      })}
-                    </div>
                   </div>
                 </>
               )}

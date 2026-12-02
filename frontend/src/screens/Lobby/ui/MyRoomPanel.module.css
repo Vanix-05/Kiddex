@@ -1183,37 +1183,6 @@
   box-shadow: 0 3px 0 var(--color-lobby-shadow);
 }
 
-.streakSection {
-  margin-top: 16px;
-}
-
-.streakHeader {
-  font-weight: 800;
-  font-size: 1.05rem;
-  margin-bottom: 10px;
-}
-
-.streakDays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
-}
-
-.streakDay {
-  padding: 8px 2px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--color-sheet-border);
-  background: var(--color-lobby-chip);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.streakDay[data-lit='true'] {
-  border-color: var(--color-selected);
-  background: var(--color-warn-bg);
-  color: var(--color-warn-text);
-}
-
 @keyframes pop-in {
   from { opacity: 0; transform: scale(0.92); }
 }
@@ -1557,17 +1526,4 @@
   .shelfRight {
     right: 22%;
   }
-}
-
-.streakFlame {
-  display: grid;
-  place-items: center;
-  height: 22px;
-}
-
-.streakDot {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--color-sheet-border);
-  border-radius: 50%;
 }

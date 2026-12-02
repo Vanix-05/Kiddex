@@ -2,6 +2,7 @@
 // Student only ever sees their own section's assignments and their own rounds.
 //   GET  /api/student/games   → { progress, levels, lessons, mission }
 //   POST /api/student/rounds  one finished round → { round, progress }
+//   GET  /api/student/stats   My Room Stats: progress, best streak, this week, totals, stickers
 // The backend decides XP, stars, the streak and the level (src/games/, rule-based,
 // not AI). Only right / tries / ms / helped of each answer come from the browser.
 // The Teacher Preview never calls these, so it never saves anything.
@@ -12,6 +13,7 @@ import { z } from "zod";
 import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { gameErrors, GAMES, saveRound, studentGames } from "../store/gameStore";
+import { studentStats } from "../store/statsStore";
 
 export const studentGamesRouter = Router();
 
@@ -58,6 +60,10 @@ const roundLimit = rateLimit({
 
 studentGamesRouter.get("/api/student/games", requireStudent, async (req, res) => {
   res.json(await studentGames(currentStudentId(req)));
+});
+
+studentGamesRouter.get("/api/student/stats", requireStudent, async (req, res) => {
+  res.json(await studentStats(currentStudentId(req)));
 });
 
 studentGamesRouter.post("/api/student/rounds", requireStudent, roundLimit, async (req, res) => {

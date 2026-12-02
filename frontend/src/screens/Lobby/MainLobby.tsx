@@ -19,6 +19,7 @@ import { IS_TOUCH } from './ui/touch'
 import { LobbyIcon, type LobbyIconName } from './ui/icons'
 import { MissionCard } from './ui/MissionCard'
 import { MyRoomPanel } from './ui/MyRoomPanel'
+import type { StudentStats } from './stats/studentStats'
 import { OpeningClassroom } from './OpeningClassroom'
 import { SettingsCard } from './ui/SettingsCard'
 import { StarShopCard } from './ui/StarShopCard'
@@ -119,6 +120,7 @@ export function MainLobby({
   startAt,
   onReady,
   live,
+  sampleStats,
 }: {
   /** The logged-in Student and their buddy (not in the Teacher's view). */
   student?: LobbyStudent
@@ -144,6 +146,8 @@ export function MainLobby({
   onReady?: () => void
   /** Real classmates: who connects to the live Lobby. None (the dev Lobby): no classmates. */
   live?: LiveWho
+  /** The dev Lobby's sample My Room Stats (a Student's come from the server). */
+  sampleStats?: StudentStats
 }) {
   const { mission, ollieLines, garden, wheel } = data
   const [settings, changeSettings] = useLobbySettings()
@@ -593,6 +597,7 @@ export function MainLobby({
               onClose={close}
               onPlay={() => allGames(null)}
               onSaveLook={(look) => onSaveLook?.(look)}
+              sampleStats={sampleStats}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}
