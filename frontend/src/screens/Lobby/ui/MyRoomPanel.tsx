@@ -13,7 +13,7 @@ import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
 type ActiveCharacter = 'hero' | 'buddy'
-type SubModal = 'store' | 'stats' | 'wardrobe' | null
+type SubModal = 'stats' | 'wardrobe' | null
 
 interface LockerDef {
   id: string
@@ -83,7 +83,6 @@ export function MyRoomPanel({
   onClose,
   onPlay,
   onSaveLook,
-  onShop,
   sampleStats,
 }: {
   student: LobbyStudent
@@ -94,7 +93,6 @@ export function MyRoomPanel({
   onPlay: () => void
   /** Dress Up's Save my look: saves the Student's look (the same look the Customize Bridge saves). */
   onSaveLook: (look: Look) => void
-  onShop?: () => void
   /** The dev Lobby's sample Stats (no backend there). A Student's come from the server. */
   sampleStats?: StudentStats
 }) {
@@ -218,14 +216,6 @@ export function MyRoomPanel({
     onPlay()
   }
 
-  const handleStore = () => {
-    if (onShop) {
-      onShop()
-    } else {
-      setSubModal('store')
-    }
-  }
-
   const renderActiveFigure = (still = false) => {
     if (activeChar === 'buddy') {
       return (
@@ -340,7 +330,7 @@ export function MyRoomPanel({
               <div className={styles.lockerGroup}>{RIGHT_LOCKERS.map(renderLocker)}</div>
             </div>
 
-            {/* Mobile Portrait: 2 featured lockers (Customize & Store) flanking companion */}
+            {/* Mobile Portrait: the Dress Up locker beside the companion */}
             <div className={styles.lockersMobile}>
               <button
                 type="button"
@@ -351,19 +341,6 @@ export function MyRoomPanel({
                   <span className={styles.lockerLabel}>DRESS UP</span>
                   <span className={styles.lockerDoorIcon}>
                     <RoomIcon name="hanger" size={28} />
-                  </span>
-                  <span className={styles.lockerHandle} />
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.locker} ${styles.lockerYellow} ${styles.mobileLocker}`}
-                onClick={handleStore}
-              >
-                <span className={styles.lockerDoor}>
-                  <span className={styles.lockerLabel}>STORE</span>
-                  <span className={styles.lockerDoorIcon}>
-                    <RoomIcon name="store" size={28} />
                   </span>
                   <span className={styles.lockerHandle} />
                 </span>
@@ -444,30 +421,28 @@ export function MyRoomPanel({
           {/* Left menu: the smaller pages. Dress Up is the big orange button at the bottom right. */}
           {!snapshotMode && (
             <aside className={styles.leftNav} aria-label="Room menu">
-              <button type="button" className={styles.sideNavBtn} onClick={() => setSubModal('stats')}>
-                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-lavender)' } as CSSProperties}>
+              <button
+                type="button"
+                className={styles.sideNavBtn}
+                style={{ '--nav-bg': 'var(--color-tint-lavender)' } as CSSProperties}
+                onClick={() => setSubModal('stats')}
+              >
+                <span className={styles.sideNavIcon}>
                   <RoomIcon name="stats" size={22} />
                 </span>
                 <span className={styles.sideNavLabel}>Stats</span>
               </button>
 
-
-              <button type="button" className={styles.sideNavBtn} onClick={handleStore}>
-                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-peach)' } as CSSProperties}>
-                  <RoomIcon name="store" size={22} />
-                </span>
-                <span className={styles.sideNavLabel}>Store</span>
-              </button>
-
               <button
                 type="button"
                 className={styles.sideNavBtn}
+                style={{ '--nav-bg': 'var(--color-sky-light)' } as CSSProperties}
                 onClick={() => {
                   setSnapshotMode(true)
                   triggerReaction('Say cheese!', 'Photo Ready!', 'sparkle', 'bounce')
                 }}
               >
-                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-sky-light)' } as CSSProperties}>
+                <span className={styles.sideNavIcon}>
                   <RoomIcon name="camera" size={22} />
                 </span>
                 <span className={styles.sideNavLabel}>Snapshot</span>
@@ -664,7 +639,7 @@ export function MyRoomPanel({
 
         {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
 
-        {/* ---------- Sub-modals (Stats; Store, Wardrobe & Character Switcher) ---------- */}
+        {/* ---------- Sub-modals (Stats; Wardrobe & Character Switcher) ---------- */}
         {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}
         {subModal && subModal !== 'stats' && (
           <div
@@ -677,31 +652,6 @@ export function MyRoomPanel({
               <button type="button" className={styles.subClose} onClick={() => setSubModal(null)} aria-label="Close">
                 ✕
               </button>
-
-              {subModal === 'store' && (
-                <>
-                  <h2 className={styles.subTitle}>Island Room Shop</h2>
-                  <p className={styles.subDesc}>
-                    You have <strong>{progress.stars} stars</strong>. Play mini games to earn more!
-                  </p>
-                  <div className={styles.subGrid}>
-                    {([
-                      { name: 'Cozy Star Rug', price: 30, icon: 'sparkle' },
-                      { name: 'Dragon Plushie', price: 45, icon: 'plush' },
-                      { name: 'Rainbow Bunting', price: 25, icon: 'party' },
-                      { name: 'Golden Locker', price: 60, icon: 'lock' },
-                    ] as const).map((item) => (
-                      <div key={item.name} className={styles.subTile}>
-                        <span style={{ fontSize: '1.8rem' }} aria-hidden="true">
-                          <RoomIcon name={item.icon} size={30} />
-                        </span>
-                        <span>{item.name}</span>
-                        <span style={{ fontSize: '0.85rem', color: 'var(--color-link)' }}>★ {item.price} · Coming soon</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
 
               {subModal === 'wardrobe' && (
                 <>

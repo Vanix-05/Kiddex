@@ -612,50 +612,64 @@
   min-height: 0;
 }
 
-/* Left Side Panel (Stats, Customize, Store, Snapshot) */
+/* Left Side Panel (Stats, Snapshot): big and easy to spot */
 .leftNav {
   display: flex;
   flex-direction: column;
-  gap: 0.65cqw;
-  padding: 0.7cqw;
+  gap: 1cqw;
+  padding: 0.9cqw;
   border: 3px solid var(--color-card-border);
   border-radius: var(--radius-lg);
-  background: rgba(252, 244, 230, 0.94);
+  background: rgba(252, 244, 230, 0.96);
   box-shadow: 0 5px 0 var(--color-lobby-shadow);
-  width: max(68px, 6.2cqw);
+  width: max(112px, 10cqw);
 }
 
 .sideNavBtn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25cqw;
-  padding: 0.55cqw 0.3cqw;
-  border: 2px solid var(--color-sheet-border);
+  gap: 0.45cqw;
+  padding: 0.9cqw 0.4cqw 0.8cqw;
+  border: 3px solid var(--color-card-border);
   border-radius: var(--radius-md);
-  background: var(--color-lobby-chip);
+  background: var(--nav-bg, var(--color-lobby-chip));
   color: var(--color-text);
-  transition: transform 120ms ease, border-color 120ms ease;
+  box-shadow: 0 4px 0 var(--color-card-border);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .sideNavBtn:hover {
   transform: translateY(-2px);
-  border-color: var(--color-card-border);
+  box-shadow: 0 6px 0 var(--color-card-border);
+}
+
+.sideNavBtn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-card-border);
 }
 
 .sideNavIcon {
-  width: 2.4cqw;
-  height: 2.4cqw;
-  min-width: 28px;
-  min-height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--nav-bg, var(--color-tint-peach));
+  width: 4.2cqw;
+  height: 4.2cqw;
+  min-width: 48px;
+  min-height: 48px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: #fffaf1;
   display: grid;
   place-items: center;
 }
 
+.sideNavIcon svg {
+  width: 62%;
+  height: 62%;
+}
+
 .sideNavLabel {
-  font-size: max(10px, 0.8cqw);
+  font-family: var(--font-display);
+  font-size: max(15px, 1.35cqw);
   font-weight: 700;
   line-height: 1.1;
 }
