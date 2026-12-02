@@ -13,7 +13,8 @@ import { SnapshotCamera } from '../snapshot/SnapshotCamera'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
-type ActiveCharacter = 'hero' | 'buddy'
+/** Who stands in the room: the buddy, the kid, or both together. */
+type ActiveCharacter = 'hero' | 'buddy' | 'both'
 type SubModal = 'stats' | 'wardrobe' | null
 
 interface LockerDef {
@@ -38,7 +39,7 @@ const RIGHT_LOCKERS: readonly LockerDef[] = [
 
 const ALL_LOCKERS: readonly LockerDef[] = [...LEFT_LOCKERS, ...RIGHT_LOCKERS]
 
-const CHAR_ORDER: readonly ActiveCharacter[] = ['buddy', 'hero']
+const CHAR_ORDER: readonly ActiveCharacter[] = ['buddy', 'hero', 'both']
 
 const BUNTING_COLORS = [
   'var(--color-story-girl)',
@@ -135,7 +136,8 @@ export function MyRoomPanel({
     timers.current.push(window.setTimeout(fn, ms))
   }
 
-  const activeName = activeChar === 'hero' ? student.name : student.buddyName
+  const activeName =
+    activeChar === 'hero' ? student.name : activeChar === 'both' ? `You & ${student.buddyName}` : student.buddyName
 
   const xpPercent = Math.min(100, Math.round((progress.xp / progress.xpGoal) * 100))
 
@@ -172,6 +174,8 @@ export function MyRoomPanel({
     setActiveChar(next)
     if (next === 'hero') {
       triggerReaction(`${student.name} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
+    } else if (next === 'both') {
+      triggerReaction('Better together!', 'Best friends!', 'heart', 'bounce')
     } else {
       triggerReaction('Ready to explore?', 'Super Cozy!', 'heart', 'bounce')
     }
@@ -216,38 +220,47 @@ export function MyRoomPanel({
     onPlay()
   }
 
-  const renderActiveFigure = (still = false) => {
-    if (activeChar === 'buddy') {
-      return (
+  const renderBuddy = (still: boolean) => (
+    <Companion
+      id={student.buddy}
+      className={styles.rigFigure}
+      buddyColor={buddyColor}
+      extras={buddyExtras}
+      emotion={still ? 'calm' : emotion}
+      still={still}
+    />
+  )
+
+  const renderKid = (still: boolean) => (
+    <KidRig
+      kid={student.avatar}
+      look={kid}
+      className={styles.rigFigure}
+      extras={youExtras}
+      emotion={still ? 'calm' : emotion}
+      still={still}
+      fallback={
         <Companion
-          id={student.buddy}
+          id={student.avatar}
           className={styles.rigFigure}
-          buddyColor={buddyColor}
-          extras={buddyExtras}
+          colors={colors}
+          extras={youExtras}
           emotion={still ? 'calm' : emotion}
           still={still}
         />
-      )
-    }
+      }
+    />
+  )
+
+  /** The buddy, the kid, or both side by side (the kid on the left, the buddy a little smaller). */
+  const renderActiveFigure = (still = false) => {
+    if (activeChar === 'buddy') return renderBuddy(still)
+    if (activeChar === 'hero') return renderKid(still)
     return (
-      <KidRig
-        kid={student.avatar}
-        look={kid}
-        className={styles.rigFigure}
-        extras={youExtras}
-        emotion={still ? 'calm' : emotion}
-        still={still}
-        fallback={
-          <Companion
-            id={student.avatar}
-            className={styles.rigFigure}
-            colors={colors}
-            extras={youExtras}
-            emotion={still ? 'calm' : emotion}
-            still={still}
-          />
-        }
-      />
+      <div className={styles.pair}>
+        <div className={styles.pairKid}>{renderKid(still)}</div>
+        <div className={styles.pairBuddy}>{renderBuddy(still)}</div>
+      </div>
     )
   }
 
@@ -459,7 +472,7 @@ export function MyRoomPanel({
               aria-label={`Say hi to ${activeName}`}
               onClick={handleTapCharacter}
             >
-              <div className={styles.characterWrap} data-action={actionAnim ?? undefined}>
+              <div className={styles.characterWrap} data-action={actionAnim ?? undefined} data-pair={activeChar === 'both' || undefined}>
                 {renderActiveFigure(false)}
               </div>
               {bursts.map((b) => (
@@ -538,7 +551,9 @@ export function MyRoomPanel({
                   aria-label="Open character and closet hub"
                   onClick={() => setSubModal('wardrobe')}
                 >
-                  <div className={styles.portraitFigure}>{renderActiveFigure(true)}</div>
+                  <div className={styles.portraitFigure} data-pair={activeChar === 'both' || undefined}>
+                    {renderActiveFigure(true)}
+                  </div>
                   <span className={styles.moodTag}>{mood}</span>
                 </button>
 
@@ -614,7 +629,7 @@ export function MyRoomPanel({
         {snapshotMode && (
           <SnapshotCamera
             stageRef={stageRef}
-            caption={activeChar === 'buddy' ? `My Room with ${student.buddyName}` : 'My Room'}
+            caption={activeChar === 'hero' ? 'My Room' : `My Room with ${student.buddyName}`}
             onCheese={() => {
               setSpeech('Say cheese!')
               setMood('Photo time!')

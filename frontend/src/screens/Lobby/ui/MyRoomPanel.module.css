@@ -741,6 +741,32 @@
   height: 100%;
 }
 
+/* Together: the kid and the buddy side by side, standing on the same floor line. */
+.characterWrap[data-pair] {
+  width: clamp(230px, 27cqw, 400px);
+}
+.pair {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 0.8fr;
+  align-items: end;
+  transform: translateX(8%);
+}
+.pairKid,
+.pairBuddy {
+  display: grid;
+  place-items: end center;
+  height: 100%;
+}
+.pairBuddy {
+  height: 80%;
+  transform: translateX(-28%);
+}
+.portraitFigure[data-pair] {
+  width: 96%;
+}
+
 @keyframes mascot-bounce {
   0% { transform: translateY(0) scale(1); }
   40% { transform: translateY(-24px) scale(1.08); }
@@ -1364,6 +1390,10 @@
   .characterWrap {
     width: clamp(135px, 34vw, 175px);
     height: clamp(135px, 34vw, 175px);
+  }
+
+  .characterWrap[data-pair] {
+    width: clamp(220px, 52vw, 290px);
   }
 
   .companionBtn {
