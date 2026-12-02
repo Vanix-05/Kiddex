@@ -92,17 +92,9 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
   const buddy = toBuddyHead(info?.buddy) ?? student.buddy
   const buddyName = info?.buddyName ?? student.buddyName
   const lastPlayed = info ? playedLabel(info.lastPlayedAt) : student.lastPlayed
-  const streak = info ? streakShown(info.streakDays) : student.streak
   const parts: ReactNode[] = [info?.sectionName ?? sectionName]
   if (buddyName) parts.push(`Buddy ${buddyName}`)
   if (lastPlayed) parts.push(`Last played ${lastPlayed}`)
-  if (streak)
-    parts.push(
-      <span key="streak" className={styles.flame}>
-        <Flame size={16} aria-hidden="true" /> {streak} {streak === 1 ? 'day' : 'days'}
-        <span className="visually-hidden"> streak</span>
-      </span>,
-    )
 
   const topics = data?.topics ?? []
   const found = findRound(topics, picked)
@@ -199,8 +191,10 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
 
 // ---------- Totals ----------
 
-/** The stats strip (level, stars, study days, packs) and the overall mastery box. */
+/** The stats strip (level, stars, study days, streak, packs) and the overall mastery box. */
 function Totals({ info }: { info: StudentLevelsAnswer['student'] }) {
+  // The streak lives here (not in the My Students list). A broken streak shows 0.
+  const streak = streakShown(info.streakDays) ?? 0
   return (
     <div className={styles.totals}>
       <div className={styles.strip}>
@@ -208,8 +202,9 @@ function Totals({ info }: { info: StudentLevelsAnswer['student'] }) {
           cells={[
             { big: `Lv ${info.level}`, small: ` · ${info.xp} XP`, label: 'level', icon: Sparkles },
             { big: String(info.stars), label: 'stars', icon: Star },
-            { big: String(info.studyDaysThisWeek), label: 'study days this week', icon: CalendarDays },
-            { big: String(info.packsDone), small: `/${info.packsTotal}`, label: 'review packs done', icon: Package },
+            { big: String(info.studyDaysThisWeek), label: 'study days', icon: CalendarDays },
+            { big: String(streak), small: streak === 1 ? ' day' : ' days', label: 'streak', icon: Flame },
+            { big: String(info.packsDone), small: `/${info.packsTotal}`, label: 'packs done', icon: Package },
           ]}
         />
       </div>

@@ -58,14 +58,6 @@
   color: var(--color-text-subtle);
 }
 
-.flame {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--color-warn-text);
-  font-weight: 600;
-}
-
 /* ---------- Columns ---------- */
 
 .cols {
@@ -685,6 +677,8 @@
 .strip > dl {
   height: 72px;
   margin: 0;
+  /* Five stats (Home has four): the level box gets a bit more room for "Lv 2 · 385 XP". */
+  grid-template-columns: 1.5fr 0.85fr 1fr 0.9fr 1fr;
 }
 
 .overall {

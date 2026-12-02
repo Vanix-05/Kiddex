@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, Eye, Flame, KeyRound, Lock, Plus, Printer, Search, UserMinus, Users, X } from 'lucide-react'
-import { usePhoneSideways } from '../../hooks/usePhoneSideways'
+import { ArrowRight, Check, Eye, KeyRound, Lock, Plus, Printer, Search, UserMinus, Users, X } from 'lucide-react'
 import { errorMessage } from '../api/client'
 import { masteryCell } from '../data/reports'
 import { MAX_STUDENTS_PER_SECTION } from '../data/schoolIds'
@@ -574,7 +573,6 @@ function SheetContent({
             <th scope="col">Login</th>
             <th scope="col">Last played</th>
             <th scope="col">Mastery</th>
-            <th scope="col">Streak</th>
             <th scope="col">
               <span className="visually-hidden">Actions</span>
             </th>
@@ -681,7 +679,6 @@ interface StudentRowProps {
 }
 
 function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onRemove }: StudentRowProps) {
-  const codeSpansStreak = usePhoneSideways() && !s.registered
   return (
     <tr className={styles.row}>
       <th scope="row" className={styles.who}>
@@ -705,9 +702,7 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
         )}
       </td>
       <td>{s.lastPlayed ?? <Dash />}</td>
-      {/* Phone: the narrower Mastery column can't hold Code + the big Show pill, so a
-          Not-yet row's code also takes the Streak column (they have no streak yet). */}
-      <td colSpan={codeSpansStreak ? 2 : undefined}>
+      <td>
         {s.registered ? (
           <MasteryCellView s={s} />
         ) : (
@@ -735,19 +730,6 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
           </span>
         )}
       </td>
-      {!codeSpansStreak && (
-        <td>
-          {s.registered && s.streak !== undefined ? (
-            <span className={styles.streak}>
-              <Flame size={17} aria-hidden="true" />
-              <strong>{s.streak}</strong>
-              <span className="visually-hidden"> day streak</span>
-            </span>
-          ) : (
-            <Dash />
-          )}
-        </td>
-      )}
       <td>
         <span className={styles.actions}>
           {s.registered ? (

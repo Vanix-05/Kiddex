@@ -363,7 +363,7 @@
   padding-left: 10px;
 }
 .table thead th:nth-child(2) {
-  width: 120px;
+  width: 150px;
 }
 .table thead th:nth-child(3) {
   width: 150px;
@@ -372,12 +372,9 @@
   width: 110px;
 }
 .table thead th:nth-child(5) {
-  width: 215px;
+  width: 250px;
 }
-.table thead th:nth-child(6) {
-  width: 64px;
-}
-.table thead th:nth-child(8) {
+.table thead th:nth-child(7) {
   width: 50px;
 }
 
@@ -455,17 +452,6 @@
   gap: 8px;
   font-size: 15px;
   color: var(--color-text-subtle);
-}
-
-.streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--color-warn-text);
-}
-
-.streak strong {
-  color: var(--color-planner-ink);
 }
 
 .muted {
@@ -1025,11 +1011,9 @@
     width: auto;
   }
 
-  /* Room for the bigger ⋯ (7-phone-menu): Buddy and Mastery give some width,
-     and the mastery bar gets shorter, so the streak never touches New code. */
   /* Narrow phones (iPhone in Chrome is only 750px wide): the other columns
-     share the width in percent, so New code + Open
-     never slide over Mastery and Streak. */
+     share the width in percent, so New code + Open never slide over Mastery.
+     Mastery is wide enough for a Not-yet row's Code + the big Show pill. */
   .table thead th:nth-child(1) {
     width: 17%;
   }
@@ -1043,17 +1027,14 @@
     width: 10%;
   }
   .table thead th:nth-child(5) {
-    width: 14%;
+    width: 20%;
   }
-  .table thead th:nth-child(6) {
-    width: 6%;
-  }
-  .table thead th:nth-child(8) {
+  .table thead th:nth-child(7) {
     width: 10%;
   }
 
   .masteryBar {
-    width: 56px;
+    width: 72px;
   }
 
   /* Long headings (LAST PLAYED) may take two lines instead of running into the next one. */
