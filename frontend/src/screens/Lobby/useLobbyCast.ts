@@ -10,7 +10,10 @@ import type { CastMember, LobbyCast } from './game/LobbyGame'
 
 /** The logged-in Student, as the Lobby needs them. */
 export interface LobbyStudent {
+  /** The character's name ('' before the boat ticket). */
   name: string
+  /** Classmates see the name in the Lobby (off at first). */
+  nameShown?: boolean
   avatar: Avatar
   buddy: BuddyId
   buddyName: string

@@ -412,44 +412,21 @@
   top: 532px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 10px;
   width: 480px;
-}
-
-.nameLabel {
+  height: 54px;
+  margin: 0;
+  border: 3px dashed var(--color-card-border);
+  border-radius: var(--radius-md);
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 600;
-}
-
-.nameInput {
-  flex: 1;
-  min-width: 0;
-  height: 54px;
-  padding: 0 14px;
-  border: 3px solid var(--color-card-border);
-  border-radius: var(--radius-md);
-  background: var(--color-input-bg);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  text-align: center;
-}
-
-.nameInput::placeholder {
-  color: var(--color-input-placeholder);
   font-weight: 500;
 }
 
-.nameInput:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.nameInput:disabled {
-  opacity: 0.6;
+.nameLine strong {
+  font-weight: 700;
 }
 
 .choose {
@@ -530,12 +507,10 @@
     line-height: 1.2;
   }
 
-  .nameLabel {
-    font-size: 27px;
-  }
-
-  .nameInput {
-    font-size: 32px;
+  .nameLine {
+    gap: 6px;
+    font-size: 21px;
+    white-space: nowrap;
   }
 
   .back {

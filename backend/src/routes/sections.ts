@@ -7,6 +7,7 @@
 //   POST /api/students/:studentId/new-code     a new one-time code → { student }
 //   POST /api/students/:studentId/remove       Remove (can't log in, nothing deleted) → { ok: true }
 //   POST /api/students/:studentId/restore      Restore → { student }
+//   POST /api/students/:studentId/reset-name   Reset name (the Student types a new one) → { student }
 //   DELETE /api/students/:studentId            { schoolId } Delete forever (removed Students only) → { ok: true }
 //   GET  /api/students/:studentId/levels       the Student's level per topic and why (step 8), and mastery (step 9)
 //   GET  /api/sections/:sectionId/progress     the section's mastery, study days and review packs (step 9)
@@ -29,6 +30,7 @@ import {
   makeNewCode,
   removeStudent,
   restoreStudent,
+  resetStudentName,
 } from "../store/sectionStore";
 
 export const sectionsRouter = Router();
@@ -106,6 +108,12 @@ sectionsRouter.post("/api/students/:studentId/remove", async (req, res) => {
 sectionsRouter.post("/api/students/:studentId/restore", async (req, res) => {
   const student = await restoreStudent(currentTeacherId(req), req.params.studentId);
   console.log("[students] student restored");
+  res.json({ student });
+});
+
+sectionsRouter.post("/api/students/:studentId/reset-name", async (req, res) => {
+  const student = await resetStudentName(currentTeacherId(req), req.params.studentId);
+  console.log("[students] student name reset");
   res.json({ student });
 });
 

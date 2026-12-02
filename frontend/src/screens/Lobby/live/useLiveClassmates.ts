@@ -6,7 +6,7 @@ import { API_URL } from '../../../teacher/api/client'
 import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
 import { buddyPicture, kidPicture } from '../useLobbyCast'
-import { classmateOf, cleanMessage, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
+import { classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
 export interface LiveClassmate extends Classmate {
@@ -165,6 +165,16 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       if (!entry || typeof m.x !== 'number' || typeof m.y !== 'number') return
       entry.spot = spotOf(m)
       if (entry.member) gameRef.current?.moveClassmate(m.pid, entry.spot)
+    })
+    // A classmate showed, hid or changed their name (or the Teacher reset it): '' = hidden.
+    socket.on('name', (n: { pid: string; name: unknown }) => {
+      const entry = people.get(n?.pid)
+      if (!entry) return
+      const name = shownName(n.name)
+      entry.mate = { ...entry.mate, name }
+      // The game keeps this same member object, so "Wave to ..." changes too.
+      if (entry.member) entry.member.name = name
+      publish()
     })
     socket.on('emote', (e: { pid: string; emote: number }) => {
       if (people.get(e?.pid)?.member) gameRef.current?.classmateEmote(e.pid, e.emote)

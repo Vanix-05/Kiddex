@@ -4,7 +4,8 @@
 //   POST  /api/auth/student/login        { schoolId, pin }        → { token, student }
 //   GET   /api/student/me                (Student token)          → { student }
 //   PUT   /api/student/setup             { avatar, buddy, buddyName }  → { student }
-//   PATCH /api/student/me                any of { look, buddyName, seenIntroClip, seenBridgeCutscene } → { student }
+//   PATCH /api/student/me                any of { look, name, nameShown, buddyName, seenIntroClip, seenBridgeCutscene } → { student }
+//                                         name: 400 BAD_NAME / NAME_NOT_KIND (src/content/studentName.ts)
 // School ID + PIN code are two credentials, like a username and a password (rules in
 // src/students/studentLogin.ts). A Student only ever reads and changes their own row.
 // Never log a School ID, code, PIN code, hash or token.
@@ -15,6 +16,8 @@ import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { makeStudentToken } from "../auth/tokens";
 import { AVATARS, BUDDY_IDS, LOOK_ITEMS, MAX_NICKNAME, lockedItemIn } from "../content/studentSetup";
+import { checkName, MAX_NAME } from "../content/studentName";
+import { nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
 import { studentLoginStore, studentProfile, studentXp, updateStudentProfile } from "../students/studentStore";
@@ -116,6 +119,9 @@ const PatchBody = z
   .object({
     look: lookSchema,
     buddyName: nickname,
+    // The character's name: checked below (checkName) so the answer can say why.
+    name: z.string({ error: "The name must be text." }).max(MAX_NAME * 3),
+    nameShown: z.boolean(),
     seenIntroClip: z.boolean(),
     seenBridgeCutscene: z.boolean(),
   })
@@ -148,6 +154,19 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
     const locked = lockedItemIn(patch.look, levelFromXp(xp).level);
     if (locked) throw new AppError(403, "ITEM_LOCKED", `That one unlocks at level ${locked.level}. Keep playing to get there!`);
   }
-  const student = await updateStudentProfile(id, patch);
+  const { name: typed, ...rest } = patch;
+  const changes: typeof rest & { name?: string } = rest;
+  if (typed !== undefined) {
+    const checked = checkName(typed);
+    if (!checked.ok) {
+      throw checked.reason === "NAME_NOT_KIND"
+        ? new AppError(400, "NAME_NOT_KIND", "That word isn’t kind. Please type another name.")
+        : new AppError(400, "BAD_NAME", `Please type 2 to ${MAX_NAME} letters. Spaces and . - ' are OK too.`);
+    }
+    changes.name = checked.name;
+  }
+  const student = await updateStudentProfile(id, changes);
+  // Classmates in the Lobby see the change right away (only a shown name is ever sent).
+  if (typed !== undefined || patch.nameShown !== undefined) nameInLobby(id, student.nameShown && student.name ? student.name : "");
   res.json({ student });
 });

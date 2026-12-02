@@ -36,6 +36,8 @@ describe('My Students row', () => {
     oneTimeCode: null,
     buddy: 'fox',
     buddyName: 'Mochi',
+    name: 'Ana',
+    nameShown: false,
     lastLoginAt: null,
     registeredAt: null,
     lastPlayedAt: '2026-11-24T17:00:00Z',

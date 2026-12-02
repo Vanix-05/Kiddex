@@ -27,6 +27,7 @@
 //                  "pin" { name, text } | null  (the pinned note changed; also right after
 //                                           connecting, null = none, for Students and Teachers)
 //                  "replaced"               (the same Student opened the Lobby in another tab)
+//                  "name" { pid, name }     (a Student's shown name changed; "" = hidden)
 // A player has no School ID and no database id (see LobbyPlayer).
 // Never log a token or a School ID.
 import type { Server as HttpServer } from "node:http";
@@ -52,6 +53,7 @@ const ackOf = (value: unknown): Ack => (typeof value === "function" ? (value as 
 
 const noteOf = (text: string | null, name: string): LobbyNote | null => (text ? { name, text } : null);
 
+// Also used by lobbyKick.ts nameInLobby: keep the two the same.
 const roomOf = (sectionId: string) => `section:${sectionId}`;
 
 const refuse = (reason: LobbyRefusal) => new Error(reason);
@@ -66,7 +68,7 @@ async function whoIs(auth: unknown): Promise<Who> {
     const row = await prisma.student.findUnique({
       where: { id: student.accountId, removedAt: null },
       select: {
-        id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, look: true, xp: true,
+        id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, name: true, nameShown: true, look: true, xp: true,
         section: { select: { lobbyNote: true, teacher: { select: { name: true } } } },
       },
     });
@@ -76,7 +78,15 @@ async function whoIs(auth: unknown): Promise<Who> {
       role: "student",
       studentId: row.id,
       sectionId: row.sectionId,
-      look: { avatar: row.avatar, buddy: row.buddy, buddyName: row.buddyName ?? "", look: row.look ?? {}, level: levelFromXp(row.xp).level },
+      look: {
+        avatar: row.avatar,
+        buddy: row.buddy,
+        buddyName: row.buddyName ?? "",
+        // Classmates get the name only when the Student shows it (off at first).
+        name: row.nameShown && row.name ? row.name : "",
+        look: row.look ?? {},
+        level: levelFromXp(row.xp).level,
+      },
       note: noteOf(row.section.lobbyNote, row.section.teacher.name),
     };
   }
@@ -106,7 +116,7 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     maxHttpBufferSize: 10_000,
   });
   // So the Remove address can take a Student out right away (lobbyKick.ts).
-  setLobbyServer(io);
+  setLobbyServer(io, rooms);
 
   io.use(async (socket, next) => {
     try {

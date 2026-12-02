@@ -34,7 +34,7 @@ export function Hud({
   onEmote,
   children,
 }: {
-  /** `name`: the buddy's name (Students have no names in KIDDEX). */
+  /** `name`: the Student's character name (only they and the Teacher see it here). */
   student: StudentProgress & { name: string }
   /** The Student's picture; the card shows the head. */
   headUrl: string

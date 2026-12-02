@@ -415,12 +415,35 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The buddy's name. */
+/* The Student's character name. */
 .buddy {
   font: 600 16px/1 var(--font-display);
   color: var(--color-planner-ink);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Long names wrap (at most 20 letters) instead of running into Login. */
+.nameText {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+/* Eye-off: the name is hidden from classmates in the Lobby (the Teacher still sees it). */
+.nameHidden {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--color-text-subtle);
+  vertical-align: -2px;
+}
+
+.nameNotYet {
+  color: var(--color-text-subtle);
+  font-style: italic;
+  font-weight: 500;
 }
 
 .loginChip {
@@ -1128,6 +1151,18 @@
    Show pill goes under "Code •••-•••" instead of sliding over Card. Wider
    phones (750px and up) keep one line, as before. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  /* Small Androids (640-740 wide): the School ID needs its full width and the
+     name a little more; Mastery gives it (its Code + Show wrap here anyway). */
+  .table thead th:nth-child(1) {
+    width: 21%;
+  }
+  .table thead th:nth-child(2) {
+    width: 13%;
+  }
+  .table thead th:nth-child(5) {
+    width: 13%;
+  }
+
   .code {
     flex-wrap: wrap;
     row-gap: 4px;

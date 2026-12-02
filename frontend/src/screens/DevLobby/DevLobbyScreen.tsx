@@ -16,12 +16,12 @@ const PRESETS: Record<string, LobbyStudent> = {
     name: 'Ana',
     avatar: 'girl',
     buddy: 'fox',
-    buddyName: 'Mochi',
+    buddyName: 'Fox',
     look: { hair: 'ginger', shirt: 'mint', youExtra: 'flower', buddyColor: 'purple', buddyExtra: 'scarf' },
   },
   // Boy (dark skin) + mint axolotl with a bow
   b: {
-    name: 'Ben',
+    name: 'Juan Dela Cruz',
     avatar: 'boy',
     buddy: 'axolotl',
     buddyName: 'Axolotl',
@@ -35,7 +35,8 @@ const PRESETS: Record<string, LobbyStudent> = {
  * (boy + axolotl); ?mission=open (1 of 2 done, the default), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
  * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up); &allStickers earns every
- * sticker in My Room's Stats. ?teacher shows the Teacher's view-only visit.
+ * sticker in My Room's Stats. &shown: the Student shows their name in the Lobby (My Room's
+ * switch changes it on this page only). ?teacher shows the Teacher's view-only visit.
  */
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
@@ -52,7 +53,8 @@ export function DevLobbyScreen() {
   const preset = isBuddyId(buddyParam) ? { ...base, buddy: buddyParam, buddyName: companionRegistry[buddyParam].name } : base
   // Dress Up's saves stay on this page (no backend here).
   const [savedLook, setSavedLook] = useState<Look | null>(null)
-  const student = savedLook ? { ...preset, look: savedLook } : preset
+  const [nameShown, setNameShown] = useState(params.has('shown'))
+  const student = { ...preset, nameShown, look: savedLook ?? preset.look }
   const at = params.get('at')
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
@@ -67,6 +69,7 @@ export function DevLobbyScreen() {
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}
       onSaveLook={setSavedLook}
+      onShowName={setNameShown}
       sampleStats={sampleStats(params.has('allStickers'))}
     />
   )

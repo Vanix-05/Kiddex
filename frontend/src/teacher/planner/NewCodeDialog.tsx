@@ -10,13 +10,13 @@ import dialogs from './dialogs.module.css'
 import styles from './newCode.module.css'
 
 /**
- * The Student in a pill: buddy head (or an empty circle), School ID, "Mochi · Registered".
- * `short` (a phone held sideways): only the buddy's name, or "Not yet".
+ * The Student in a pill: buddy head (or an empty circle), School ID, "Ana · Registered".
+ * `short` (a phone held sideways): only the Student's name, or "Not yet".
  */
 export function StudentPill({ student, short = false }: { student: Student; short?: boolean }) {
   const detail = short
-    ? (student.buddyName ?? 'Not yet')
-    : [student.buddyName, student.registered ? 'Registered' : 'Not yet'].filter(Boolean).join(' · ')
+    ? (student.name ?? 'Not yet')
+    : [student.name, student.registered ? 'Registered' : 'Not yet'].filter(Boolean).join(' · ')
   return (
     <div className={styles.pill}>
       {student.buddy ? (

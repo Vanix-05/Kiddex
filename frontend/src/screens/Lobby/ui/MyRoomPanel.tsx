@@ -85,6 +85,7 @@ export function MyRoomPanel({
   onClose,
   onPlay,
   onSaveLook,
+  onShowName,
   sampleStats,
 }: {
   student: LobbyStudent
@@ -94,6 +95,8 @@ export function MyRoomPanel({
   onPlay: () => void
   /** Dress Up's Save my look: saves the Student's look (the same look the Customize Bridge saves). */
   onSaveLook: (look: Look) => void
+  /** The name card's "Show in Lobby" switch (none: the switch only changes here, e.g. the dev Lobby). */
+  onShowName?: (shown: boolean) => void
   /** The dev Lobby's sample Stats (no backend there). A Student's come from the server. */
   sampleStats?: StudentStats
 }) {
@@ -137,8 +140,9 @@ export function MyRoomPanel({
     timers.current.push(window.setTimeout(fn, ms))
   }
 
+  const heroName = student.name || 'You'
   const activeName =
-    activeChar === 'hero' ? student.name : activeChar === 'both' ? `You & ${student.buddyName}` : student.buddyName
+    activeChar === 'hero' ? heroName : activeChar === 'both' ? `You & ${student.buddyName}` : student.buddyName
 
   const xpPercent = Math.min(100, Math.round((progress.xp / progress.xpGoal) * 100))
 
@@ -174,7 +178,7 @@ export function MyRoomPanel({
   const switchCharacter = (next: ActiveCharacter) => {
     setActiveChar(next)
     if (next === 'hero') {
-      triggerReaction(`${student.name} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
+      triggerReaction(`${heroName} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
     } else if (next === 'both') {
       triggerReaction('Better together!', 'Best friends!', 'heart', 'bounce')
     } else {
@@ -506,16 +510,20 @@ export function MyRoomPanel({
             {/* Mobile Portrait: Feed + Pet + PLAY + Play Together directly below companion */}
             {!snapshotMode && (
               <div className={styles.mobileActions}>
-                <div className={styles.mobileCareRow}>
-                  <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
-                    <RoomIcon name="heart" size={18} />
-                    <span>Feed</span>
-                  </button>
-                  <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
-                    <LobbyIcon name="paw" size={18} />
-                    <span>Pet</span>
-                  </button>
-                </div>
+                {activeChar === 'hero' ? (
+                  <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />
+                ) : (
+                  <div className={styles.mobileCareRow}>
+                    <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
+                      <RoomIcon name="heart" size={18} />
+                      <span>Feed</span>
+                    </button>
+                    <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
+                      <LobbyIcon name="paw" size={18} />
+                      <span>Pet</span>
+                    </button>
+                  </div>
+                )}
 
                 <button type="button" className={styles.playBtn} onClick={handlePlayGames}>
                   <LobbyIcon name="pad" size={22} />
@@ -570,15 +578,21 @@ export function MyRoomPanel({
                   <span className={styles.moodTag}>{mood}</span>
                 </button>
 
-                <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
-                  <RoomIcon name="heart" size={18} />
-                  <span>Feed</span>
-                </button>
+                {activeChar === 'hero' ? (
+                  <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />
+                ) : (
+                  <>
+                    <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
+                      <RoomIcon name="heart" size={18} />
+                      <span>Feed</span>
+                    </button>
 
-                <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
-                  <LobbyIcon name="paw" size={18} />
-                  <span>Pet</span>
-                </button>
+                    <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
+                      <LobbyIcon name="paw" size={18} />
+                      <span>Pet</span>
+                    </button>
+                  </>
+                )}
               </div>
 
               <button type="button" className={styles.playBtn} onClick={handlePlayGames}>
@@ -703,7 +717,7 @@ export function MyRoomPanel({
                       <span className={styles.avaTiny} aria-hidden="true">
                         <img src={headUrl} alt="" draggable={false} />
                       </span>
-                      <span>{student.name}</span>
+                      <span>{heroName}</span>
                     </button>
                   </div>
 
@@ -761,6 +775,34 @@ export function MyRoomPanel({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/**
+ * My Room, the Student's own character: their name and the "Show in Lobby"
+ * switch (off at first: classmates see "Classmate"; the Teacher always sees it).
+ * It takes Feed and Pet's place, which are only for the buddy.
+ */
+function NameCard({ name, shown, onShow }: { name: string; shown: boolean; onShow?: (shown: boolean) => void }) {
+  const [on, setOn] = useState(shown)
+  const flip = () => {
+    setOn(!on)
+    onShow?.(!on)
+  }
+  return (
+    <div className={styles.nameCard}>
+      <span className={styles.nameLabel}>My name</span>
+      <strong className={styles.nameValue}>{name || 'Not set yet'}</strong>
+      <button type="button" role="switch" aria-checked={on} className={styles.nameRow} onClick={flip} disabled={!name}>
+        <span className={styles.nameText}>
+          Show in Lobby
+          <small>{on ? 'Classmates see it' : 'Only you + Teacher'}</small>
+        </span>
+        <span className={on ? `${styles.nameSwitch} ${styles.nameSwitchOn}` : styles.nameSwitch} aria-hidden="true">
+          <i />
+        </span>
+      </button>
     </div>
   )
 }

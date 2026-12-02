@@ -29,8 +29,12 @@ export interface SessionState {
   companionId: string | null
   /** The logged-in student's own character (null = not picked yet). */
   avatar: Avatar | null
-  /** What the student named their buddy (null = the buddy's default name). */
+  /** The buddy's name: always the name of its kind (Fox, Kitty, ...). null = no buddy yet. */
   buddyName: string | null
+  /** The Student's character name (typed on the boat ticket). null = not typed yet (or reset by the Teacher). */
+  name: string | null
+  /** Classmates see the name in the Lobby (off at first). */
+  nameShown: boolean
   /** The Customize Bridge picks (skin, hair, shirt, extras, buddy color). Empty = the art as drawn. */
   look: Look
   /** The Customize Bridge -> Rene Island cutscene has played (it plays once). */
@@ -47,8 +51,6 @@ export interface SessionState {
 export interface SetupResult {
   avatar: Avatar
   buddy: BuddyId
-  /** Empty = the buddy's default name. */
-  nickname: string
 }
 
 /** After a Student login: has the Student picked their buddy (setup done)? */
@@ -73,8 +75,11 @@ export interface SessionContextValue extends SessionState {
   finishSetup: (result: SetupResult) => Promise<void>
   /** Customize Bridge: saves the look (on screen now, on the server in the background). */
   saveLook: (look: Look) => void
-  /** Customize Bridge pencil: renames the buddy (empty = the buddy's default name). */
-  renameBuddy: (name: string) => void
+  /** The boat ticket: saves the Student's name (waits for the server). Throws an ApiError:
+      400 NAME_NOT_KIND (an unkind word) or BAD_NAME, or a network error. */
+  saveName: (name: string, shown: boolean) => Promise<void>
+  /** My Room: Show my name in the Lobby on/off (on screen now, on the server in the background). */
+  setNameShown: (shown: boolean) => void
   /** Go to Lobby: the cutscene played (or was skipped), so next time it opens /lobby straight away. */
   markBridgeCutsceneSeen: () => void
   /** The bedroom intro clip started (or was skipped): a reload of /setup won't play it again. */

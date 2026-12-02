@@ -8,6 +8,7 @@ const player = (extra: Partial<LivePlayer> = {}): LivePlayer => ({
   avatar: 'girl',
   buddy: 'kitty',
   buddyName: 'Bubbles',
+  name: 'Ana',
   look: { hair: 'black', shirt: 'blue' },
   level: 3,
   x: 5,
@@ -17,20 +18,22 @@ const player = (extra: Partial<LivePlayer> = {}): LivePlayer => ({
 })
 
 describe('live Lobby', () => {
-  it('turns a player into a classmate named after their buddy', () => {
+  it('turns a player into a classmate with their shown name; the buddy keeps its kind name', () => {
     expect(classmateOf(player())).toEqual({
       id: 'p1',
-      name: 'Bubbles',
+      name: 'Ana',
       avatar: 'girl',
       look: { hair: 'black', shirt: 'blue' },
       buddy: 'kitty',
-      buddyName: 'Bubbles',
+      buddyName: 'Kitty',
       level: 3,
     })
   })
 
-  it("uses the buddy's own name when they didn't name it", () => {
-    expect(classmateOf(player({ buddyName: '' }))?.name).toBe('Kitty')
+  it('keeps a hidden name hidden (also from an older server with no name)', () => {
+    expect(classmateOf(player({ name: '' }))?.name).toBe('')
+    expect(classmateOf(player({ name: undefined }))?.name).toBe('')
+    expect(classmateOf(player({ name: 'A very very long name that goes on' }))?.name).toHaveLength(20)
   })
 
   it('drops unknown kids, buddies and look items', () => {

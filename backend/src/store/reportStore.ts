@@ -231,6 +231,7 @@ export interface SectionProgress {
     schoolId: string;
     buddy: string | null;
     buddyName: string | null;
+    name: string | null;
     topic: string;
     percent: number;
   }[];
@@ -274,7 +275,7 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
           // waiting to make a new PIN code after "New code" still counts. Removed Students never count.
           where: { removedAt: null, OR: [{ registeredAt: { not: null } }, { gameRounds: { some: {} } }] },
           orderBy: { schoolId: "asc" },
-          select: { id: true, schoolId: true, buddy: true, buddyName: true, registeredAt: true },
+          select: { id: true, schoolId: true, buddy: true, buddyName: true, name: true, registeredAt: true },
         },
       },
     });
@@ -357,6 +358,7 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
           schoolId: showSchoolId(s.schoolId),
           buddy: s.buddy,
           buddyName: s.buddyName,
+          name: s.name,
           topic: weakest.topic,
           percent: weakest.mastery.percent!,
           sortId: s.schoolId,

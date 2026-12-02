@@ -18,7 +18,8 @@ import { requireStudent } from "../auth/requireStudent";
 import { requireTeacher } from "../auth/requireTeacher";
 import { hashPassword } from "../auth/passwords";
 import { makeStudentToken, makeTeacherToken, readAdminToken, readStudentToken, readTeacherToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, MAX_NICKNAME, lockedItemIn } from "../content/studentSetup";
+import { AVATARS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, lockedItemIn } from "../content/studentSetup";
+import { MAX_NAME, MIN_NAME } from "../content/studentName";
 import { AppError } from "../middleware/AppError";
 import { dueDateFromText, dueDateText } from "../sections/dueDate";
 import { MAX_STUDENTS_PER_SECTION } from "../sections/limits";
@@ -305,7 +306,9 @@ function sameAsFrontendChecks() {
 
   const buddyList = /buddyIds = \[([^\]]+)\]/.exec(read("quizData.ts"))?.[1] ?? "";
   check("same as frontend: buddy ids", same([...buddyList.matchAll(/'([^']+)'/g)].map((m) => m[1]), BUDDY_IDS));
-  check("same as frontend: MAX_NICKNAME", new RegExp(`MAX_NICKNAME = ${MAX_NICKNAME}\\b`).test(read("petData.ts")));
+  const nameRules = read("studentName.ts");
+  check("same as frontend: MAX_NAME", new RegExp(`MAX_NAME = ${MAX_NAME}\\b`).test(nameRules));
+  check("same as frontend: MIN_NAME", new RegExp(`MIN_NAME = ${MIN_NAME}\\b`).test(nameRules));
   check("same as frontend: avatars", /'boy' \| 'girl'/.test(read("avatar.ts")) && same(AVATARS, ["boy", "girl"]));
 
   const customize = read("customizeData.ts");
@@ -486,6 +489,42 @@ async function removeWalkthrough() {
     const before = sectionsBefore.find((s) => s.id === section.id);
     const progressBefore = await sectionProgress(teacher.id, section.id);
 
+    // ---------- The character's name (boat ticket, Show in Lobby, Teacher Reset name) ----------
+    const me0 = await call("GET", "/api/student/me", aToken);
+    check("name: a new Student has no name, hidden", me0.body.student?.name === null && me0.body.student?.nameShown === false, errorOf(me0));
+    const named = await call("PATCH", "/api/student/me", aToken, { name: "  Juan   Dela Cruz " });
+    check("name: saved tidy (spaces trimmed and squeezed)", named.status === 200 && named.body.student?.name === "Juan Dela Cruz", errorOf(named));
+    check("name: still hidden in the Lobby until turned on", named.body.student?.nameShown === false);
+    const dotted = await call("PATCH", "/api/student/me", aToken, { name: "Ma. Clara O'Neil-Ñ" });
+    check("name: . - ' and ñ are OK inside a name", dotted.status === 200 && dotted.body.student?.name === "Ma. Clara O'Neil-Ñ", errorOf(dotted));
+    const badNames = await Promise.all(
+      ["J", "Juan2", "Juan_Cruz", "<b>Juan</b>", "ABCDEFGHIJKLMNOPQRSTU", "   ", "-Juan"].map((n) => call("PATCH", "/api/student/me", aToken, { name: n })),
+    );
+    check("name: 1 letter, numbers, symbols, over 20, empty → 400 BAD_NAME", badNames.every((r) => r.status === 400 && codeOf(r) === "BAD_NAME"), badNames.map(errorOf).join(", "));
+    const unkind = await Promise.all(["Bobo", "Juan Gago", "putangina", "FUUUCK", "SuperShitty", "Tangina Mo"].map((n) => call("PATCH", "/api/student/me", aToken, { name: n })));
+    check("name: unkind words (also stretched or glued) → 400 NAME_NOT_KIND", unkind.every((r) => r.status === 400 && codeOf(r) === "NAME_NOT_KIND"), unkind.map(errorOf).join(", "));
+    const okNames = await Promise.all(["Cassandra", "Dickson", "Ashley", "Bobby", "Gabby Tan"].map((n) => call("PATCH", "/api/student/me", aToken, { name: n })));
+    check("name: real names that only look close are OK (Cassandra, Ashley, Bobby, ...)", okNames.every((r) => r.status === 200), okNames.map(errorOf).join(", "));
+    await call("PATCH", "/api/student/me", aToken, { name: "Juan Dela Cruz" });
+    check("name: a refused name changes nothing", (await prisma.student.findUniqueOrThrow({ where: { id: a.id } })).name === "Juan Dela Cruz");
+    const shownOn = await call("PATCH", "/api/student/me", aToken, { nameShown: true });
+    check("name: Show in Lobby can be turned on", shownOn.status === 200 && shownOn.body.student?.nameShown === true, errorOf(shownOn));
+    const listNamed = (await call("GET", `/api/sections/${section.id}/students`, tToken)).body as unknown as Record<string, any>[];
+    const aView = listNamed.find((s) => s.id === a.id);
+    check("name: the Teacher sees the name and the switch in My Students", aView?.name === "Juan Dela Cruz" && aView?.nameShown === true);
+    const levelsNamed = await call("GET", `/api/students/${a.id}/levels`, tToken);
+    check("name: the Teacher sees the name on the Student page", levelsNamed.body.student?.name === "Juan Dela Cruz", errorOf(levelsNamed));
+    const oReset = await call("POST", `/api/students/${a.id}/reset-name`, oToken);
+    check("name: another Teacher can't reset it → 404", oReset.status === 404 && codeOf(oReset) === "STUDENT_NOT_FOUND", errorOf(oReset));
+    const reset = await call("POST", `/api/students/${a.id}/reset-name`, tToken);
+    check("name: Reset name → empty and hidden", reset.status === 200 && reset.body.student?.name === null && reset.body.student?.nameShown === false, errorOf(reset));
+    const meAfterReset = await call("GET", "/api/student/me", aToken);
+    check("name: after a reset the Student still logs in (types a new name next)", meAfterReset.status === 200 && meAfterReset.body.student?.name === null);
+    const typeAgain = await call("PATCH", "/api/student/me", aToken, { name: "Juan" });
+    check("name: the Student can type a new one after a reset", typeAgain.status === 200 && typeAgain.body.student?.name === "Juan", errorOf(typeAgain));
+    const noAuthReset = await call("POST", `/api/students/${a.id}/reset-name`, aToken);
+    check("name: a Student can't use Reset name", noAuthReset.status === 401 || noAuthReset.status === 403, errorOf(noAuthReset));
+
     // Another Teacher can't touch A.
     const oRemove = await call("POST", `/api/students/${a.id}/remove`, oToken);
     const oRestore = await call("POST", `/api/students/${a.id}/restore`, oToken);
@@ -549,10 +588,10 @@ async function removeWalkthrough() {
     const removedList = await call("GET", `/api/sections/${section.id}/removed`, tToken);
     const entry = (removedList.body as unknown as any[]).find?.((s) => s.id === a.id);
     check(
-      "remove: shown in /removed with School ID, registered, buddy and removedAt",
+      "remove: shown in /removed with School ID, registered, buddy, name and removedAt",
       removedList.status === 200 && !!entry && entry.schoolId === shown(0) && entry.registered === true &&
-        entry.buddy === BUDDY_IDS[0] && entry.buddyName === "Mochi" && typeof entry.removedAt === "string" &&
-        Object.keys(entry).sort().join() === "buddy,buddyName,id,registered,removedAt,schoolId",
+        entry.buddy === BUDDY_IDS[0] && entry.buddyName === "Mochi" && entry.name === "Juan" && typeof entry.removedAt === "string" &&
+        Object.keys(entry).sort().join() === "buddy,buddyName,id,name,registered,removedAt,schoolId",
       entry ? Object.keys(entry).join() : errorOf(removedList),
     );
 

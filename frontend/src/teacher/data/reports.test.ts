@@ -50,6 +50,7 @@ const helpRow = (studentId: string, schoolId: string, topic: string, percent: nu
   schoolId,
   buddy: null,
   buddyName: null,
+  name: null,
   topic,
   percent,
 })

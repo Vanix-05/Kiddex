@@ -2,9 +2,10 @@
  * The live Lobby's messages (Socket.IO, backend/src/lobby/lobbySocket.ts) and
  * how they become Classmates. Pure, so it can be tested without a server.
  */
-import { companionRegistry } from '../../../companions/registry'
 import { isAvatar } from '../../../setup/avatar'
 import { cleanLook } from '../../../setup/customizeData'
+import { buddyKindName } from '../../../setup/petData'
+import { MAX_NAME } from '../../../setup/studentName'
 import { isBuddyId } from '../../../setup/quizData'
 import type { FloorSpot } from '../game/LobbyGame'
 import { SEATS } from '../game/room'
@@ -15,8 +16,10 @@ export interface LivePlayer {
   pid: string
   avatar: string
   buddy: string
-  /** '' = the buddy's own name. */
-  buddyName: string
+  /** An old buddy nickname: no longer shown (buddies keep their kind's name). */
+  buddyName?: string
+  /** Their character's name, only when they show it in the Lobby; '' = hidden. */
+  name?: string
   look: unknown
   level: number
   x: number
@@ -56,17 +59,19 @@ export const FINAL_REFUSALS: readonly string[] = ['LOGIN_NEEDED', 'SETUP_NEEDED'
 /** A player from the server as a Classmate, or null if anything in it is unknown here. */
 export function classmateOf(p: LivePlayer): Classmate | null {
   if (!p || typeof p.pid !== 'string' || !isAvatar(p.avatar) || !isBuddyId(p.buddy)) return null
-  const name = typeof p.buddyName === 'string' && p.buddyName.trim() ? p.buddyName.trim() : companionRegistry[p.buddy].name
   return {
     id: p.pid,
-    name,
+    name: shownName(p.name),
     avatar: p.avatar,
     look: cleanLook(p.look),
     buddy: p.buddy,
-    buddyName: name,
+    buddyName: buddyKindName(p.buddy),
     level: Number.isInteger(p.level) && p.level > 0 ? p.level : 1,
   }
 }
+
+/** A classmate's shown name from the server ("name" event or player): '' = hidden. */
+export const shownName = (name: unknown) => (typeof name === 'string' ? name.trim().slice(0, MAX_NAME) : '')
 
 /** Where a player is, as the game needs it (an unknown chair = standing). */
 export function spotOf(p: { x: number; y: number; seat: number | null }): FloorSpot {

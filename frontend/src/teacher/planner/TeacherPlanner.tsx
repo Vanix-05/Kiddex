@@ -32,6 +32,7 @@ import { usePasswordFlags, useSetPasswordFlags } from '../data/usePasswordFlags'
 import { ChangePasswordDialog, LogOutDialog, NewSectionDialog } from './Dialogs'
 import { PasswordNote } from './PasswordNote'
 import { NewCodeDialog } from './NewCodeDialog'
+import { ResetNameDialog } from './ResetNameDialog'
 import { DeleteStudentDialog, RemoveStudentDialog } from './RemoveStudentDialog'
 import { LessonPopups, type LessonPopup } from './LessonDialogs'
 import { LazyTeacherLobbyScreen } from '../../screens/Lobby/LazyLobby'
@@ -147,7 +148,7 @@ interface Flip {
 const SWIPE_MIN = 60
 
 type WindowState = 'hidden' | 'open' | 'closing'
-type Popup = 'newSection' | 'addStudent' | 'newCode' | 'removeStudent' | 'deleteStudent' | 'lesson' | 'logOut' | 'password' | null
+type Popup = 'newSection' | 'addStudent' | 'newCode' | 'resetName' | 'removeStudent' | 'deleteStudent' | 'lesson' | 'logOut' | 'password' | null
 
 /**
  * The Teacher Dashboard: an open hardcover planner on the island scene.
@@ -327,6 +328,10 @@ function Planner() {
       setCodeFor(student)
       setPopup('newCode')
     },
+    resetName: (student: Student) => {
+      setCodeFor(student)
+      setPopup('resetName')
+    },
     removeStudent: (student: Student, onDone: (student: Student) => void) => {
       setRemoval({ student, onDone })
       setPopup('removeStudent')
@@ -496,6 +501,7 @@ function Planner() {
         {popup === 'newSection' && <NewSectionDialog onClose={close} />}
         {popup === 'addStudent' && <AddStudentsDialog onClose={close} onAdded={studentsAdded} />}
         {popup === 'newCode' && codeFor && <NewCodeDialog student={codeFor} onClose={close} />}
+        {popup === 'resetName' && codeFor && <ResetNameDialog student={codeFor} onClose={close} />}
         {popup === 'removeStudent' && removal && (
           <RemoveStudentDialog student={removal.student} onClose={close} onRemoved={removal.onDone} />
         )}

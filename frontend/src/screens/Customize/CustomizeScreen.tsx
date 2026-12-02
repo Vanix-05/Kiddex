@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { KiddexLogo } from '../../components/KiddexLogo/KiddexLogo'
+import { NameTicket } from '../../components/NameTicket/NameTicket'
 import { boyColorKeys } from '../../companions/boy/colorKeys'
 import { Companion } from '../../companions/Companion'
 import { girlColorKeys } from '../../companions/girl/colorKeys'
@@ -28,7 +29,7 @@ import {
   type Side,
   type TabId,
 } from '../../setup/customizeData'
-import { cleanNickname, MAX_NICKNAME, petById } from '../../setup/petData'
+import { buddyKindName } from '../../setup/petData'
 import { isBuddyId, type BuddyId } from '../../setup/quizData'
 import { preloadLobby, prewarmLobby } from '../Lobby/preloadLobby'
 import { BridgeCutscene } from './cutscene/BridgeCutscene'
@@ -102,15 +103,17 @@ const colorDistance = (a: string, b: string) => {
  * The Customize Bridge (/customize), after the first-time setup. The Student
  * and their buddy stand on a pier; Rene Island (the class Lobby) is across the
  * water. The tray dresses up "You" (skin, hair, shirt, extra) or the buddy
- * (color, extra); the ribbon's pencil renames the buddy. "Go to Lobby" plays
- * the Rene Island cutscene the first time (not with reduce motion), then opens /lobby.
+ * (color, extra). Buddies keep their kind's name (Fox, Kitty...). "Go to Lobby"
+ * first opens the boat ticket if the Student has no name yet, then plays the
+ * Rene Island cutscene the first time (not with reduce motion), then opens /lobby.
  */
 export function CustomizeScreen() {
   const navigate = useNavigate()
-  const { avatar, companionId, buddyName, look, saveLook, renameBuddy, logOut, seenBridgeCutscene, markBridgeCutsceneSeen } =
+  const { avatar, companionId, buddyName, name, look, saveLook, saveName, logOut, seenBridgeCutscene, markBridgeCutsceneSeen } =
     useSession()
   const buddy = isBuddyId(companionId) ? companionId : null
   const [cutscene, setCutscene] = useState(false)
+  const [ticket, setTicket] = useState(false)
 
   // Start downloading the Lobby now, so it is ready when the cutscene ends.
   useEffect(() => {
@@ -120,7 +123,7 @@ export function CustomizeScreen() {
   // Not set up yet (opened directly): back to the first-time setup.
   if (!avatar || !buddy) return <Navigate to={paths.setup.quiz} replace />
 
-  const goToLobby = () => {
+  const sail = () => {
     if (seenBridgeCutscene || reducedMotion()) {
       navigate(paths.lobby)
       return
@@ -130,6 +133,9 @@ export function CustomizeScreen() {
     // The look is final now: draw the Lobby pictures while the cutscene plays.
     void prewarmLobby(avatar, buddy, look)
   }
+
+  // No name yet: the boat ticket first, then sail.
+  const goToLobby = () => (name ? sail() : setTicket(true))
 
   if (cutscene) {
     return (
@@ -141,11 +147,21 @@ export function CustomizeScreen() {
     <Bridge
       avatar={avatar}
       buddy={buddy}
-      buddyName={buddyName}
+      youName={name}
       look={look}
       saveLook={saveLook}
-      renameBuddy={renameBuddy}
       onLobby={goToLobby}
+      nameTicket={
+        ticket
+          ? {
+              onSave: saveName,
+              onDone: () => {
+                setTicket(false)
+                sail()
+              },
+            }
+          : null
+      }
       onLogOut={() => {
         logOut()
         navigate(paths.welcome)
@@ -160,25 +176,27 @@ type Sparkle = { key: number; who: Side }
 export function Bridge({
   avatar,
   buddy,
-  buddyName,
+  youName,
   look,
   saveLook,
-  renameBuddy,
   onLobby,
   onLogOut,
+  nameTicket = null,
 }: {
   avatar: Avatar
   buddy: BuddyId
-  buddyName: string | null
+  /** The Student's character name (null until the boat ticket). */
+  youName: string | null
   look: Look
   saveLook: (look: Look) => void
-  renameBuddy: (name: string) => void
   onLobby: () => void
   onLogOut: () => void
+  /** The boat ticket on top of the Bridge, while it is open. */
+  nameTicket?: { onSave: (name: string, shown: boolean) => Promise<void>; onDone: () => void } | null
 }) {
   const { section } = useSession()
-  const pet = petById(buddy)
-  const name = buddyName || pet?.name || 'Buddy'
+  // Buddies keep their kind's name: Fox, Kitty, Ram...
+  const name = buddyKindName(buddy)
 
   const [layout, setLayout] = useState(layoutFor)
   // A phone held sideways: "Not you? Log out" moves to the top-right corner.
@@ -188,10 +206,7 @@ export function Bridge({
   const [cheer, setCheer] = useState<Record<Side, number>>({ you: 0, buddy: 0 })
   const [sparkles, setSparkles] = useState<Sparkle[]>([])
   const [idle, setIdle] = useState<IdleMove>(null)
-  const [editing, setEditing] = useState(false)
 
-  const nameInput = useRef<HTMLInputElement>(null)
-  const cancelEdit = useRef(false)
   const timers = useRef<number[]>([])
   const counter = useRef(0)
 
@@ -233,7 +248,6 @@ export function Bridge({
 
   const switchSide = (next: Side) => {
     setSide(next)
-    if (next === 'you') setEditing(false)
     setTab(TABS[next][0].key)
   }
 
@@ -258,41 +272,6 @@ export function Bridge({
   }
   // The plain tiles (Extra and the buddy's tabs): their tab is their look key.
   const pick = (item: CustomizeItem) => pickKey(tab as LookKey, item.id)
-
-  // ---------- Rename ----------
-
-  const startRename = () => {
-    cancelEdit.current = false
-    setEditing(true)
-  }
-
-  /** The name chip: open the buddy's side with the name ready to type. */
-  const renameFromChip = () => {
-    if (side !== 'buddy') switchSide('buddy')
-    startRename()
-  }
-
-  const finishRename = () => {
-    const input = nameInput.current
-    setEditing(false)
-    if (cancelEdit.current || !input) return
-    const next = cleanNickname(input.value).trim()
-    if (next && next !== name) {
-      renameBuddy(next)
-      celebrate('buddy')
-    }
-  }
-
-  const onNameKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      nameInput.current?.blur()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      cancelEdit.current = true
-      nameInput.current?.blur()
-    }
-  }
 
   // ---------- Bits for the page ----------
 
@@ -407,47 +386,13 @@ export function Bridge({
             <path d="M60 28 Q210 12 360 28" fill="none" stroke="#ffd0c8" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 10" />
             <path d="M60 80 Q210 64 360 80" fill="none" stroke="#ffd0c8" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 10" />
           </svg>
-          {/* TODO: show the Student's first name on the You side once the backend sends it. */}
-          {side === 'you' ? (
-            <h1 className={styles.name}>You</h1>
-          ) : editing ? (
-            <input
-              ref={nameInput}
-              className={styles.nameInput}
-              defaultValue={name}
-              maxLength={MAX_NICKNAME}
-              aria-label="Your buddy’s name"
-              autoFocus
-              onFocus={(e) => e.currentTarget.select()}
-              onKeyDown={onNameKey}
-              onBlur={finishRename}
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-          ) : (
-            <h1 className={styles.name}>{name}</h1>
-          )}
-          {side === 'buddy' && (
-            <button
-              type="button"
-              className={styles.pen}
-              onMouseDown={(e) => editing && e.preventDefault()} // keep the input focused; its blur saves
-              onClick={() => (editing ? nameInput.current?.blur() : startRename())}
-              aria-label={editing ? 'Save the name' : 'Rename your buddy'}
-            >
-              <span aria-hidden="true">✏️</span>
-            </button>
-          )}
+          <h1 className={styles.name}>{side === 'you' ? youName || 'You' : name}</h1>
         </div>
-        <button type="button" className={styles.chip} onClick={renameFromChip} aria-label={`Rename your buddy, ${name}`}>
+        <button type="button" className={styles.chip} onClick={() => switchSide('buddy')} aria-label={`Dress up ${name}`}>
           <span className={`${styles.head} ${styles.chipHead}`} aria-hidden="true">
             <Companion id={buddy} still buddyColor={buddyColor} className={styles.headFigure} />
           </span>
           {name} · Lv 1
-          <span className={styles.chipPen} aria-hidden="true">
-            ✏️
-          </span>
         </button>
 
       </div>
@@ -561,6 +506,27 @@ export function Bridge({
 
       {/* Phone held sideways: in the top-right corner, outside the scaled tray, so it can be 44px tall. */}
       {phone && logOutLine}
+
+      {nameTicket && (
+        <NameTicket
+          mode="first"
+          section={section ?? SECTION}
+          buddyKind={name}
+          kidHead={
+            <KidRig
+              kid={avatar}
+              look={kid}
+              still
+              extras={youExtras}
+              className={styles.headFigure}
+              fallback={<Companion id={avatar} still colors={colors} className={styles.headFigure} />}
+            />
+          }
+          buddyHead={<Companion id={buddy} still buddyColor={buddyColor} extras={buddyExtras} className={styles.headFigure} />}
+          onSave={nameTicket.onSave}
+          onDone={nameTicket.onDone}
+        />
+      )}
     </main>
   )
 }

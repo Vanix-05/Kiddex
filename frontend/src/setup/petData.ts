@@ -101,17 +101,14 @@ export const skillRows: { key: keyof PetSkills; icon: string; label: string }[] 
 ]
 
 export const MAX_SKILL = 5
-export const MAX_NICKNAME = 12
 
 export const petById = (id: BuddyId | null | undefined) => pets.find((p) => p.id === id)
 
-/** Keeps a typed nickname kid-safe: letters and spaces only, at most 12 characters. */
-export const cleanNickname = (text: string) =>
-  text
-    .replace(/[^\p{L} ]/gu, '')
-    .replace(/^ +/, '')
-    .replace(/ {2,}/g, ' ')
-    .slice(0, MAX_NICKNAME)
+/**
+ * A buddy's name: the name of its kind (Fox, Kitty, Ram, ...), like a Pokémon.
+ * Students don't name their buddy (the Student's own character has the name).
+ */
+export const buddyKindName = (id: string | null | undefined) => pets.find((p) => p.id === id)?.name ?? 'Buddy'
 
 // What Ollie says on /setup/pet.
 export const ollieOnMatch = 'This one is YOUR match!'

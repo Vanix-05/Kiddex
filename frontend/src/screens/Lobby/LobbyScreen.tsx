@@ -1,10 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { companionRegistry } from '../../companions/registry'
+import { NameTicket } from '../../components/NameTicket/NameTicket'
+import { Companion } from '../../companions/Companion'
+import { KidRig } from '../../companions/wardrobe/KidRig'
 import { rememberLobbySpot } from '../../games/allGames/pageMemory'
 import { LoadProblem } from '../../games/LoadProblem'
 import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
+import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras, SECTION } from '../../setup/customizeData'
 import { isBuddyId } from '../../setup/quizData'
 import { MainLobby } from './MainLobby'
 import { OpeningClassroom } from './OpeningClassroom'
@@ -22,7 +25,10 @@ const STUDENT_LIVE = { role: 'student' } as const
 
 export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const navigate = useNavigate()
-  const { avatar, companionId, buddyName, look, saveLook, logOut } = useSession()
+  const { avatar, companionId, buddyName, name, nameShown, section, look, saveLook, saveName, setNameShown, logOut } = useSession()
+  // No name yet (an account from before names, or the Teacher's Reset name): the boat ticket first.
+  // It stays until saved; once closed, it doesn't come back in this visit.
+  const [ticketDone, setTicketDone] = useState(false)
   const { data, error, retry } = useLobbyData()
   const [params] = useSearchParams()
   const at = params.get('at')
@@ -37,19 +43,32 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   if (!avatar || !isBuddyId(companionId)) return <Navigate to={paths.setup.quiz} replace />
   if (!data) return failed ? <LoadProblem title="We couldn’t open your classroom" error={error} onRetry={retry} /> : <OpeningClassroom />
 
-  // Students have no names in KIDDEX: the top bar and name tag show the buddy's name.
-  const buddy = buddyName ?? companionRegistry[companionId].name
+  const buddy = buddyName ?? companionId
   const { mission } = data
 
   return (
+    <>
+    {!name && !ticketDone && (
+      <NameTicket
+        mode="again"
+        section={section ?? SECTION}
+        buddyKind={buddy}
+        kidHead={<KidRig kid={avatar} look={kidLook(look, avatar)} extras={lookYouExtras(look)} still />}
+        buddyHead={<Companion id={companionId} still buddyColor={lookBuddyColor(look)} extras={lookBuddyExtras(look)} />}
+        onSave={saveName}
+        onDone={() => setTicketDone(true)}
+      />
+    )}
     <MainLobby
       student={{
-        name: buddy,
+        name: name ?? '',
+        nameShown,
         avatar,
         buddy: companionId,
         buddyName: buddy,
         look,
       }}
+      onShowName={setNameShown}
       data={data}
       startAt={at === 'stage' || at === 'match' ? at : undefined}
       onReady={onReady}
@@ -67,5 +86,6 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
         navigate(paths.welcome)
       }}
     />
+    </>
   )
 }

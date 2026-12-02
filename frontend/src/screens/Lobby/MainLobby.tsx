@@ -117,6 +117,7 @@ export function MainLobby({
   onPlay,
   onAllGames,
   onSaveLook,
+  onShowName,
   startAt,
   onReady,
   live,
@@ -140,6 +141,8 @@ export function MainLobby({
   onAllGames?: (spot: LobbySpot | null) => void
   /** My Room's Dress Up saved a new look. */
   onSaveLook?: (look: Look) => void
+  /** My Room's "Show in Lobby" switch: classmates see the Student's name, or not. */
+  onShowName?: (shown: boolean) => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
   /** The classroom is on screen, or couldn't open (called once). */
@@ -463,9 +466,13 @@ export function MainLobby({
 
             {settings.names &&
               classmates.map((mate) => (
-                <span key={mate.id} ref={game.anchorRef(`tag:${mate.id}`)} className={`${styles.anchored} ${styles.tag}`}>
+                <span
+                  key={mate.id}
+                  ref={game.anchorRef(`tag:${mate.id}`)}
+                  className={`${styles.anchored} ${styles.tag} ${mate.name ? '' : styles.tagHidden}`}
+                >
                   <i className={styles.dot} />
-                  {mate.name}
+                  {mate.name || 'Classmate'}
                 </span>
               ))}
             {teacher && !viewer && (
@@ -476,7 +483,13 @@ export function MainLobby({
             )}
             <span ref={game.anchorRef(`tag:${game.playerId}`)} className={`${styles.anchored} ${styles.tag} ${styles.tagYou}`}>
               <i className={styles.dot} />
-              {viewer ? viewer.name : `${student?.name ?? ''} (you)`}
+              {viewer ? viewer.name : `${student?.name || 'You'} (you)`}
+              {/* Only this Student sees it: classmates see "Classmate" (turn it on in My Room). */}
+              {!viewer && student?.name && !student.nameShown && (
+                <small className={styles.tagBadge}>
+                  <span aria-hidden="true">🙈 </span>Hidden
+                </small>
+              )}
             </span>
 
             {Object.entries(bubbles).map(([who, bubble]) => (
@@ -596,6 +609,7 @@ export function MainLobby({
               onClose={close}
               onPlay={() => allGames(null)}
               onSaveLook={(look) => onSaveLook?.(look)}
+              onShowName={onShowName}
               sampleStats={sampleStats}
             />
           )}

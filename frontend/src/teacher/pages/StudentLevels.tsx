@@ -27,6 +27,7 @@ import { Bar, Btn, Chip, Pills, Title } from '../planner/ui'
 import { StatStrip } from './Home'
 import win from './StudentsWindow.module.css'
 import styles from './StudentLevels.module.css'
+import { buddyKindName } from '../../setup/petData'
 
 /** The game icons on the path dots and in the key. */
 const GAME_ICON: Record<TemplateId, LucideIcon> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil }
@@ -90,10 +91,13 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
 
   const info = data?.student
   const buddy = toBuddyHead(info?.buddy) ?? student.buddy
-  const buddyName = info?.buddyName ?? student.buddyName
+  const name = info ? info.name : student.name
   const lastPlayed = info ? playedLabel(info.lastPlayedAt) : student.lastPlayed
-  const parts: ReactNode[] = [info?.sectionName ?? sectionName]
-  if (buddyName) parts.push(`Buddy ${buddyName}`)
+  const parts: ReactNode[] = []
+  if (name) parts.push(<strong key="name" className={styles.subName}>{name}</strong>)
+  parts.push(info?.sectionName ?? sectionName)
+  // Buddies keep their kind's name (Fox, Kitty, ...).
+  if (buddy) parts.push(`Buddy ${buddyKindName(buddy)}`)
   if (lastPlayed) parts.push(`Last played ${lastPlayed}`)
 
   const topics = data?.topics ?? []

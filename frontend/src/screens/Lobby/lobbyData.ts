@@ -22,7 +22,7 @@ export interface StudentProgress {
 export interface Classmate {
   /** Made by the server when they came in: not their School ID or database id. */
   id: string
-  /** What their name tag shows: their BUDDY's name (Students have no names in KIDDEX). */
+  /** Their character's name, only if they show it in the Lobby; '' = hidden (the tag says "Classmate"). */
   name: string
   avatar: Avatar
   look: Look

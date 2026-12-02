@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, Eye, KeyRound, Lock, Plus, Printer, Search, UserMinus, Users, X } from 'lucide-react'
+import { ArrowRight, Check, Eye, EyeOff, KeyRound, Lock, Plus, Printer, RotateCcw, Search, UserMinus, Users, X } from 'lucide-react'
 import { errorMessage } from '../api/client'
 import { masteryCell } from '../data/reports'
 import { MAX_STUDENTS_PER_SECTION } from '../data/schoolIds'
@@ -17,6 +17,7 @@ import { RemovedStudents } from './RemovedStudents'
 import { RowMenu } from './RowMenu'
 import { removedLinkText, TOAST_MS, toastText, type ToastKind } from './removeStudents'
 import { StudentLevels } from './StudentLevels'
+import { cleanSearch, SEARCH_MAX, searchMatches } from './studentSearch'
 import styles from './StudentsWindow.module.css'
 
 const PER_PAGE = 10
@@ -371,7 +372,7 @@ function SheetContent({
   const { students, loading, error, retry } = useStudentsLoad()
   const { active, loading: sectionsLoading, error: sectionsError, retry: retrySections } = useSection()
   const { justAdded, clear: backToList } = useJustAdded()
-  const { newSection, addStudent, newCode, removeStudent, deleteStudent } = usePlannerActions()
+  const { newSection, addStudent, newCode, resetName, removeStudent, deleteStudent } = usePlannerActions()
   const teacher = useTeacher()
   const print = usePrintCards()
   const searchId = useId()
@@ -504,9 +505,8 @@ function SheetContent({
     )
   }
 
-  // Search: digits only, matching any part of the School ID.
-  const digits = search.replace(/\D/g, '')
-  const found = students.filter((s) => matches(s, filter) && (!digits || s.schoolId.replace(/\D/g, '').includes(digits)))
+  // Search: digits match any part of the School ID, letters any part of the name.
+  const found = students.filter((s) => matches(s, filter) && searchMatches(s, search))
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE))
   const current = Math.min(page, pages - 1)
   const rows = found.slice(current * PER_PAGE, current * PER_PAGE + PER_PAGE)
@@ -522,15 +522,16 @@ function SheetContent({
         <div className={styles.tools}>
           <label className={styles.search} htmlFor={searchId}>
             <Search size={20} aria-hidden="true" />
-            <span className="visually-hidden">Search School ID</span>
+            <span className="visually-hidden">Search name or School ID</span>
             <input
               id={searchId}
               type="search"
-              inputMode="numeric"
               value={search}
-              maxLength={12}
-              placeholder="Search School ID"
-              onChange={(e) => onSearch(e.target.value.replace(/[^\d-]/g, ''))}
+              maxLength={SEARCH_MAX}
+              placeholder="Name or School ID"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => onSearch(cleanSearch(e.target.value))}
             />
           </label>
           <Btn
@@ -569,7 +570,7 @@ function SheetContent({
         <thead>
           <tr>
             <th scope="col">School ID</th>
-            <th scope="col">Buddy</th>
+            <th scope="col">Name</th>
             <th scope="col">Login</th>
             <th scope="col">Last played</th>
             <th scope="col">Mastery</th>
@@ -591,13 +592,14 @@ function SheetContent({
               onNewCode={() => newCode(s)}
               onCard={() => printOne(s)}
               onOpen={() => onOpenStudent(s)}
+              onResetName={() => resetName(s)}
               onRemove={() => removeStudent(s, onRemoved)}
             />
           ))}
           {rows.length === 0 && (
             <tr>
               <td colSpan={8} className={styles.noMatch}>
-                No students match. Try another School ID.
+                No students match. Try another name or School ID.
               </td>
             </tr>
           )}
@@ -674,11 +676,29 @@ interface StudentRowProps {
   onCard: () => void
   /** Opens the Student's page (their levels). */
   onOpen: () => void
+  /** The Reset name? popup (from the ⋯ menu). */
+  onResetName: () => void
   /** The Remove this Student? popup (from the ⋯ menu). */
   onRemove: () => void
 }
 
-function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onRemove }: StudentRowProps) {
+/** The Student's character name; an eye-off icon when classmates don't see it. "Not yet": no name typed yet. */
+function NameCell({ s }: { s: Student }) {
+  if (!s.name) return <span className={styles.nameNotYet}>Not yet</span>
+  return (
+    <span className={styles.nameText} title={s.name}>
+      {s.name}
+      {!s.nameShown && (
+        <span className={styles.nameHidden} title="Hidden in the Lobby">
+          <EyeOff size={16} strokeWidth={2.2} aria-hidden="true" />
+          <span className="visually-hidden">(hidden in the Lobby)</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onResetName, onRemove }: StudentRowProps) {
   return (
     <tr className={styles.row}>
       <th scope="row" className={styles.who}>
@@ -689,7 +709,9 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
         )}
         {s.schoolId}
       </th>
-      <td className={styles.buddy}>{s.buddyName ?? <Dash />}</td>
+      <td className={styles.buddy}>
+        <NameCell s={s} />
+      </td>
       <td>
         {s.registered ? (
           <Chip tone="ok" className={styles.loginChip} icon={<Check size={15} strokeWidth={3} aria-hidden="true" />}>
@@ -762,6 +784,16 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
           label={`More for ${s.schoolId}`}
           moreId={s.id}
           items={[
+            ...(s.name
+              ? [
+                  {
+                    key: 'resetName',
+                    label: 'Reset name',
+                    icon: <RotateCcw size={20} strokeWidth={2.2} aria-hidden="true" />,
+                    onSelect: onResetName,
+                  },
+                ]
+              : []),
             {
               key: 'remove',
               label: 'Remove from section',

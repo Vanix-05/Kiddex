@@ -13,6 +13,10 @@ export interface StudentProfile {
   avatar: string | null
   buddy: string | null
   buddyName: string | null
+  /** The character's name (null until typed on the boat ticket, or after the Teacher's Reset name). */
+  name: string | null
+  /** Classmates see the name in the Lobby (off at first). */
+  nameShown: boolean
   look: unknown
   seenIntroClip: boolean
   seenBridgeCutscene: boolean
@@ -22,6 +26,9 @@ export interface StudentProfile {
 export interface StudentPatch {
   look?: Record<string, string>
   buddyName?: string | null
+  /** 400 BAD_NAME or NAME_NOT_KIND when it can't be used. */
+  name?: string
+  nameShown?: boolean
   seenIntroClip?: boolean
   seenBridgeCutscene?: boolean
 }
@@ -48,6 +55,6 @@ export const studentApi = {
   /** The end of the first-time setup. */
   setup: (body: { avatar: string; buddy: string; buddyName: string | null }) =>
     api<{ student: StudentProfile }>('/api/student/setup', { method: 'PUT', body }),
-  /** Customize Bridge, the rename pencil and the two "seen" flags. */
+  /** The look, the name (boat ticket), Show my name and the two "seen" flags. */
   patch: (body: StudentPatch) => api<{ student: StudentProfile }>('/api/student/me', { method: 'PATCH', body }),
 }

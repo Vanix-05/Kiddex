@@ -97,8 +97,6 @@ export function SetupBook({ intro, freezeAt, onIntroEnd, pullIn }: SetupBookProp
   const [answers, setAnswers] = useState<(number | null)[]>(noAnswers)
   const [matchedBuddy, setMatchedBuddy] = useState<BuddyId | null>(pullIn?.buddy ?? null)
   const [selectedId, setSelectedId] = useState<BuddyId>(() => pullIn?.buddy ?? firstPick(null))
-  // Nicknames typed so far, per buddy, so switching back keeps them.
-  const [names, setNames] = useState<Partial<Record<BuddyId, string>>>({})
   const [chosen, setChosen] = useState(!!pullIn)
   // Choose could not be saved (no internet, server asleep): a message and Try again on the page.
   const [saveProblem, setSaveProblem] = useState(false)
@@ -248,7 +246,6 @@ export function SetupBook({ intro, freezeAt, onIntroEnd, pullIn }: SetupBookProp
     const match = pickBuddy(picked)
     setMatchedBuddy(match)
     setSelectedId(firstPick(match))
-    setNames({})
     turn(page, REVEAL_PAGE)
   }
 
@@ -263,7 +260,6 @@ export function SetupBook({ intro, freezeAt, onIntroEnd, pullIn }: SetupBookProp
   }
 
   const choose = () => {
-    const nickname = (names[selectedId] ?? '').trim()
     if (busy || !avatar || !isBuddyReady(selectedId)) return
     setChosen(true)
     setSaveProblem(false)
@@ -281,7 +277,7 @@ export function SetupBook({ intro, freezeAt, onIntroEnd, pullIn }: SetupBookProp
       // Saved on the server now, so the picks are kept even if the clip is skipped or the tab is closed.
       // The gate keeps this book on screen meanwhile (SetupFrame would send a Student with a buddy away).
       pullInGate.start()
-      finishSetup({ avatar, buddy: selectedId, nickname }).then(
+      finishSetup({ avatar, buddy: selectedId }).then(
         () => setPulling(true),
         () => {
           // Not saved: stay on Pick your buddy with every pick kept, and offer Try again.
@@ -359,8 +355,6 @@ export function SetupBook({ intro, freezeAt, onIntroEnd, pullIn }: SetupBookProp
         matchedBuddy={matchedBuddy}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        names={names}
-        onName={(id, name) => setNames((n) => ({ ...n, [id]: name }))}
         chosen={chosen}
         busy={busy}
         covered={covered}

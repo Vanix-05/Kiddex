@@ -73,8 +73,10 @@ export interface Student {
   /** Not registered yet: the one-time code on their login card, e.g. "482-915". */
   oneTimeCode?: string
   buddy?: BuddyHead
-  /** The name the Student gave their buddy, e.g. "Mochi". */
-  buddyName?: string
+  /** The character's name the Student typed (nickname or full name), e.g. "Ana". Not set yet: undefined. */
+  name?: string
+  /** Classmates see the name in the Lobby (the Teacher always sees it). */
+  nameShown?: boolean
   /** e.g. "Today", "Nov 4" */
   lastPlayed?: string
   /** Overall mastery 0–100 (rule-based); undefined while there aren't enough answers. */

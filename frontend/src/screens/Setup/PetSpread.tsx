@@ -4,7 +4,7 @@ import { BuddyFigure } from '../../components/BuddyFigure/BuddyFigure'
 import { buddyPicture, isBuddyReady } from '../../components/BuddyFigure/buddyArt'
 import { Button } from '../../components/Button/Button'
 import { Icon } from '../../components/Icon/Icon'
-import { cleanNickname, MAX_NICKNAME, MAX_SKILL, pets, skillRows, type PetInfo } from '../../setup/petData'
+import { MAX_SKILL, pets, skillRows, type PetInfo } from '../../setup/petData'
 import type { BuddyId } from '../../setup/quizData'
 import { Confetti } from './Confetti'
 import { WRITE_MS, type SpreadMode } from './bookPages'
@@ -49,9 +49,6 @@ interface PetSpreadProps {
   matchedBuddy: BuddyId | null
   selectedId: BuddyId
   onSelect?: (id: BuddyId) => void
-  /** Nicknames typed so far, per buddy, so switching back keeps them. */
-  names: Partial<Record<BuddyId, string>>
-  onName?: (id: BuddyId, name: string) => void
   /** Choose was tapped: confetti, and nothing can be changed any more. */
   chosen: boolean
   /** Something is moving: taps are ignored. */
@@ -85,8 +82,6 @@ export function PetSpread({
   matchedBuddy,
   selectedId,
   onSelect,
-  names,
-  onName,
   chosen,
   busy,
   covered = false,
@@ -100,8 +95,8 @@ export function PetSpread({
   const pet = pets.find((p) => p.id === selectedId) ?? pets[0]
   const ready = isBuddyReady(pet.id)
   const isMatch = pet.id === matchedBuddy
-  const nickname = names[pet.id] ?? ''
-  const displayName = nickname.trim() || pet.name
+  // Buddies are called by their kind (Fox, Kitty, ...): the Student's own name goes on the boat ticket.
+  const displayName = pet.name
   const modeClass = live ? styles.arrive : mode === 'arriving' ? styles.waiting : ''
 
   // The match on the stump (if there is none yet, the first buddy); the rest on the bench, as many as there are places.
@@ -212,20 +207,12 @@ export function PetSpread({
         {chosen && <Confetti />}
       </div>
 
-      <label className={styles.nameLine}>
-        <span className={styles.nameLabel}>Name</span>
-        <input
-          className={styles.nameInput}
-          value={nickname}
-          placeholder={pet.name}
-          maxLength={MAX_NICKNAME}
-          onChange={(e) => onName?.(pet.id, cleanNickname(e.target.value))}
-          disabled={!ready || chosen}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-        />
-      </label>
+      <p className={styles.nameLine}>
+        <span aria-hidden="true">🎫</span>
+        <span>
+          <strong>Your</strong> own name goes on a boat ticket soon!
+        </span>
+      </p>
 
       <Button className={styles.choose} onClick={onChoose} disabled={!ready || chosen}>
         {!ready ? 'Coming soon!' : saveProblem ? 'Try again' : `Choose ${displayName}!`}

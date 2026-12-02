@@ -70,7 +70,7 @@ export function RemovedStudents({ titleId, sectionName, onBack, onRestore, onDel
           <thead>
             <tr>
               <th scope="col">School ID</th>
-              <th scope="col">Buddy</th>
+              <th scope="col">Name</th>
               <th scope="col">Removed</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
@@ -89,10 +89,10 @@ export function RemovedStudents({ titleId, sectionName, onBack, onRestore, onDel
                   {s.schoolId}
                 </th>
                 <td className={styles.buddy}>
-                  {s.buddyName ?? (
+                  {s.name ?? (
                     <span className={styles.muted}>
                       <span aria-hidden="true">–</span>
-                      <span className="visually-hidden">no buddy yet</span>
+                      <span className="visually-hidden">no name yet</span>
                     </span>
                   )}
                 </td>

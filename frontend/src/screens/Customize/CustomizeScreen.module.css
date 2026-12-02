@@ -285,8 +285,7 @@
   overflow: visible;
 }
 
-.name,
-.nameInput {
+.name {
   position: absolute;
   left: 60px;
   right: 60px;
@@ -307,36 +306,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.nameInput {
-  padding: 0 8px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.22);
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.pen {
-  position: absolute;
-  right: 20px;
-  top: -6px;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 3px 0 var(--ink);
-  font-size: 22px;
-  cursor: pointer;
-}
-
-.pen:hover {
-  background: var(--color-tint-peach);
 }
 
 .chip {
@@ -371,17 +340,6 @@
   outline-offset: 2px;
 }
 
-/* The pencil: tap the chip to rename the buddy. */
-.chipPen {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-right: -8px;
-  border-radius: 50%;
-  background: var(--color-tint-peach);
-  font-size: 15px;
-}
 
 /* The buddy's head in the chip (same as the toggle's, smaller). */
 .chipHead {
@@ -726,11 +684,9 @@
     font-size: 36px;
   }
 
-  /* The rename chip and the ribbon pencil keep their look; an invisible
-     strip around each makes it at least 44px tall to tap (--scene-px is one
-     screen pixel in scene pixels). */
-  .chip::before,
-  .pen::before {
+  /* The buddy chip keeps its look; an invisible strip around it makes it at
+     least 44px tall to tap (--scene-px is one screen pixel in scene pixels). */
+  .chip::before {
     content: '';
     position: absolute;
     left: 0;

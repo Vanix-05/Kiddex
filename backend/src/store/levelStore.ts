@@ -55,6 +55,8 @@ export interface StudentLevels {
     schoolId: string;
     buddy: string | null;
     buddyName: string | null;
+    /** The character's name the Student typed, or null. */
+    name: string | null;
     /** "Grade 4 – Sampaguita" */
     sectionName: string;
     lastPlayedAt: string | null;
@@ -91,6 +93,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         schoolId: true,
         buddy: true,
         buddyName: true,
+        name: true,
         streakDays: true,
         lastPlayDay: true,
         xp: true,
@@ -171,6 +174,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         schoolId: showSchoolId(student.schoolId),
         buddy: student.buddy,
         buddyName: student.buddyName,
+        name: student.name,
         sectionName: `Grade ${student.section.grade} – ${student.section.name}`,
         lastPlayedAt: last ? last.endedAt.toISOString() : null,
         streakDays: shownStreak(student.lastPlayDay, student.streakDays, phDay(now)),

@@ -10,7 +10,7 @@ function check(name: string, ok: boolean) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
 }
 
-const look = { avatar: "girl", buddy: "fox", buddyName: "Mochi", look: {}, level: 2 };
+const look = { avatar: "girl", buddy: "fox", buddyName: "Mochi", name: "", look: {}, level: 2 };
 
 // ---------- Spots and emotes from the page ----------
 check("spot: a normal spot is kept (2 decimals)", JSON.stringify(readSpot({ x: 5.123, y: 6.789, seat: null })) === JSON.stringify({ x: 5.12, y: 6.79, seat: null }));
@@ -33,6 +33,13 @@ check("emote: 0..4 only", readEmote(0) === 0 && readEmote(4) === 4 && readEmote(
   const c = rooms.join("sec-2", "stu-c", "conn-c", look);
   check("join: another section sees nobody from sec-1", c.others.length === 0);
   check("players: per section", rooms.players("sec-1").length === 2 && rooms.players("sec-2").length === 1);
+
+  // A shown name changes (typed, Show on/off, Teacher reset).
+  const renamed = rooms.rename("stu-b", "Bea Santos");
+  check("rename: answers the section and pid", renamed?.sectionId === "sec-1" && renamed.pid === b.player.pid);
+  check("rename: classmates get the new name", rooms.players("sec-1").find((p) => p.pid === b.player.pid)?.name === "Bea Santos");
+  check("rename: hidden again is an empty name", rooms.rename("stu-b", "") !== null && rooms.players("sec-1").every((p) => p.name === ""));
+  check("rename: a Student not in a Lobby → null", rooms.rename("stu-nobody", "X") === null);
 
   // The same Student in a second tab replaces the first.
   const a2 = rooms.join("sec-1", "stu-a", "conn-a2", look);

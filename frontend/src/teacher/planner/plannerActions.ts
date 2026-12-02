@@ -10,6 +10,8 @@ export interface PlannerActions {
   addStudent: () => void
   /** The Give a new login code popup for one Student. */
   newCode: (student: Student) => void
+  /** The Reset name? popup: the Student types a new name on their next visit. */
+  resetName: (student: Student) => void
   /** The Remove this Student? popup. `onDone` runs after a Remove that worked. */
   removeStudent: (student: Student, onDone: (student: Student) => void) => void
   /** The Delete forever? popup (removed Students only). `onDone` runs after the delete. */
@@ -22,6 +24,7 @@ export const PlannerActionsContext = createContext<PlannerActions>({
   newSection: () => {},
   addStudent: () => {},
   newCode: () => {},
+  resetName: () => {},
   removeStudent: () => {},
   deleteStudent: () => {},
   lessonPopup: () => {},

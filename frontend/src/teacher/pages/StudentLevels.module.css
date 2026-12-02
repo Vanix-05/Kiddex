@@ -799,3 +799,9 @@
     flex-wrap: wrap;
   }
 }
+
+/* The Student's name, first in the grey line under the School ID. */
+.subName {
+  color: var(--color-planner-ink);
+  font-weight: 600;
+}

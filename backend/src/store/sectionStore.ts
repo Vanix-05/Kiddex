@@ -7,7 +7,7 @@ import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { needsHelp, overallMastery } from "../games/mastery";
 import { phDay, shownStreak } from "../games/streak";
-import { kickStudent } from "../lobby/lobbyKick";
+import { kickStudent, nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { MAX_STUDENTS_PER_SECTION } from "../sections/limits";
 import { newCodeChanges } from "../sections/newCode";
@@ -48,6 +48,10 @@ export interface StudentView {
   oneTimeCode: string | null;
   buddy: string | null;
   buddyName: string | null;
+  /** The character's name the Student typed (the Teacher always sees it), or null. */
+  name: string | null;
+  /** Classmates see the name in the Lobby. */
+  nameShown: boolean;
   lastLoginAt: string | null;
   registeredAt: string | null;
   /** The endedAt of their newest saved round, or null (never played). */
@@ -67,6 +71,8 @@ const STUDENT_COLUMNS = {
   pinHash: true, // read only to say "registered"; never sent
   buddy: true,
   buddyName: true,
+  name: true,
+  nameShown: true,
   lastLoginAt: true,
   registeredAt: true,
   streakDays: true,
@@ -91,6 +97,8 @@ function studentView(
     oneTimeCode: !registered && s.oneTimeCode ? showOneTimeCode(s.oneTimeCode) : null,
     buddy: s.buddy,
     buddyName: s.buddyName,
+    name: s.name,
+    nameShown: s.nameShown,
     lastLoginAt: s.lastLoginAt?.toISOString() ?? null,
     registeredAt: s.registeredAt?.toISOString() ?? null,
     lastPlayedAt: lastPlayedAt?.toISOString() ?? null,
@@ -339,6 +347,30 @@ export function restoreStudent(teacherId: string, studentId: string): Promise<St
   });
 }
 
+/**
+ * Reset name: the Student's name goes back to empty and is hidden in the Lobby.
+ * On their next visit the Student types a new one (the boat ticket). Classmates in the
+ * Lobby stop seeing the old name right away. Removed Students: 404 like the other actions.
+ */
+export function resetStudentName(teacherId: string, studentId: string): Promise<StudentView> {
+  return db(async () => {
+    const own = await ownStudent(teacherId, studentId);
+    if (own.removedAt !== null) throw sectionErrors.studentNotFound();
+    const row = await prisma.student.update({
+      where: { id: own.id },
+      data: { name: null, nameShown: false },
+      select: STUDENT_COLUMNS,
+    });
+    nameInLobby(own.id, "");
+    const last = await prisma.gameRound.findFirst({
+      where: { studentId: own.id },
+      orderBy: { endedAt: "desc" },
+      select: { endedAt: true },
+    });
+    return studentView(row, last?.endedAt ?? null);
+  });
+}
+
 /** Prisma's "the row to change was not there". */
 const isRecordMissing = (err: unknown) => (err as { code?: unknown })?.code === "P2025";
 
@@ -372,6 +404,7 @@ export interface RemovedStudentView {
   registered: boolean;
   buddy: string | null;
   buddyName: string | null;
+  name: string | null;
   removedAt: string;
 }
 
@@ -384,7 +417,7 @@ export function listRemoved(teacherId: string, sectionId: string): Promise<Remov
         students: {
           where: { removedAt: { not: null } },
           orderBy: [{ removedAt: "desc" }, { schoolId: "asc" }],
-          select: { id: true, schoolId: true, pinHash: true, buddy: true, buddyName: true, removedAt: true },
+          select: { id: true, schoolId: true, pinHash: true, buddy: true, buddyName: true, name: true, removedAt: true },
         },
       },
     });
@@ -395,6 +428,7 @@ export function listRemoved(teacherId: string, sectionId: string): Promise<Remov
       registered: s.pinHash !== null,
       buddy: s.buddy,
       buddyName: s.buddyName,
+      name: s.name,
       removedAt: s.removedAt!.toISOString(),
     }));
   });

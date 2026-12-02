@@ -5,6 +5,7 @@ import type { Look } from '../setup/customizeData'
 import { isAvatar } from '../setup/avatar'
 import { cleanLook } from '../setup/customizeData'
 import { isBuddyId } from '../setup/quizData'
+import { buddyKindName } from '../setup/petData'
 import { authApi } from '../teacher/api/authApi'
 import { ApiError, setLoginEndedHandler } from '../teacher/api/client'
 import { studentApi, type StudentPatch, type StudentProfile } from './studentApi'
@@ -20,6 +21,8 @@ const EMPTY: SessionState = {
   companionId: null,
   avatar: null,
   buddyName: null,
+  name: null,
+  nameShown: false,
   look: {},
   seenBridgeCutscene: false,
   seenIntroClip: false,
@@ -46,7 +49,9 @@ function loadSession(): SessionState {
         user: saved.user ?? null,
         companionId: saved.companionId ?? null,
         avatar: isAvatar(saved.avatar) ? saved.avatar : null,
-        buddyName: saved.buddyName ?? null,
+        buddyName: isBuddyId(saved.companionId) ? buddyKindName(saved.companionId) : null,
+        name: typeof saved.name === 'string' ? saved.name : null,
+        nameShown: saved.nameShown === true,
         look: cleanLook(saved.look),
         seenBridgeCutscene: saved.seenBridgeCutscene === true,
         seenIntroClip: saved.seenIntroClip === true,
@@ -74,7 +79,10 @@ function fromProfile(p: StudentProfile): Partial<SessionState> {
     user: { username: p.schoolId, role: 'student' },
     companionId: isBuddyId(p.buddy) ? p.buddy : null,
     avatar: isAvatar(p.avatar) ? p.avatar : null,
-    buddyName: p.buddyName,
+    // Buddies are called by their kind (Fox, Kitty, ...): an old typed buddy name is not used.
+    buddyName: isBuddyId(p.buddy) ? buddyKindName(p.buddy) : null,
+    name: p.name,
+    nameShown: p.nameShown,
     look: cleanLook(p.look),
     seenIntroClip: p.seenIntroClip,
     seenBridgeCutscene: p.seenBridgeCutscene,
@@ -94,7 +102,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * Student login is REAL too: School ID + one-time code + a new PIN code (New
  * Student) or School ID + PIN code (Returning Student) go to the backend, which
  * answers with a login token (8 hours, the same token store) and the Student's
- * profile: kid, buddy, buddy name, look and the two "seen" flags. The setup and
+ * profile: kid, buddy, name, look and the two "seen" flags. The setup and
  * later changes are saved there too. After a page reload the token is checked
  * once (GET /api/auth/me or GET /api/student/me).
  */
@@ -181,9 +189,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Waits for the server: the picks reach the session only once they are saved.
   const finishSetup = useCallback(
-    async ({ avatar, buddy, nickname }: SetupResult) => {
-      const { student } = await studentApi.setup({ avatar, buddy, buddyName: nickname.trim() || null })
-      update({ companionId: buddy, avatar, buddyName: student.buddyName })
+    async ({ avatar, buddy }: SetupResult) => {
+      await studentApi.setup({ avatar, buddy, buddyName: null })
+      update({ companionId: buddy, avatar, buddyName: buddyKindName(buddy) })
     },
     [update],
   )
@@ -195,11 +203,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [update, saveInBackground],
   )
-  const renameBuddy = useCallback(
-    (name: string) => {
-      const buddyName = name.trim() || null
-      update({ buddyName })
-      saveInBackground({ buddyName })
+  // The boat ticket waits for the server: an unkind word must come back as an error.
+  const saveName = useCallback(
+    async (name: string, shown: boolean) => {
+      const { student } = await studentApi.patch({ name, nameShown: shown })
+      update({ name: student.name, nameShown: student.nameShown })
+    },
+    [update],
+  )
+  const setNameShown = useCallback(
+    (nameShown: boolean) => {
+      update({ nameShown })
+      saveInBackground({ nameShown })
     },
     [update, saveInBackground],
   )
@@ -286,7 +301,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       logInReturningStudent,
       finishSetup,
       saveLook,
-      renameBuddy,
+      saveName,
+      setNameShown,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,
@@ -300,7 +316,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       logInReturningStudent,
       finishSetup,
       saveLook,
-      renameBuddy,
+      saveName,
+      setNameShown,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,

@@ -90,7 +90,8 @@ export const toStudent = (s: ServerStudent, now: Date = new Date()): Student => 
   registered: s.registered,
   oneTimeCode: s.oneTimeCode ?? undefined,
   buddy: toBuddyHead(s.buddy),
-  buddyName: s.buddyName ?? undefined,
+  name: s.name ?? undefined,
+  nameShown: s.nameShown,
   lastPlayed: playedLabel(s.lastPlayedAt, now),
   streak: streakShown(s.streakDays),
   mastery: s.mastery ?? undefined,
@@ -215,6 +216,19 @@ export function useNewCode() {
   )
 }
 
+/** Reset name: the Student's name is emptied and hidden; they type a new one on their next visit. */
+export function useResetName() {
+  const queryClient = useQueryClient()
+  return useCallback(
+    async (studentId: string) => {
+      const student = toStudent(await sectionsApi.resetName(studentId))
+      void queryClient.invalidateQueries({ queryKey: sectionKeys.list })
+      return student
+    },
+    [queryClient],
+  )
+}
+
 /** A removed Student as the Removed view shows them ("Today", "Yesterday", "Nov 24"). */
 export interface RemovedStudent extends Student {
   removedLabel: string
@@ -225,7 +239,7 @@ export const toRemovedStudent = (s: ServerRemovedStudent, now: Date = new Date()
   schoolId: s.schoolId,
   registered: s.registered,
   buddy: toBuddyHead(s.buddy),
-  buddyName: s.buddyName ?? undefined,
+  name: s.name ?? undefined,
   removedLabel: playedLabel(s.removedAt, now) ?? '',
 })
 

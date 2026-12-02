@@ -188,8 +188,13 @@ model Student {
   // Filled in by the Student's first-time setup (st-3).
   avatar             String?
   buddy              String?
-  buddyName          String?
+  buddyName          String? // no longer asked (buddies use their kind's name: Fox, Kitty, ...); kept so nothing is lost
   look               Json?
+  // The character's name, typed by the Student on the boat ticket (a nickname or their full
+  // name, src/content/studentName.ts). The Teacher always sees it; classmates only when
+  // nameShown is on (off at first). Teacher "Reset name" sets it back to null.
+  name               String?
+  nameShown          Boolean @default(false)
   seenIntroClip      Boolean @default(false)
   seenBridgeCutscene Boolean @default(false)
 

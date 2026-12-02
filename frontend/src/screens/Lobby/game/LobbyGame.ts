@@ -1076,7 +1076,7 @@ export class LobbyGame {
       const d = Math.hypot(mate.x - me.x, mate.y - me.y)
       if (d < 1.3 && d < bestDist) {
         bestDist = d
-        best = { id: `wave:${mate.id}`, label: `Wave to ${this.names.get(mate.id)?.name ?? 'them'}`, run: () => this.wave() }
+        best = { id: `wave:${mate.id}`, label: `Wave to ${this.names.get(mate.id)?.name || 'them'}`, run: () => this.wave() }
       }
     }
     for (const spot of ACTION_SPOTS) {

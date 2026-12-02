@@ -33,6 +33,8 @@ export interface LobbyPlayer {
   avatar: string;
   buddy: string;
   buddyName: string;
+  /** The character's name, only when the Student shows it in the Lobby; "" = hidden. */
+  name: string;
   look: unknown;
   level: number;
   x: number;
@@ -169,6 +171,21 @@ export class LobbyRooms {
     room.set(studentId, { studentId, connectionId, player, moveWindowStart: 0, movesInWindow: 0, lastEmoteAt: 0 });
     const others = [...room.values()].filter((m) => m.studentId !== studentId).map((m) => m.player);
     return { player, others, replaced };
+  }
+
+  /**
+   * The Student's shown name changed (they typed a new one, turned "Show my name" on
+   * or off, or the Teacher reset it). Answers where to tell the classmates, or null
+   * when the Student isn't in a Lobby now.
+   */
+  rename(studentId: string, name: string): { sectionId: string; pid: string } | null {
+    for (const [sectionId, room] of this.rooms) {
+      const member = room.get(studentId);
+      if (!member) continue;
+      member.player.name = name;
+      return { sectionId, pid: member.player.pid };
+    }
+    return null;
   }
 
   /** The connection closed. Answers the pid that left, or null if this connection was already replaced. */

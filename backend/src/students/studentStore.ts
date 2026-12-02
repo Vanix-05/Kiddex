@@ -47,6 +47,10 @@ export interface StudentProfile {
   avatar: string | null;
   buddy: string | null;
   buddyName: string | null;
+  /** The character's name (null until typed on the boat ticket, or after the Teacher's Reset name). */
+  name: string | null;
+  /** Classmates see the name in the Lobby. Off at first. */
+  nameShown: boolean;
   look: Prisma.JsonValue | null;
   seenIntroClip: boolean;
   seenBridgeCutscene: boolean;
@@ -58,6 +62,8 @@ const PROFILE_FIELDS = {
   avatar: true,
   buddy: true,
   buddyName: true,
+  name: true,
+  nameShown: true,
   look: true,
   seenIntroClip: true,
   seenBridgeCutscene: true,

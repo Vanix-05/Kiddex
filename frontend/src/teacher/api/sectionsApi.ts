@@ -30,6 +30,8 @@ export interface ServerRemovedStudent {
   registered: boolean
   buddy: string | null
   buddyName: string | null
+  /** The character's name, or null. */
+  name: string | null
   /** When they were removed (ISO). */
   removedAt: string
 }
@@ -43,7 +45,12 @@ export interface ServerStudent {
   /** Shown form, e.g. "482-915"; null once registered. */
   oneTimeCode: string | null
   buddy: string | null
+  /** An old buddy nickname (no longer asked or shown). */
   buddyName: string | null
+  /** The character's name the Student typed, or null (not yet, or the Teacher reset it). */
+  name: string | null
+  /** Classmates see the name in the Lobby. */
+  nameShown: boolean
   lastLoginAt: string | null
   registeredAt: string | null
   /** When their newest round ended (ISO), or null (never played). */
@@ -122,6 +129,8 @@ export interface StudentLevelsAnswer {
     schoolId: string
     buddy: string | null
     buddyName: string | null
+    /** The character's name, or null. */
+    name: string | null
     /** "Grade 4 – Sampaguita" */
     sectionName: string
     lastPlayedAt: string | null
@@ -186,7 +195,7 @@ export interface SectionProgress {
   /** Weakest first, topics without a percent last (A–Z). */
   topics: { topic: string; lesson: string; percent: number | null; needHelp: number; played: number }[]
   /** Lowest percent first. */
-  needHelp: { studentId: string; schoolId: string; buddy: string | null; buddyName: string | null; topic: string; percent: number }[]
+  needHelp: { studentId: string; schoolId: string; buddy: string | null; buddyName: string | null; name: string | null; topic: string; percent: number }[]
   /** Due soonest first, no due date last, then newest. */
   packs: ProgressPack[]
   neverPlayed: { studentId: string; schoolId: string; registeredAt: string | null }[]
@@ -246,6 +255,9 @@ export const sectionsApi = {
   newCode: (studentId: string) =>
     api<{ student: ServerStudent }>(`/api/students/${enc(studentId)}/new-code`, { method: 'POST' }).then((a) => a.student),
   /** Remove: they can't log in and leave every list; nothing is deleted. */
+  /** Reset name: empty and hidden; the Student types a new one on their next visit. */
+  resetName: (studentId: string) =>
+    api<{ student: ServerStudent }>(`/api/students/${enc(studentId)}/reset-name`, { method: 'POST' }).then((a) => a.student),
   remove: (studentId: string) => api<{ ok: true }>(`/api/students/${enc(studentId)}/remove`, { method: 'POST' }),
   /** Restore a removed Student (409 SECTION_FULL when the section has 45). */
   restore: (studentId: string) =>
