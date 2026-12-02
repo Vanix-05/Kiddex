@@ -36,7 +36,7 @@ export const LOOK_ITEMS = {
   shoesColor: CLOTH_COLORS,
   youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
-  buddyExtra: ["none", "scarf", "bow", "flower"],
+  buddyExtra: ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown"],
 } as const;
 
 export type LookKey = keyof typeof LOOK_ITEMS;
@@ -48,6 +48,7 @@ export type LookKey = keyof typeof LOOK_ITEMS;
 export const LOCKED_ITEMS: Partial<Record<LookKey, Record<string, number>>> = {
   top: { raincoat: 4 },
   youExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
+  buddyExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
 };
 
 /** The first locked item in a look this level can't wear yet, or null when it's all allowed. */

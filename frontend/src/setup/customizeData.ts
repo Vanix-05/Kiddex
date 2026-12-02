@@ -211,6 +211,12 @@ const buddyExtra: CustomizeItem[] = [
   { id: 'scarf', label: 'Scarf', icon: '🧣', accessory: 'scarf' },
   { id: 'bow', label: 'Bow', icon: '🎀', accessory: 'bow' },
   { id: 'flower', label: 'Flower', icon: '🌸', accessory: 'flowerPink' },
+  // My Room Dress Up only: the kid's extras fit buddies too (same levels as the backend's LOCKED_ITEMS).
+  { id: 'glasses', label: 'Glasses', accessory: 'glasses', room: true },
+  { id: 'cap', label: 'Cap', accessory: 'cap', room: true, level: 3 },
+  { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 5 },
+  { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 7 },
+  { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 10 },
 ]
 
 export const ITEMS: Record<LookKey, CustomizeItem[]> = {

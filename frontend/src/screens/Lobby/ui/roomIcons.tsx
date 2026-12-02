@@ -39,6 +39,8 @@ export type RoomIconName =
   | 'headphones'
   | 'flower'
   | 'shades'
+  | 'palette'
+  | 'scarf'
 
 const INK = 'var(--color-card-border)'
 const line = { fill: 'none', stroke: INK, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -195,6 +197,22 @@ const ROOM_ICONS: Record<RoomIconName, ReactNode> = {
   ),
   dress: (
     <path d="M9 3.5l-1 4 1.5 2L5.5 20h13L14.5 9.5l1.5-2-1-4M9 3.5c1 1 5 1 6 0" {...line} fill="var(--color-story-girl)" />
+  ),
+  palette: (
+    <g {...line}>
+      <path d="M12 3.5c-5 0-8.5 3.6-8.5 8 0 4.6 3.7 8 8 8 1.6 0 2.2-1 2-2-.3-1.3.4-2.3 1.8-2.3h2c1.9 0 3.2-1.4 3.2-3.6C20.5 7 17 3.5 12 3.5z" fill="var(--color-card-bg)" />
+      <circle cx="8" cy="10" r="1.6" fill="var(--color-pair-pink)" />
+      <circle cx="12" cy="7.5" r="1.6" fill="var(--color-story-gold)" />
+      <circle cx="16" cy="9.5" r="1.6" fill="var(--color-sky-light)" />
+      <circle cx="8.5" cy="14.5" r="1.6" fill="#b9ead2" />
+    </g>
+  ),
+  scarf: (
+    <g {...line}>
+      <path d="M5 8c3 2 11 2 14 0v3c-3 2-11 2-14 0z" fill="var(--color-pair-pink)" />
+      <path d="M14 11.5l1 8.5h3.5l-1.5-9" fill="var(--color-pair-pink)" />
+      <path d="M15.2 17.5h3" />
+    </g>
   ),
   bow: (
     <g {...line}>

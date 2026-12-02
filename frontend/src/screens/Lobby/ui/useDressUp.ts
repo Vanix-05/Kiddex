@@ -5,6 +5,8 @@ import {
   findItem,
   isUnlocked,
   kidLook,
+  lookBuddyColor,
+  lookBuddyExtras,
   pickFor,
   roomItemsFor,
   type CustomizeItem,
@@ -20,11 +22,20 @@ import {
  *   items plus the My Room ones: customizeData's roomItemsFor).
  * - A draft look: picks change only the draft until "Save my look".
  * - Items with a `level` are locked below that level (the backend checks it too).
+ * - Two sides: You (the kid) and the Buddy (its color and extras).
  * - Saving keeps Dress Up open and says so (`justSaved`); the Student leaves with Room.
  */
 
-export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras'
-export const DRESS_UP_TABS: readonly DressUpTab[] = ['hair', 'top', 'bottom', 'shoes', 'eyes', 'extras']
+export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras' | 'buddyColor' | 'buddyExtras'
+
+/** Who is being dressed: the kid (You) or the buddy. */
+export type DressUpSide = 'you' | 'buddy'
+
+/** Each side's tabs, in order (the first opens when the side is picked). */
+export const DRESS_UP_TABS: Record<DressUpSide, readonly DressUpTab[]> = {
+  you: ['hair', 'top', 'bottom', 'shoes', 'eyes', 'extras'],
+  buddy: ['buddyColor', 'buddyExtras'],
+}
 
 /** Each tab's style key and color key (Extras has no colors). */
 const TAB_KEYS: Record<DressUpTab, { style: LookKey; color?: WardrobeKey }> = {
@@ -34,6 +45,9 @@ const TAB_KEYS: Record<DressUpTab, { style: LookKey; color?: WardrobeKey }> = {
   shoes: { style: 'shoes', color: 'shoesColor' },
   eyes: { style: 'eyes', color: 'eyeColor' },
   extras: { style: 'youExtra' },
+  // The buddy's colors are whole looks (each buddy has its own tuned palette), so they're style tiles.
+  buddyColor: { style: 'buddyColor' },
+  buddyExtras: { style: 'buddyExtra' },
 }
 
 /** The clothes thumbnail slot for a tab (null for hair, eyes and extras). */
@@ -46,6 +60,7 @@ export interface DressUpItem {
 }
 
 export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; saved: Look; level: number; onSave: (look: Look) => void }) {
+  const [side, setSideState] = useState<DressUpSide>('you')
   const [tab, setTab] = useState<DressUpTab>('top')
   const [draft, setDraft] = useState<Look>(saved)
   /** The last locked item tapped (shows "Unlocks at Lv N"). */
@@ -60,6 +75,8 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
   /** The picked id for a key: the draft's, or this kid's default (None for Extras). */
   const pickedId = (key: LookKey) => {
     if (key === 'youExtra') return findItem(key, draft.youExtra) ? draft.youExtra! : 'none'
+    if (key === 'buddyExtra') return findItem(key, draft.buddyExtra) ? draft.buddyExtra! : 'none'
+    if (key === 'buddyColor') return lookBuddyColor(draft) ?? 'original'
     return pickFor(draft, key as WardrobeKey, avatar)
   }
 
@@ -85,6 +102,15 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
   const changed = JSON.stringify(draft) !== JSON.stringify(saved)
 
   return {
+    side,
+    /** Switches between dressing the kid and the buddy (opens that side's first tab). */
+    setSide: (s: DressUpSide) => {
+      if (s === side) return
+      setSideState(s)
+      setTab(DRESS_UP_TABS[s][0])
+      setLockedTap(null)
+    },
+    tabs: DRESS_UP_TABS[side],
     tab,
     setTab: (t: DressUpTab) => {
       setTab(t)
@@ -93,6 +119,9 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
     /** The draft drawn on the kid (KidRig). */
     draft,
     kid: kidLook(draft, avatar),
+    /** The draft's buddy color and extras (drawn on the buddy). */
+    buddyColor: lookBuddyColor(draft),
+    buddyExtras: lookBuddyExtras(draft),
     picks,
     styles,
     colors,

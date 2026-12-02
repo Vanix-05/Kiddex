@@ -4,17 +4,19 @@ import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { ClothThumb, EyeThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
 import type { EyeStyle } from '../../../companions/wardrobe/items'
 import { Icon } from '../../../components/Icon/Icon'
-import { lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
+import { lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
 import type { LobbyStudent } from '../useLobbyCast'
 import { RoomIcon, type RoomIconName } from './roomIcons'
-import { clothSlot, DRESS_UP_TABS, useDressUp, type DressUpItem, type DressUpTab } from './useDressUp'
+import { clothSlot, useDressUp, type DressUpItem, type DressUpTab } from './useDressUp'
 import styles from './DressUp.module.css'
 
 /**
  * My Room's Dress Up (see the approved mockups, mockups/my-room-dress-up/): the
  * kid big in front of a standing mirror with the buddy beside, and an open
  * locker on the right with tabs on its edge, the style tiles, the colors, and
- * Undo all + Save my look. What it does lives in useDressUp.ts; this file and
+ * Undo all + Save my look. The switch under the mirror (You / the buddy's
+ * name) dresses the buddy instead: it moves to the front, with its Color and
+ * Extras tabs. What it does lives in useDressUp.ts; this file and
  * DressUp.module.css are only how it looks.
  */
 
@@ -25,6 +27,8 @@ const TAB_LOOK: Record<DressUpTab, { label: string; icon: RoomIconName }> = {
   shoes: { label: 'Shoes', icon: 'sneaker' },
   eyes: { label: 'Eyes', icon: 'goggles' },
   extras: { label: 'Extras', icon: 'sparkle' },
+  buddyColor: { label: 'Color', icon: 'palette' },
+  buddyExtras: { label: 'Extras', icon: 'sparkle' },
 }
 
 /** The Extras tiles' pictures (None has a dashed circle). */
@@ -36,6 +40,8 @@ const EXTRA_ICONS: Record<string, RoomIconName> = {
   sunglasses: 'shades',
   headphones: 'headphones',
   crown: 'crown',
+  scarf: 'scarf',
+  bow: 'bow',
 }
 
 export function DressUp({
@@ -58,6 +64,12 @@ export function DressUp({
     const { item } = entry
     if (d.tab === 'hair') return <HairThumb className={styles.thumbHead} kid={avatar} id={item.id} hairColor={d.kid.hairColor} skin={d.kid.skin} />
     if (d.tab === 'eyes') return <EyeThumb className={styles.thumbEye} kid={avatar} style={item.id as EyeStyle} color={d.kid.eyeColor ?? ''} />
+    if (d.tab === 'buddyColor')
+      return (
+        <span className={`${styles.thumbHead} ${styles.thumbBuddy}`}>
+          <Companion id={student.buddy} still buddyColor={item.id} className={styles.thumbBuddyFigure} />
+        </span>
+      )
     if (slot) {
       const color = slot === 'top' ? d.kid.topColor : slot === 'bottom' ? d.kid.bottomColor : d.kid.shoesColor
       return <ClothThumb className={styles.thumb} slot={slot} id={item.id} color={color} />
@@ -79,27 +91,41 @@ export function DressUp({
 
       <div className={styles.stageSide}>
         <div className={styles.mirror} aria-hidden="true" />
-        <div key={d.picks} className={styles.kidWrap} data-hop={d.picks > 0 || undefined}>
-          <KidRig
-            kid={avatar}
-            look={d.kid}
-            className={styles.kid}
-            extras={lookYouExtras(d.draft)}
-            // Always calm: the happy face shuts the eyes, which hides the eye style and color being picked.
-            emotion="calm"
-            fallback={<Companion id={avatar} className={styles.kid} colors={lookColors(d.draft)} extras={lookYouExtras(d.draft)} />}
-          />
-        </div>
-        <div className={styles.buddyWrap}>
-          <Companion id={student.buddy} className={styles.buddy} buddyColor={lookBuddyColor(student.look)} extras={lookBuddyExtras(student.look)} emotion="happy" />
+        {/* The one being dressed stands in front and hops on each pick. Dressing the buddy hides the kid. */}
+        {d.side === 'you' && (
+          <div key={`kid-${d.picks}`} className={styles.kidWrap} data-hop={d.picks > 0 || undefined}>
+            <KidRig
+              kid={avatar}
+              look={d.kid}
+              className={styles.kid}
+              extras={lookYouExtras(d.draft)}
+              // Always calm: the happy face shuts the eyes, which hides the eye style and color being picked.
+              emotion="calm"
+              fallback={<Companion id={avatar} className={styles.kid} colors={lookColors(d.draft)} extras={lookYouExtras(d.draft)} />}
+            />
+          </div>
+        )}
+        <div
+          key={`buddy-${d.side === 'buddy' ? d.picks : 0}`}
+          className={d.side === 'buddy' ? styles.buddyFront : styles.buddyWrap}
+          data-hop={(d.side === 'buddy' && d.picks > 0) || undefined}
+        >
+          <Companion id={student.buddy} className={styles.buddy} buddyColor={d.buddyColor} extras={d.buddyExtras} emotion="happy" />
         </div>
         <div className={styles.rug} aria-hidden="true" />
-        <span className={styles.nameRibbon}>You</span>
+        <div className={styles.sideSwitch} role="group" aria-label="Who to dress up">
+          <button type="button" aria-pressed={d.side === 'you'} onClick={() => d.setSide('you')}>
+            You
+          </button>
+          <button type="button" aria-pressed={d.side === 'buddy'} onClick={() => d.setSide('buddy')}>
+            {student.buddyName}
+          </button>
+        </div>
       </div>
 
       <section className={styles.locker}>
         <nav className={styles.tabs} aria-label="What to change">
-          {DRESS_UP_TABS.map((t) => (
+          {d.tabs.map((t) => (
             <button key={t} type="button" aria-pressed={t === d.tab} className={styles.tab} onClick={() => d.setTab(t)}>
               <RoomIcon name={TAB_LOOK[t].icon} size={26} />
               <span>{TAB_LOOK[t].label}</span>

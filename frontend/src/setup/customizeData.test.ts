@@ -24,7 +24,7 @@ describe('Customize Bridge: basic items only, nothing locked', () => {
   })
 
   it('an unknown saved item is dropped, with no crash', () => {
-    const old = { youExtra: 'jetpack', buddyExtra: 'crown', hair: 'black' }
+    const old = { youExtra: 'jetpack', buddyExtra: 'cape', hair: 'black' }
     expect(cleanLook(old)).toEqual({ hair: 'black' })
     expect(lookYouExtras(old)).toEqual([])
     expect(lookBuddyExtras(old)).toEqual([])
@@ -47,6 +47,16 @@ describe('My Room Dress Up: more items, some locked by level', () => {
     expect(isUnlocked(cap, 2)).toBe(false)
     expect(isUnlocked(cap, 3)).toBe(true)
     expect(isUnlocked(ITEMS.youExtra.find((i) => i.id === 'glasses')!, 1)).toBe(true)
+  })
+
+  it('the buddy gets glasses and the 4 level extras too, at the same levels', () => {
+    const room = roomItemsFor('buddyExtra', 'girl')
+    expect(room.map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower', 'glasses', 'cap', 'sunglasses', 'headphones', 'crown'])
+    const levels = Object.fromEntries(room.filter((i) => i.level).map((i) => [i.id, i.level]))
+    expect(levels).toEqual({ cap: 3, sunglasses: 5, headphones: 7, crown: 10 })
+    expect(bridgeItems('buddyExtra').map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower'])
+    expect(lookBuddyExtras({ buddyExtra: 'crown' })).toEqual(['crown'])
+    expect(cleanLook({ buddyExtra: 'headphones' })).toEqual({ buddyExtra: 'headphones' })
   })
 
   it('a saved room item is kept and drawn', () => {

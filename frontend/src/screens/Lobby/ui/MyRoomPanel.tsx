@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import storyDragon from '../../../assets/characters/web/story-dragon.webp'
 import { Companion, type Emotion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { Icon } from '../../../components/Icon/Icon'
@@ -11,7 +10,7 @@ import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
 import { DressUp } from './DressUp'
 
-type ActiveCharacter = 'hero' | 'buddy' | 'sparky'
+type ActiveCharacter = 'hero' | 'buddy'
 type SubModal = 'store' | 'stats' | 'wardrobe' | null
 
 interface LockerDef {
@@ -36,7 +35,7 @@ const RIGHT_LOCKERS: readonly LockerDef[] = [
 
 const ALL_LOCKERS: readonly LockerDef[] = [...LEFT_LOCKERS, ...RIGHT_LOCKERS]
 
-const CHAR_ORDER: readonly ActiveCharacter[] = ['buddy', 'hero', 'sparky']
+const CHAR_ORDER: readonly ActiveCharacter[] = ['buddy', 'hero']
 
 const BUNTING_COLORS = [
   'var(--color-story-girl)',
@@ -133,8 +132,7 @@ export function MyRoomPanel({
     timers.current.push(window.setTimeout(fn, ms))
   }
 
-  const activeName =
-    activeChar === 'hero' ? student.name : activeChar === 'sparky' ? 'Sparky' : student.buddyName
+  const activeName = activeChar === 'hero' ? student.name : student.buddyName
 
   const xpPercent = Math.min(100, Math.round((progress.xp / progress.xpGoal) * 100))
 
@@ -169,11 +167,8 @@ export function MyRoomPanel({
 
   const switchCharacter = (next: ActiveCharacter) => {
     setActiveChar(next)
-    const who = next === 'hero' ? student.name : next === 'sparky' ? 'Sparky' : student.buddyName
-    if (next === 'sparky') {
-      triggerReaction('Ready to roar!', 'Fired Up!', 'sparkle', 'bounce')
-    } else if (next === 'hero') {
-      triggerReaction(`${who} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
+    if (next === 'hero') {
+      triggerReaction(`${student.name} is ready to learn!`, 'Ready!', 'sparkle', 'wiggle')
     } else {
       triggerReaction('Ready to explore?', 'Super Cozy!', 'heart', 'bounce')
     }
@@ -239,29 +234,26 @@ export function MyRoomPanel({
         />
       )
     }
-    if (activeChar === 'hero') {
-      return (
-        <KidRig
-          kid={student.avatar}
-          look={kid}
-          className={styles.rigFigure}
-          extras={youExtras}
-          emotion={still ? 'calm' : emotion}
-          still={still}
-          fallback={
-            <Companion
-              id={student.avatar}
-              className={styles.rigFigure}
-              colors={colors}
-              extras={youExtras}
-              emotion={still ? 'calm' : emotion}
-              still={still}
-            />
-          }
-        />
-      )
-    }
-    return <img src={storyDragon} alt="Sparky the Dragon" className={styles.dragonImg} draggable={false} />
+    return (
+      <KidRig
+        kid={student.avatar}
+        look={kid}
+        className={styles.rigFigure}
+        extras={youExtras}
+        emotion={still ? 'calm' : emotion}
+        still={still}
+        fallback={
+          <Companion
+            id={student.avatar}
+            className={styles.rigFigure}
+            colors={colors}
+            extras={youExtras}
+            emotion={still ? 'calm' : emotion}
+            still={still}
+          />
+        }
+      />
+    )
   }
 
   const renderLocker = (locker: LockerDef) => {
@@ -776,17 +768,6 @@ export function MyRoomPanel({
                         <img src={headUrl} alt="" draggable={false} />
                       </span>
                       <span>{student.name}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeChar === 'sparky'}
-                      data-active={activeChar === 'sparky'}
-                      className={styles.charSwitchBtn}
-                      onClick={() => switchCharacter('sparky')}
-                    >
-                      <img src={storyDragon} alt="" className={styles.switchDragon} draggable={false} />
-                      <span>Sparky</span>
                     </button>
                   </div>
 

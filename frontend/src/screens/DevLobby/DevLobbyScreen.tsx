@@ -5,6 +5,8 @@ import { SAMPLE_PROGRESS, sampleMission } from '../../games/dev/sampleCards'
 import { lobbyDataFrom, lobbyProgress } from '../Lobby/useLobbyData'
 import type { LobbyStudent } from '../Lobby/useLobbyCast'
 import type { Look } from '../../setup/customizeData'
+import { companionRegistry } from '../../companions/registry'
+import { isBuddyId } from '../../setup/quizData'
 
 /** Sample Students for the Lobby (the same two as /dev/cutscene). */
 const PRESETS: Record<string, LobbyStudent> = {
@@ -31,7 +33,7 @@ const PRESETS: Record<string, LobbyStudent> = {
  * lessons (games/dev/sampleCards.ts), no login needed. ?p=a (girl + fox) or ?p=b
  * (boy + axolotl); ?mission=open (1 of 2 done, the default), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
- * the frame rate. ?teacher shows the Teacher's view-only visit.
+ * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up). ?teacher shows the Teacher's view-only visit.
  */
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
@@ -43,7 +45,9 @@ export function DevLobbyScreen() {
   const withLevel = lv > 0 ? { ...sample.student, level: lv } : sample.student
   const data = { ...sample, student: withLevel, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
   const navigate = useNavigate()
-  const preset = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
+  const base = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
+  const buddyParam = params.get('buddy')
+  const preset = isBuddyId(buddyParam) ? { ...base, buddy: buddyParam, buddyName: companionRegistry[buddyParam].name } : base
   // Dress Up's saves stay on this page (no backend here).
   const [savedLook, setSavedLook] = useState<Look | null>(null)
   const student = savedLook ? { ...preset, look: savedLook } : preset
