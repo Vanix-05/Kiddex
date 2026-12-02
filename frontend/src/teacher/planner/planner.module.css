@@ -1468,7 +1468,7 @@
      sideways inside itself (the page never does). */
   .tabs {
     left: 168px;
-    width: calc(var(--sw) - 168px - 540px);
+    width: calc(var(--sw) - 168px - 390px);
     height: calc(var(--ct) + 3px);
     padding-left: 8px;
     overflow-x: auto;
@@ -1516,12 +1516,21 @@
 
   /* ----- Bookmarks: a column down the left edge (tops in TeacherPlanner) ----- */
 
+  /* The column and the Teacher badge share the screen's height. Room to
+     spare (iPhones, 375px tall or more): the bookmarks start at 78 and step
+     70, as before. Less room (most Androids are 360px tall, less with
+     Chrome's address bar): the column moves up into the empty corner, then
+     the steps get shorter, so the last bookmark always ends above the badge
+     (its top is --sh - 138). */
   .bookmarks {
+    --mark-top: clamp(8px, calc(var(--sh) - 498px), 78px);
+    --mark-step: min(70px, calc((var(--sh) - var(--mark-top) - 150px) / 5));
     height: var(--sh);
   }
 
   .bookmark {
-    height: 68px;
+    top: calc(var(--mark-top) + var(--i) * var(--mark-step));
+    height: calc(var(--mark-step) - 2px);
   }
 
   /* ----- The Teacher badge: a compact card under the bookmarks ----- */

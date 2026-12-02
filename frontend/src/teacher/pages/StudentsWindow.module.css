@@ -991,6 +991,13 @@
     height: 67px;
   }
 
+  /* A narrow phone: the search and the two buttons drop under the title
+     instead of running off the window's right edge. */
+  .head {
+    flex-wrap: wrap;
+    column-gap: 24px;
+  }
+
   /* The box and the field inside it are both 44px or more. */
   .search {
     height: 71px;
@@ -1133,5 +1140,16 @@
 
   .removedTable .row {
     height: 72px;
+  }
+}
+
+/* Narrow sideways phones (small Androids, 640-720px wide): a Not-yet row's
+   Show pill goes under "Code •••-•••" instead of sliding over Card. Wider
+   phones (750px and up) keep one line, as before. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  .code {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    max-width: 100%;
   }
 }

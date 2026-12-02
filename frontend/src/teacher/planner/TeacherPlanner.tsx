@@ -108,9 +108,6 @@ function fitPlanner(): Fit {
  * narrower book with the same text size, never a smaller scale.
  */
 const PHONE_SCALE = 0.66
-/** Phone bookmarks: a column down the left edge, each 68 design px (45px) tall. */
-const PHONE_MARK_TOP = 78
-const PHONE_MARK_STEP = 70
 
 function usePlannerFit(phone: boolean) {
   const [fit, setFit] = useState(fitPlanner)
@@ -806,8 +803,9 @@ function Bookmarks({ active, onGo, phone }: { active: BookmarkKey; onGo: (to: st
   return (
     <nav className={styles.bookmarks} aria-label="Planner pages">
       {BOOKMARKS.map(({ key, label, icon: Icon, top: laptopTop, to }, i) => {
-        // Phone: an even column down the left edge.
-        const top = phone ? PHONE_MARK_TOP + i * PHONE_MARK_STEP : laptopTop
+        // Phone: an even column down the left edge; its top and spacing come from
+        // the screen's height (planner.module.css, .bookmark in the phone part).
+        const style = (phone ? { '--i': i } : { top: laptopTop }) as CSSProperties
         const on = key === active
         const className = [styles.bookmark, BOOKMARK_COLORS[key], on && styles.bookmarkOn]
           .filter(Boolean)
@@ -817,7 +815,7 @@ function Bookmarks({ active, onGo, phone }: { active: BookmarkKey; onGo: (to: st
             key={key}
             type="button"
             className={className}
-            style={{ top }}
+            style={style}
             aria-current={on ? 'page' : undefined}
             onClick={() => !on && onGo(to)}
           >
