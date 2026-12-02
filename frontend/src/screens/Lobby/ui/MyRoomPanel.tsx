@@ -462,7 +462,7 @@ export function MyRoomPanel({
 
           {/* Center Companion & Detailed Star Rug */}
           <div className={styles.centerCompanion}>
-            <div key={speech} className={styles.speechBubble} aria-live="polite">
+            <div key={speech} className={styles.speechBubble} aria-live="polite" data-no-photo>
               <span>{speech}</span>
             </div>
 

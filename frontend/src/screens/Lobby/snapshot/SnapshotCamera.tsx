@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
 import { RoomIcon } from '../ui/roomIcons'
-import { photoFileName, savePhoto, takeRoomPhoto, type SaveResult } from './photo'
+import { openRoomCamera, photoFileName, savePhoto, type RoomCamera, type RoomPhoto, type SaveResult } from './photo'
 import styles from './SnapshotCamera.module.css'
 
 type State =
   | { step: 'aim' }
   | { step: 'taking'; developing: boolean }
-  | { step: 'photo'; blob: Blob; url: string; fileName: string; saved: SaveResult | null; saving: boolean }
+  | { step: 'photo'; photo: RoomPhoto; fileName: string; saved: SaveResult | null; saving: boolean; failed: boolean }
   | { step: 'failed' }
 
 /** Wait for "Say cheese!" to pop up before the photo is taken. */
-const CHEESE_MS = 600
+const CHEESE_MS = 400
 
 /**
  * My Room's Snapshot: a camera frame over the room with a big shutter button.
  * The photo (the room, framed, with `caption` and the date) shows on a card with
- * Save photo (phone: share sheet → Photos / Gallery; laptop: Downloads) and Take
- * another. Made on the device; nothing is uploaded.
+ * Save photo (phone: share sheet → Photos / Gallery; laptop: Downloads) and Back
+ * (to My Room). Made on the device; nothing is uploaded.
  */
 export function SnapshotCamera({
   stageRef,
@@ -34,26 +34,47 @@ export function SnapshotCamera({
   onClose: () => void
 }) {
   const [state, setState] = useState<State>({ step: 'aim' })
-  const url = state.step === 'photo' ? state.url : null
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
+  // The photo is drawn straight onto the card (no waiting for the file to be made).
+  const preview = useRef<HTMLCanvasElement>(null)
+  const shown = state.step === 'photo' ? state.photo.canvas : null
+  useEffect(() => {
+    const target = preview.current
+    if (!target || !shown) return
+    target.width = shown.width
+    target.height = shown.height
+    target.getContext('2d')?.drawImage(shown, 0, 0)
+  }, [shown])
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
     return () => void (alive.current = false)
   }, [])
 
-  const shoot = async () => {
+  // Get the camera ready as soon as Snapshot opens, while the kid aims.
+  const camera = useRef<Promise<RoomCamera> | null>(null)
+  useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
+    const opening = openRoomCamera(stage)
+    camera.current = opening
+    return () => {
+      camera.current = null
+      void opening.then((c) => c.close()).catch(() => undefined)
+    }
+  }, [stageRef])
+
+  const shoot = async () => {
+    const opening = camera.current
+    if (!opening) return
     setState({ step: 'taking', developing: false })
     onCheese()
     await new Promise((r) => setTimeout(r, CHEESE_MS))
     if (alive.current) setState({ step: 'taking', developing: true })
     try {
       const now = new Date()
-      const blob = await takeRoomPhoto(stage, caption, now)
+      const photo = await (await opening).take(caption, now)
       if (!alive.current) return
-      setState({ step: 'photo', blob, url: URL.createObjectURL(blob), fileName: photoFileName(now), saved: null, saving: false })
+      setState({ step: 'photo', photo, fileName: photoFileName(now), saved: null, saving: false, failed: false })
     } catch {
       if (alive.current) setState({ step: 'failed' })
     }
@@ -61,9 +82,13 @@ export function SnapshotCamera({
 
   const save = async () => {
     if (state.step !== 'photo' || state.saving) return
-    setState({ ...state, saving: true })
-    const saved = await savePhoto(state.blob, state.fileName).catch((): SaveResult => 'cancelled')
-    if (alive.current) setState((now) => (now.step === 'photo' ? { ...now, saved, saving: false } : now))
+    setState({ ...state, saving: true, failed: false })
+    try {
+      const saved = await savePhoto(await state.photo.file, state.fileName)
+      if (alive.current) setState((now) => (now.step === 'photo' ? { ...now, saved, saving: false } : now))
+    } catch {
+      if (alive.current) setState((now) => (now.step === 'photo' ? { ...now, saving: false, failed: true } : now))
+    }
   }
 
   const taking = state.step === 'taking'
@@ -98,7 +123,16 @@ export function SnapshotCamera({
             </span>
           </button>
           <span className={styles.hint} role="status">
-            {state.step === 'taking' ? (state.developing ? 'Making your photo…' : 'Say cheese!') : 'Tap to take a photo!'}
+            {state.step === 'taking' ? (
+              state.developing ? 'Making your photo…' : 'Say cheese!'
+            ) : (
+              <>
+                <span className={styles.hintArrow} aria-hidden="true">
+                  ▲
+                </span>
+                Tap to take a photo!
+              </>
+            )}
           </span>
         </div>
       )}
@@ -122,7 +156,7 @@ export function SnapshotCamera({
       {state.step === 'photo' && (
         <div className={styles.backdrop}>
           <div className={styles.card} role="dialog" aria-label="Your photo">
-            <img className={styles.photo} src={state.url} alt={`Photo of ${caption}`} />
+            <canvas ref={preview} className={styles.photo} role="img" aria-label={`Photo of ${caption}`} />
             <div className={styles.side}>
               <h2 className={styles.title}>Nice photo!</h2>
               <div className={styles.actions}>
@@ -130,14 +164,15 @@ export function SnapshotCamera({
                   <SaveIcon />
                   Save photo
                 </button>
-                <button type="button" className={styles.other} onClick={() => setState({ step: 'aim' })}>
-                  <RoomIcon name="camera" size={20} />
-                  Take another
+                <button type="button" className={styles.other} onClick={onClose}>
+                  <Icon name="arrowLeft" size={20} />
+                  Back
                 </button>
               </div>
               <p className={styles.note} role="status">
                 {state.saved === 'downloaded' && 'Saved! Look in your Downloads folder.'}
                 {state.saved === 'shared' && 'Done!'}
+                {state.failed && "Oops! It didn't save. Try again."}
               </p>
             </div>
           </div>

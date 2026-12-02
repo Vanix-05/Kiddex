@@ -5,7 +5,7 @@
  */
 
 /** Longest side of the room part of the photo, in pixels (sharp, but not huge). */
-const MAX_WIDTH = 2000
+const MAX_WIDTH = 1600
 
 const CREAM = '#FFFBF2'
 const INK = '#5B3A24'
@@ -22,13 +22,51 @@ export function photoFileName(date: Date) {
   return `kiddex-my-room-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}.jpg`
 }
 
-/** The room as a photo with a cream frame, `caption` and the date underneath. */
-export async function takeRoomPhoto(stage: HTMLElement, caption: string, date: Date): Promise<Blob> {
-  await document.fonts.ready
-  const { domToCanvas } = await import('modern-screenshot')
-  const scale = Math.min(1.5, MAX_WIDTH / Math.max(1, stage.offsetWidth))
-  const shot = await domToCanvas(stage, { scale, filter: (node) => !leftOut(node) })
+/** A framed photo: `canvas` shows at once; `file` (the JPEG to save) is made in the background. */
+export interface RoomPhoto {
+  canvas: HTMLCanvasElement
+  file: Promise<Blob>
+}
 
+/** Takes photos of one room. Open it when the camera opens, close it when the camera closes. */
+export interface RoomCamera {
+  /** The room as it is now, framed with `caption` and the date. */
+  take: (caption: string, date: Date) => Promise<RoomPhoto>
+  close: () => void
+}
+
+/**
+ * Gets the camera ready while the kid aims: it makes one practice photo in the
+ * background, which loads and keeps everything the photo needs (fonts, pictures).
+ * The real photo then only has to copy the room once, so it is much faster.
+ */
+export async function openRoomCamera(stage: HTMLElement): Promise<RoomCamera> {
+  await document.fonts.ready
+  const { createContext, destroyContext, domToCanvas } = await import('modern-screenshot')
+  const scale = Math.min(1.5, MAX_WIDTH / Math.max(1, stage.offsetWidth))
+  const context = await createContext(stage, { scale, filter: (node) => !leftOut(node), autoDestruct: false })
+  let closed = false
+  // One capture at a time: the practice one first, then each real one.
+  let busy: Promise<unknown> = domToCanvas(context).catch(() => undefined)
+  return {
+    take: (caption, date) => {
+      const photo = busy.then(async () => {
+        if (closed) throw new Error('Camera closed')
+        const canvas = framePhoto(await domToCanvas(context), caption, date)
+        return { canvas, file: toJpeg(canvas) }
+      })
+      busy = photo.catch(() => undefined)
+      return photo
+    },
+    close: () => {
+      closed = true
+      void busy.then(() => destroyContext(context))
+    },
+  }
+}
+
+/** The shot with a cream frame, `caption` and the date underneath. */
+function framePhoto(shot: HTMLCanvasElement, caption: string, date: Date): HTMLCanvasElement {
   const pad = Math.round(shot.width * 0.025)
   const strip = Math.round(shot.width * 0.07)
   const canvas = document.createElement('canvas')
@@ -63,7 +101,15 @@ export async function takeRoomPhoto(stage: HTMLElement, caption: string, date: D
   ctx.font = `600 ${Math.round(size * 0.8)}px Fredoka, sans-serif`
   ctx.fillText(`${photoDate(date)}  ·  `, right - brandWidth, mid)
 
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No photo'))), 'image/jpeg', 0.92))
+  return canvas
+}
+
+function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
+  const file = new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No photo'))), 'image/jpeg', 0.92),
+  )
+  file.catch(() => undefined) // a failure shows when Save is tapped
+  return file
 }
 
 export type SaveResult = 'shared' | 'downloaded' | 'cancelled'
