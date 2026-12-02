@@ -616,21 +616,21 @@
 .leftNav {
   display: flex;
   flex-direction: column;
-  gap: 1cqw;
-  padding: 0.9cqw;
+  gap: 0.8cqw;
+  padding: 0.72cqw;
   border: 3px solid var(--color-card-border);
   border-radius: var(--radius-lg);
   background: rgba(252, 244, 230, 0.96);
   box-shadow: 0 5px 0 var(--color-lobby-shadow);
-  width: max(112px, 10cqw);
+  width: max(90px, 8cqw);
 }
 
 .sideNavBtn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.45cqw;
-  padding: 0.9cqw 0.4cqw 0.8cqw;
+  gap: 0.36cqw;
+  padding: 0.72cqw 0.32cqw 0.64cqw;
   border: 3px solid var(--color-card-border);
   border-radius: var(--radius-md);
   background: var(--nav-bg, var(--color-lobby-chip));
@@ -651,10 +651,10 @@
 }
 
 .sideNavIcon {
-  width: 4.2cqw;
-  height: 4.2cqw;
-  min-width: 48px;
-  min-height: 48px;
+  width: 3.36cqw;
+  height: 3.36cqw;
+  min-width: 38px;
+  min-height: 38px;
   border: 2.5px solid var(--color-card-border);
   border-radius: 50%;
   background: #fffaf1;
@@ -669,7 +669,7 @@
 
 .sideNavLabel {
   font-family: var(--font-display);
-  font-size: max(15px, 1.35cqw);
+  font-size: max(12px, 1.08cqw);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -1558,5 +1558,21 @@
   }
   .playBtn {
     height: 36px;
+  }
+  /* Left menu (3 buttons) fits between the top bar and the Lobby button. */
+  .leftNav {
+    gap: 4px;
+    padding: 5px;
+  }
+  .sideNavBtn {
+    gap: 1px;
+    padding: 4px 2px 3px;
+  }
+  .sideNavIcon {
+    min-width: 30px;
+    min-height: 30px;
+  }
+  .sideNavLabel {
+    font-size: 11px;
   }
 }

@@ -41,6 +41,11 @@ export type RoomIconName =
   | 'shades'
   | 'palette'
   | 'scarf'
+  | 'sofa'
+  | 'lamp'
+  | 'beanbag'
+  | 'fishbowl'
+  | 'lights'
 
 const INK = 'var(--color-card-border)'
 const line = { fill: 'none', stroke: INK, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -300,6 +305,40 @@ const ROOM_ICONS: Record<RoomIconName, ReactNode> = {
       {...line}
       fill="var(--color-story-gold)"
     />
+  ),
+  sofa: (
+    <g {...line}>
+      <path d="M5 11V8.5A2.5 2.5 0 017.5 6h9A2.5 2.5 0 0119 8.5V11" fill="var(--color-tint-pink)" />
+      <path d="M3.5 11a1.8 1.8 0 013.5 0v2h10v-2a1.8 1.8 0 013.5 0v5.5h-17z" fill="var(--color-story-girl)" />
+      <path d="M5 16.5V19M19 16.5V19" />
+    </g>
+  ),
+  lamp: (
+    <g {...line}>
+      <path d="M8.5 4h7l2.5 6.5H6z" fill="var(--color-story-gold)" />
+      <path d="M12 10.5V18" />
+      <path d="M8 20h8l-1-2H9z" fill="var(--color-tint-peach)" />
+    </g>
+  ),
+  beanbag: (
+    <g {...line}>
+      <path d="M6 19.5c-2.5 0-3-2-2-4.5 1.5-4 4-9 8-9 3.5 0 6.5 4.5 8 9 .8 2.5 0 4.5-2.5 4.5z" fill="var(--color-tint-lavender)" />
+      <path d="M8 15.5c2.5-1.2 5.5-1.2 8 0" />
+    </g>
+  ),
+  fishbowl: (
+    <g {...line}>
+      <path d="M8 5h8M8.5 5C5.5 6.5 4 9 4 12a8 8 0 0016 0c0-3-1.5-5.5-4.5-7" fill="var(--color-sky-light)" />
+      <path d="M9 13c1.5-1.8 4-1.8 5.5 0-1.5 1.8-4 1.8-5.5 0zM14.5 13l2-1.5v3z" fill="var(--color-tint-peach)" />
+    </g>
+  ),
+  lights: (
+    <g {...line}>
+      <path d="M2.5 6c3 3 6 4 9.5 4s6.5-1 9.5-4" />
+      <path d="M6 8.3l-.8 2.5a1.4 1.4 0 102.7.4z" fill="var(--color-story-gold)" />
+      <path d="M12 10l-.6 2.6a1.4 1.4 0 102.7.1z" fill="var(--color-tint-pink)" />
+      <path d="M18 8.3l-.4 2.7a1.4 1.4 0 102.7-.4z" fill="var(--color-sky-light)" />
+    </g>
   ),
 }
 

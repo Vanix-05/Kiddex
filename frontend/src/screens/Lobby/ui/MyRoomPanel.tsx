@@ -10,12 +10,13 @@ import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
 import { DressUp } from './DressUp'
 import { SnapshotCamera } from '../snapshot/SnapshotCamera'
+import { DecorateWindow } from '../decorate/DecorateWindow'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
 /** Who stands in the room: the buddy, the kid, or both together. */
 type ActiveCharacter = 'hero' | 'buddy' | 'both'
-type SubModal = 'stats' | 'wardrobe' | null
+type SubModal = 'stats' | 'decorate' | 'wardrobe' | null
 
 interface LockerDef {
   id: string
@@ -457,6 +458,18 @@ export function MyRoomPanel({
                 </span>
                 <span className={styles.sideNavLabel}>Snapshot</span>
               </button>
+
+              <button
+                type="button"
+                className={styles.sideNavBtn}
+                style={{ '--nav-bg': 'var(--color-tint-pink)' } as CSSProperties}
+                onClick={() => setSubModal('decorate')}
+              >
+                <span className={styles.sideNavIcon}>
+                  <RoomIcon name="sofa" size={22} />
+                </span>
+                <span className={styles.sideNavLabel}>Decorate</span>
+              </button>
             </aside>
           )}
 
@@ -615,6 +628,10 @@ export function MyRoomPanel({
                 <RoomIcon name="camera" size={18} />
                 <span>Snapshot</span>
               </button>
+              <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('decorate')}>
+                <RoomIcon name="sofa" size={18} />
+                <span>Decorate</span>
+              </button>
               <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('wardrobe')}>
                 <span className={styles.avaTiny}>
                   <img src={headUrl} alt="" draggable={false} />
@@ -642,9 +659,10 @@ export function MyRoomPanel({
 
         {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
 
-        {/* ---------- Sub-modals (Stats; Wardrobe & Character Switcher) ---------- */}
+        {/* ---------- Sub-modals (Stats; Decorate; Wardrobe & Character Switcher) ---------- */}
         {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}
-        {subModal && subModal !== 'stats' && (
+        {subModal === 'decorate' && <DecorateWindow onClose={() => setSubModal(null)} />}
+        {subModal === 'wardrobe' && (
           <div
             className={styles.subBackdrop}
             onPointerDown={(e) => {
