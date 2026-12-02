@@ -436,15 +436,9 @@ export function MyRoomPanel({
 
         {/* ---------- Main Middle Workspace ---------- */}
         {!dressUp && <div className={styles.mainArea}>
-          {/* Desktop Left Side Navigation Panel */}
+          {/* Left menu: the smaller pages. Dress Up is the big orange button at the bottom right. */}
           {!snapshotMode && (
             <aside className={styles.leftNav} aria-label="Room menu">
-              <button type="button" className={`${styles.sideNavBtn} ${styles.sideNavMain}`} onClick={() => setDressUp(true)}>
-                <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-button-bg)' } as CSSProperties}>
-                  <RoomIcon name="hanger" size={26} />
-                </span>
-                <span className={styles.sideNavLabel}>Dress Up</span>
-              </button>
               <button type="button" className={styles.sideNavBtn} onClick={() => setSubModal('stats')}>
                 <span className={styles.sideNavIcon} style={{ '--nav-bg': 'var(--color-tint-lavender)' } as CSSProperties}>
                   <RoomIcon name="stats" size={22} />

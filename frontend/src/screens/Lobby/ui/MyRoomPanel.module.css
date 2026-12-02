@@ -1519,26 +1519,21 @@
   }
 }
 
-/* Dress Up: the room's main thing, so its menu button and corner pill are the big orange ones. */
-.sideNavMain .sideNavIcon {
-  width: 3.6cqw;
-  height: 3.6cqw;
-  min-width: 52px;
-  min-height: 52px;
-}
-
-.sideNavMain .sideNavLabel {
-  color: var(--color-button-border);
-  font-weight: 700;
-}
-
+/* Dress Up: the room's main thing, so its corner pill is the big orange one. */
 .bottomPillMain {
-  height: max(46px, 3.6cqw);
+  height: max(52px, 5cqw);
+  gap: 0.8cqw;
+  padding: 0 2cqw;
+  border-width: 3px;
   border-color: var(--color-button-border);
   background: var(--color-button-bg);
-  box-shadow: 0 4px 0 var(--color-button-border);
+  box-shadow: 0 5px 0 var(--color-button-border);
   color: #fff;
-  font-size: max(17px, 1.3cqw);
+  font-size: max(19px, 1.9cqw);
+}
+.bottomPillMain svg {
+  width: 1.25em;
+  height: 1.25em;
 }
 
 /* Sideways phones: the lockers sit between the two side panels, and the small
