@@ -11,7 +11,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="KIDDEX" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#A9DCF2" />
+    <meta name="theme-color" content="#FCF4E6" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,9 +20,160 @@
       rel="stylesheet"
       crossorigin="anonymous"
     />
+    <!-- Launch screen: shows right away, before the app's code has downloaded.
+         src/launchScreen.ts fills the bar and fades it out once the app is ready. -->
+    <link rel="preload" as="image" href="/launch/ollie.webp" />
+    <link rel="preload" as="image" href="/launch/logo.webp" />
+    <style>
+      #launch {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 34px;
+        flex-direction: column;
+        background: radial-gradient(ellipse at 50% 42%, #fffbf4 0, #fcf4e6 45%, #f6e6cd 100%);
+        transition: opacity 400ms ease;
+      }
+      #launch::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(107, 74, 51, 0.07) 1.6px, transparent 1.8px);
+        background-size: 26px 26px;
+        -webkit-mask: radial-gradient(ellipse at 50% 45%, transparent 30%, #000 85%);
+        mask: radial-gradient(ellipse at 50% 45%, transparent 30%, #000 85%);
+      }
+      #launch.launch-hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .launch-ollie {
+        position: relative;
+        width: clamp(120px, 23vh, 210px);
+        aspect-ratio: 428 / 600;
+        margin-bottom: -20px;
+      }
+      .launch-ollie img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 8px 0 rgba(107, 74, 51, 0.12));
+      }
+      .launch-ollie::after {
+        content: '';
+        position: absolute;
+        left: 12%;
+        right: 12%;
+        bottom: -10px;
+        height: 18px;
+        border-radius: 50%;
+        background: rgba(107, 74, 51, 0.12);
+        z-index: -1;
+      }
+      /* Eyelids: same spots as OllieLive. He blinks every ~4.5s, sometimes twice. */
+      .launch-lid {
+        position: absolute;
+        top: 32.8%;
+        width: 17%;
+        height: 15%;
+        overflow: hidden;
+        border-radius: 50%;
+        translate: -50% -50%;
+      }
+      .launch-lid i {
+        position: absolute;
+        inset: 0;
+        border-bottom: 2px solid #6b4a33;
+        background: #fef3e2;
+        transform: translateY(-102%);
+        animation: launch-blink 4.6s ease-in-out 1.2s infinite;
+      }
+      .launch-lid.l { left: 34.5%; }
+      .launch-lid.r { left: 71.6%; }
+      @keyframes launch-blink {
+        0%, 40%, 47%, 100% { transform: translateY(-102%); }
+        42.5%, 44% { transform: translateY(0); }
+      }
+      .launch-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+      }
+      .launch-logo {
+        display: block;
+        width: clamp(240px, 28vw, 407px);
+        height: auto;
+        aspect-ratio: 814 / 326;
+      }
+      .launch-bar {
+        position: relative;
+        margin-top: clamp(16px, 4vh, 36px);
+        width: clamp(220px, 26vw, 380px);
+        height: 20px;
+        box-sizing: border-box;
+        border-radius: 99px;
+        background: #f2dec6;
+        border: 3px solid #6b4a33;
+        box-shadow: 0 4px 0 rgba(107, 74, 51, 0.18);
+        overflow: hidden;
+      }
+      .launch-bar i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        border-radius: 99px;
+        background: linear-gradient(#f6ac6b, #f08a4b);
+        box-shadow: inset 0 3px 0 rgba(255, 246, 232, 0.5);
+        transform-origin: left;
+        /* We can't know the real progress, so it eases toward 90% and waits. */
+        transform: scaleX(0.05);
+        animation: launch-fill 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+      }
+      #launch.launch-done .launch-bar i {
+        animation: none;
+        transform: scaleX(1);
+        transition: transform 250ms ease-out;
+      }
+      @keyframes launch-fill {
+        to { transform: scaleX(0.9); }
+      }
+      /* Phones held sideways: Ollie on the left, logo and bar on the right. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        #launch { flex-direction: row; }
+        .launch-ollie { width: clamp(96px, 34vh, 132px); margin: 0; }
+        .launch-logo { width: clamp(180px, 30vw, 260px); }
+        .launch-bar { width: clamp(180px, 34vw, 300px); height: 16px; margin-top: 18px; }
+      }
+      /* Phones held upright (Admin page): a bigger logo and bar. */
+      @media (orientation: portrait) and (max-width: 600px) {
+        .launch-logo { width: 70vw; }
+        .launch-bar { width: 62vw; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .launch-lid i, .launch-bar i { animation: none; }
+        .launch-bar i { transform: scaleX(0.6); }
+      }
+    </style>
     <title>KIDDEX · Learn, Play, Grow</title>
   </head>
   <body>
+    <div id="launch" aria-hidden="true">
+      <div class="launch-ollie">
+        <img src="/launch/ollie.webp" alt="" />
+        <span class="launch-lid l"><i></i></span>
+        <span class="launch-lid r"><i></i></span>
+      </div>
+      <div class="launch-col">
+        <img class="launch-logo" src="/launch/logo.webp" alt="" />
+        <div class="launch-bar"><i></i></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

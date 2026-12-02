@@ -6,6 +6,7 @@ import App from './App.tsx'
 // Catches Chrome's install prompt early, for the Welcome screen's "Play like an app" chip.
 import './components/InstallHint/installApp'
 import { reloadOnce } from './components/LoadError/reloadOnce'
+import { hideLaunchScreen } from './launchScreen'
 
 applyTheme()
 
@@ -21,3 +22,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// The app has drawn its first screen: fill the launch bar and fade it out.
+requestAnimationFrame(() => requestAnimationFrame(hideLaunchScreen))
