@@ -50,7 +50,7 @@
   position: absolute;
   left: 44%;
   bottom: 12%;
-  height: 72%;
+  height: 84%;
   aspect-ratio: 0.6;
   transform: translateX(-50%);
   border: 0.9cqw solid var(--color-wood-frame, #b77a45);
@@ -77,19 +77,19 @@
   position: relative;
   z-index: 2;
   width: 60%;
-  margin-bottom: 6%;
+  margin-bottom: 10%;
 }
 .kidWrap[data-hop] { animation: hop 420ms ease-out; }
 @keyframes hop { 40% { transform: translateY(-5%) scale(1.03); } }
-.kid { display: block; width: 100%; height: auto; }
+.kid { display: block; width: 100%; height: auto; transform: scale(1.5); transform-origin: 50% 100%; }
 .buddyWrap {
   position: relative;
   z-index: 2;
   width: 24%;
   margin-left: -6%;
-  margin-bottom: 6%;
+  margin-bottom: 10%;
 }
-.buddy { display: block; width: 100%; height: auto; }
+.buddy { display: block; width: 100%; height: auto; transform: scale(1.5); transform-origin: 50% 100%; }
 /* Dressing the buddy: it stands alone, big in front of the mirror. */
 .buddyFront {
   position: relative;
@@ -402,11 +402,12 @@
   .dot { width: 32px; height: 32px; }
   .foot { padding: 6px 12px; gap: 8px; }
   .undo, .save { height: 44px; font-size: 14px; }
-  .kidWrap { width: 66%; margin-bottom: 5%; }
-  .buddyWrap { width: 27%; }
-  .mirror { height: 70%; border-width: 6px; }
+  .kidWrap { width: 66%; margin-bottom: -2%; }
+  .buddyWrap { width: 27%; margin-bottom: -2%; }
+  .mirror { height: 84%; bottom: 8%; border-width: 6px; }
+  /* Bigger kid + buddy fill the stage: the You / buddy switch moves to the top right. */
+  .sideSwitch { top: 8px; bottom: auto; left: auto; right: 10px; transform: none; }
   .scroll { overflow-x: hidden; }
-  .sideSwitch { bottom: 0; }
   .sideSwitch button { height: 36px; min-width: 64px; font-size: 13px; padding: 0 10px; }
   .buddyFront { width: 54%; margin-bottom: 8%; }
 }
