@@ -147,13 +147,20 @@ export function MainLobby({
 }) {
   const { mission, ollieLines, garden, wheel } = data
   const [settings, changeSettings] = useLobbySettings()
-  const { cast, failed: castFailed } = useLobbyCast(viewer ? null : (student ?? null))
 
   const hostRef = useRef<HTMLDivElement>(null)
   const [game, setGame] = useState<LobbyGame | null>(null)
   const [gameFailed, setGameFailed] = useState(false)
   // How to play opens by itself for a Student (once per session), never for the Teacher.
   const [card, setCard] = useState<Card | null>(() => (viewer || howToSeen() ? null : { type: 'howto' }))
+  // While My Room is open, the classroom keeps the look it was drawn with: a new
+  // look rebuilds the classroom, which would close My Room (and Dress Up). The
+  // saved look is drawn when the Student leaves My Room.
+  const inRoom = card?.type === 'myRoom'
+  const [castLook, setCastLook] = useState(student?.look)
+  if (!inRoom && castLook !== student?.look) setCastLook(student?.look)
+  const castStudent = student && castLook ? { ...student, look: castLook } : student
+  const { cast, failed: castFailed } = useLobbyCast(viewer ? null : (castStudent ?? null))
   const [near, setNear] = useState<NearAction | null>(null)
   const [bubbles, setBubbles] = useState<Record<string, BubbleContent>>({})
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null)

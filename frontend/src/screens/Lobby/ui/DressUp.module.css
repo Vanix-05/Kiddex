@@ -410,6 +410,22 @@
   animation: in 200ms ease-out;
 }
 
+/* After Save my look: a green "Saved!" in the same place as the lock note. */
+.savedNote {
+  background: #e4f6e4;
+  border-color: #7cc47f;
+  color: #2f6b33;
+}
+
+/* The Save button right after saving: green, not greyed. */
+.save:disabled[data-saved] {
+  opacity: 1;
+  background: #7cc47f;
+  border-color: #5aa65e;
+  box-shadow: 0 4px 0 #5aa65e;
+  color: #fff;
+}
+
 .undo:disabled,
 .save:disabled {
   opacity: 0.5;

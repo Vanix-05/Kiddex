@@ -20,6 +20,7 @@ import {
  *   items plus the My Room ones: customizeData's roomItemsFor).
  * - A draft look: picks change only the draft until "Save my look".
  * - Items with a `level` are locked below that level (the backend checks it too).
+ * - Saving keeps Dress Up open and says so (`justSaved`); the Student leaves with Room.
  */
 
 export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras'
@@ -51,6 +52,8 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
   const [lockedTap, setLockedTap] = useState<CustomizeItem | null>(null)
   /** Goes up on every pick: the kid hops. */
   const [picks, setPicks] = useState(0)
+  /** True right after Save my look, until the next change: "Saved!". */
+  const [justSaved, setJustSaved] = useState(false)
 
   const { style, color } = TAB_KEYS[tab]
 
@@ -76,6 +79,7 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
     if (entry.picked) return
     setDraft((d) => ({ ...d, [key]: entry.item.id }))
     setPicks((n) => n + 1)
+    setJustSaved(false)
   }
 
   const changed = JSON.stringify(draft) !== JSON.stringify(saved)
@@ -96,13 +100,18 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
     pickColor: (entry: DressUpItem) => color && pick(color, entry),
     lockedTap,
     changed,
+    justSaved,
     /** Back to the saved look. */
     undo: () => {
       setDraft(saved)
       setLockedTap(null)
     },
+    /** Saves the draft. Dress Up stays open. */
     save: () => {
-      if (changed) onSave(draft)
+      if (!changed) return
+      onSave(draft)
+      setLockedTap(null)
+      setJustSaved(true)
     },
   }
 }

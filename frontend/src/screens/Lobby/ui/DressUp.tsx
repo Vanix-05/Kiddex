@@ -111,7 +111,12 @@ export function DressUp({
           <header className={styles.head}>
             <RoomIcon name="hanger" size={26} />
             <h2>Dress Up</h2>
-            {d.lockedTap ? (
+            {d.justSaved ? (
+              <span className={`${styles.lockNote} ${styles.savedNote}`} role="status">
+                <Icon name="check" size={16} />
+                Saved! Looking great.
+              </span>
+            ) : d.lockedTap ? (
               <span className={styles.lockNote} role="status">
                 <RoomIcon name="lock" size={16} />
                 {d.lockedTap.label} unlocks at Lv {d.lockedTap.level}. Keep playing!
@@ -171,9 +176,16 @@ export function DressUp({
               <Icon name="arrowLeft" size={16} />
               <span>Undo all</span>
             </button>
-            <button type="button" className={styles.save} onClick={d.save} disabled={!d.changed} data-ready={d.changed || undefined}>
-              <RoomIcon name="sparkle" size={20} />
-              <span>Save my look</span>
+            <button
+              type="button"
+              className={styles.save}
+              onClick={d.save}
+              disabled={!d.changed}
+              data-ready={d.changed || undefined}
+              data-saved={(!d.changed && d.justSaved) || undefined}
+            >
+              {!d.changed && d.justSaved ? <Icon name="check" size={20} /> : <RoomIcon name="sparkle" size={20} />}
+              <span>{!d.changed && d.justSaved ? 'Saved!' : 'Save my look'}</span>
             </button>
           </footer>
         </div>
