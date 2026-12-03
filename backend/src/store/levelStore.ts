@@ -40,7 +40,11 @@ export interface LevelTopic {
   level: Level;
   /** The newest round's assignment name, or the lesson title. */
   lesson: string;
+  /** The newest round's lesson subject ("Science"), or null when the Teacher left it blank. */
+  subject: string | null;
   roundCount: number;
+  /** Right answers and questions over ALL this topic's rounds (for "average score"; rounds only shows the newest 6). */
+  scores: { right: number; total: number };
   /** Rule-based (src/games/mastery.ts): percent is null while there are fewer than 8 answers. */
   mastery: TopicMastery;
   ups: number;
@@ -123,7 +127,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
           startedAt: true,
           endedAt: true,
           assignment: { select: { name: true } },
-          lesson: { select: { topic: true, fileName: true } },
+          lesson: { select: { topic: true, fileName: true, subject: true } },
         },
       }),
       loadRounds([studentId]),
@@ -144,7 +148,9 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         topic: saved?.topic ?? newest.topic.trim(),
         level: saved?.level ?? newest.endLevel,
         lesson: newest.assignment?.name ?? lessonTitle(newest.lesson.topic, newest.lesson.fileName),
+        subject: newest.lesson.subject?.trim() || null,
         roundCount: g.rounds.length,
+        scores: g.rounds.reduce((sum, r) => ({ right: sum.right + r.right, total: sum.total + r.total }), { right: 0, total: 0 }),
         mastery: masteryOf.get(g.key) ?? { percent: null, answers: 0 },
         ...countChanges(g.rounds),
         rounds: shownRounds(g.rounds).map((r) => ({

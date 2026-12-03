@@ -1,0 +1,223 @@
+/*
+ * The printed progress report: A4 portrait, 12 mm margins, black on white with
+ * the status colors only. Sized in mm and pt so the paper matches.
+ */
+
+@media screen {
+  :global(.kiddex-print-root) {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  :global(html),
+  :global(body) {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  :global(body > *:not(.kiddex-print-root)) {
+    display: none !important;
+  }
+
+  :global(.kiddex-print-root) {
+    display: block;
+  }
+}
+
+.printRoot {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.page {
+  width: 186mm;
+  font: 10.5pt/1.4 var(--font-body);
+  color: #2b211b;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 4mm;
+  border-bottom: 1.5pt solid #2b211b;
+}
+
+.kicker {
+  margin: 0;
+  font: 600 9pt var(--font-display);
+  letter-spacing: 1pt;
+  text-transform: uppercase;
+  color: #b05a1c;
+}
+
+.name {
+  margin: 1mm 0 0;
+  font: 600 22pt/1.1 var(--font-display);
+}
+
+.who,
+.date {
+  margin: 1mm 0 0;
+  font-size: 10pt;
+  color: #6b5a4e;
+}
+
+.standing {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  margin-top: 5mm;
+  padding: 3.5mm 5mm;
+  border: 1pt solid var(--line);
+  border-radius: 3mm;
+  background: var(--bg);
+}
+
+.st_ok { --line: #6dbb86; --bg: #ecf8ef; --ink: #2d7a46; }
+.st_warn { --line: #e7a54f; --bg: #fdf1df; --ink: #a35a12; }
+.st_bad { --line: #d98a84; --bg: #fbeceb; --ink: #b13a32; }
+.st_neutral { --line: #c9bdb2; --bg: #f5f1ec; --ink: #6b5a4e; }
+
+.label {
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.6pt;
+  text-transform: uppercase;
+  color: #6b5a4e;
+}
+
+.word {
+  font: 600 17pt/1.15 var(--font-display);
+  color: var(--ink);
+}
+
+.pct {
+  font-size: 11pt;
+  color: #6b5a4e;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 4mm 0 0;
+  border: 1pt solid #d8cdc2;
+  border-radius: 3mm;
+}
+
+.stats > div {
+  padding: 2.5mm 4mm;
+}
+
+.stats > div + div {
+  border-left: 1pt dashed #d8cdc2;
+}
+
+.stats dd {
+  margin: 0;
+  font: 600 15pt/1.2 var(--font-display);
+}
+
+.stats dt {
+  font-size: 9pt;
+  color: #6b5a4e;
+}
+
+.h2 {
+  margin: 6mm 0 2mm;
+  font: 600 13pt var(--font-display);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+
+.table th {
+  padding: 1.5mm 2mm;
+  text-align: left;
+  font-size: 8pt;
+  font-weight: 600;
+  letter-spacing: 0.4pt;
+  text-transform: uppercase;
+  color: #6b5a4e;
+  border-bottom: 1pt solid #2b211b;
+}
+
+.table td {
+  padding: 1.2mm 2mm;
+  white-space: nowrap;
+  border-bottom: 0.6pt solid #e2d8ce;
+  vertical-align: middle;
+}
+
+.table tr {
+  break-inside: avoid;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.3mm 2.2mm;
+  border: 0.8pt solid var(--line);
+  border-radius: 10mm;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 8.5pt;
+  white-space: nowrap;
+}
+
+.c_ok { --line: #6dbb86; --bg: #ecf8ef; --ink: #2d7a46; }
+.c_warn { --line: #e7a54f; --bg: #fdf1df; --ink: #a35a12; }
+.c_bad { --line: #d98a84; --bg: #fbeceb; --ink: #b13a32; }
+.c_neutral { --line: #c9bdb2; --bg: #f5f1ec; --ink: #6b5a4e; }
+
+.notes {
+  break-inside: avoid;
+}
+
+.lines {
+  height: 16mm;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 7.4mm, #cbbfb3 7.4mm, #cbbfb3 8mm);
+}
+
+.signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14mm;
+  margin-top: 10mm;
+}
+
+.signs span {
+  padding-top: 1.5mm;
+  border-top: 0.8pt solid #2b211b;
+  font-size: 9pt;
+  color: #6b5a4e;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+  margin-top: 7mm;
+  padding-top: 3mm;
+  border-top: 0.6pt solid #d8cdc2;
+  font-size: 8pt;
+  line-height: 1.45;
+  color: #6b5a4e;
+  break-inside: avoid;
+}
+
+.private {
+  font-weight: 600;
+  color: #2b211b;
+}

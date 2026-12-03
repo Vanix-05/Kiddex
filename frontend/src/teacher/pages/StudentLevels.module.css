@@ -92,23 +92,6 @@
   white-space: nowrap;
 }
 
-.gameKey {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px 16px;
-  align-items: center;
-  font-size: 14px;
-  color: var(--color-text-subtle);
-}
-
-.gameKey > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
 .keyDot {
   display: grid;
   place-items: center;
@@ -167,13 +150,6 @@
   box-shadow: 0 0 0 3px var(--color-warn-bg);
 }
 
-.topicHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
 .topicName {
   margin: 0;
   font: 600 18px/1.3 var(--font-display);
@@ -183,21 +159,6 @@
 .topicMeta {
   font-size: 14px;
   color: var(--color-text-subtle);
-}
-
-.now {
-  flex: none;
-  white-space: nowrap;
-  padding: 4px 12px;
-  border: 2px solid currentColor;
-  border-radius: var(--radius-pill);
-  background: white;
-  font-size: 14px;
-}
-
-.now b {
-  font-family: var(--font-display);
-  font-weight: 600;
 }
 
 /* ---------- The level path ---------- */
@@ -611,10 +572,6 @@
     flex-wrap: wrap;
   }
 
-  .gameKey {
-    justify-content: flex-start;
-  }
-
   .list {
     flex: none;
     overflow: visible;
@@ -662,12 +619,6 @@
   margin-top: 0;
 }
 
-.totals {
-  display: flex;
-  gap: 22px;
-  flex: none;
-}
-
 .strip {
   flex: 1;
   min-width: 0;
@@ -681,85 +632,9 @@
   grid-template-columns: 1.5fr 0.85fr 1fr 0.9fr 1fr;
 }
 
-.overall {
-  flex: none;
-  width: 330px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 18px;
-  border: 2px solid var(--color-neutral-line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-input-bg) 85%, transparent);
-}
-
-.overallLabel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 15px;
-  color: var(--color-text-muted);
-}
-
-.overallRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.overallBar {
-  flex: 1;
-  height: 14px;
-}
-
-.overallPct {
-  font: 600 24px/1 var(--font-display);
-  color: var(--color-planner-ink);
-}
-
-.helpChip {
-  height: 28px;
-  padding: 0 11px;
-}
-
 /* "Not enough yet": small, grey, italic (like My Students). */
-.notEnough {
-  font-size: 14.5px;
-  font-style: italic;
-  color: var(--color-text-subtle);
-}
 
 /* A topic card's right side: Mastery, then the Next round chip. */
-.topicRight {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex: none;
-}
-
-.topicMastery {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  color: var(--color-text-subtle);
-  white-space: nowrap;
-}
-
-.topicMastery strong {
-  font: 600 17px/1 var(--font-display);
-  color: var(--color-planner-ink);
-}
-
-.topicMastery .low {
-  color: var(--color-danger-text);
-}
-
-.topicBar {
-  width: 84px;
-  height: 10px;
-}
 
 /* Levels | Mastery on top of the right card. */
 .tabs {
@@ -777,31 +652,552 @@
     overflow: visible;
   }
 
-  .totals {
-    flex-direction: column;
-  }
-
   /* Home keeps its strip at 500px on a phone; here it has the window's width. */
   .strip > dl {
     max-width: none;
   }
 
-  .overall {
-    width: auto;
-    min-height: 72px;
-  }
-
-  .topicHead {
-    flex-wrap: wrap;
-  }
-
-  .topicRight {
-    flex-wrap: wrap;
-  }
 }
 
 /* The Student's name, first in the grey line under the School ID. */
 .subName {
   color: var(--color-planner-ink);
   font-weight: 600;
+}
+
+/* ---------- Plain-words page (proto): summary, lessons with scores, guide ---------- */
+
+.summary {
+  display: flex;
+  gap: 18px;
+  flex: none;
+}
+
+.standing {
+  flex: none;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 18px;
+  border: 2px solid var(--st-line);
+  border-radius: 14px;
+  background: var(--st-bg);
+}
+
+.st_ok { --st-line: var(--color-ok-line); --st-bg: var(--color-ok-bg); --st-ink: var(--color-ok-text); }
+.st_warn { --st-line: var(--color-warn-line); --st-bg: var(--color-warn-bg); --st-ink: var(--color-warn-text); }
+.st_bad {
+  --st-line: color-mix(in srgb, var(--color-danger-text) 45%, var(--color-card-bg));
+  --st-bg: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-card-bg));
+  --st-ink: var(--color-danger-text);
+}
+.st_neutral { --st-line: var(--color-neutral-line); --st-bg: var(--color-neutral-bg); --st-ink: var(--color-text-subtle); }
+
+.standingLabel {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.standingRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.standingWord {
+  font: 600 27px/1.15 var(--font-display);
+  color: var(--st-ink);
+}
+
+.standingPct {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-subtle);
+}
+
+.standingLine {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.standingLine b {
+  color: var(--color-text);
+}
+
+.summaryRight {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary .strip > dl {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.gameLine {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--color-text-subtle);
+}
+
+.topicTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.subject {
+  padding: 1px 10px;
+  border: 1.5px solid var(--color-info-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lessonStanding {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.lessonLine {
+  font-size: 13.5px;
+  color: var(--color-text-subtle);
+}
+
+.scores {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.scores th {
+  padding: 0 8px 4px;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+  border-bottom: 1.5px solid var(--color-neutral-line);
+}
+
+.scores td {
+  padding: 6px 8px;
+  border-bottom: 1px dashed var(--color-neutral-line);
+  white-space: nowrap;
+}
+
+.scores tr:last-child td {
+  border-bottom: 0;
+}
+
+.gameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.scoreCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scoreCell b {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorePips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.scorePips i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-neutral-line);
+}
+
+.scorePips i.pipOn {
+  background: var(--color-ok-text);
+}
+
+.helpCell {
+  color: var(--color-text-subtle);
+}
+
+.earlier {
+  margin: 2px 8px 0;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.pathToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 6px;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--color-neutral-line);
+  border-radius: 12px;
+  background: none;
+  font: 600 15px var(--font-display);
+  color: var(--color-planner-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.pathToggle:hover {
+  background: var(--color-neutral-bg);
+}
+
+.pathToggle:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.nextMini {
+  margin-left: auto;
+  font: 500 13.5px var(--font-body);
+}
+
+.chev,
+.chevOpen {
+  flex: none;
+  transition: transform 150ms ease;
+}
+
+.chevOpen {
+  transform: rotate(180deg);
+}
+
+.pathWrap {
+  padding-bottom: 4px;
+}
+
+.pathHint {
+  margin: 0 4px;
+  font-size: 14px;
+  color: var(--color-text-subtle);
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide li {
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.guideChip {
+  justify-content: center;
+}
+
+.guideNote {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .summary {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .standing {
+    width: auto;
+  }
+
+  .pathToggle {
+    min-height: 67px;
+  }
+}
+
+.scoreCell b.low {
+  color: var(--color-danger-text);
+}
+
+.guide {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.guide li {
+  font-size: 14px;
+}
+
+/* ---------- v2: many lessons (one line each), Print ---------- */
+
+.headActs {
+  display: flex;
+  gap: 12px;
+  flex: none;
+}
+
+.h3Count {
+  margin-left: 4px;
+  font-size: 16px;
+  color: var(--color-text-subtle);
+}
+
+.topic.topicOpen {
+  padding-bottom: 10px;
+}
+
+.lessonRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lessonRow:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.lessonWho {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lessonWho .topicName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lastScore {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 16px;
+}
+
+.lastLabel {
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.lowText {
+  color: var(--color-danger-text);
+}
+
+.lessonStanding {
+  width: 128px;
+  align-items: center;
+}
+
+.lessonBody {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--color-neutral-line);
+}
+
+.lessonBody .lessonLine {
+  margin: 0 8px;
+  font-size: 14px;
+}
+
+.topic {
+  padding-bottom: 6px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .lessonRow {
+    min-height: 67px;
+  }
+
+  .headActs {
+    gap: 8px;
+  }
+}
+
+.subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+}
+
+.subj {
+  height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--color-neutral-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  font: 600 14px var(--font-display);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.subj span {
+  margin-left: 2px;
+  color: var(--color-text-subtle);
+  font-weight: 500;
+}
+
+.subjOn {
+  border-color: var(--color-planner-ink);
+  background: var(--color-planner-ink);
+  color: white;
+}
+
+.subjOn span {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.subj:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.lessonRow {
+  min-height: 48px;
+}
+
+.topic {
+  padding-top: 6px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .subj {
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .lessonRow {
+    min-height: 67px;
+  }
+}
+
+/* ---------- The "?" by "How they're doing" ---------- */
+
+.standingTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guideWrap {
+  position: relative;
+}
+
+.guideBtn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--st-line);
+  border-radius: 50%;
+  background: white;
+  font: 600 16px/1 var(--font-display);
+  color: var(--st-ink);
+  cursor: pointer;
+}
+
+.guideBtn:hover {
+  background: var(--color-neutral-bg);
+}
+
+.guideBtn:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+/* Opens under the "?", over the page (z above the lessons). */
+.guidePop {
+  position: absolute;
+  z-index: 5;
+  top: 38px;
+  left: -12px;
+  width: 380px;
+  padding: 16px 18px;
+  border: 2px solid var(--color-card-border);
+  border-radius: 16px;
+  background: var(--color-admin-table-head);
+  box-shadow: 0 6px 0 rgba(107, 74, 51, 0.18), 0 12px 28px rgba(74, 52, 38, 0.18);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--color-text);
+}
+
+.guidePop .sideTitle {
+  font-size: 18px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* The "?" is 67 design px = about 44 screen px (the window is drawn at ~0.66 here); the pop-out sits under it. */
+  .guideBtn {
+    width: 67px;
+    height: 67px;
+    font-size: 24px;
+  }
+
+  /* Wide and short so it fits the low screen: the 4 words in 2 columns. */
+  .guidePop {
+    left: auto;
+    right: 0;
+    top: 76px;
+    width: 780px;
+    padding: 14px 18px;
+  }
+
+  .guidePop .guide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+  }
+
+  .guidePop .guideNote,
+  .guidePop .honest {
+    margin-top: 10px;
+  }
 }

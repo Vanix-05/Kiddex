@@ -114,7 +114,11 @@ export interface LevelTopic {
   level: LevelName
   /** The review pack name, or the lesson title. */
   lesson: string
+  /** The newest round's lesson subject ("Science"), or null when the Teacher left it blank. */
+  subject: string | null
   roundCount: number
+  /** Right answers and questions over ALL the topic's rounds (rounds only has the newest 6). */
+  scores: { right: number; total: number }
   /** Rule-based: percent is null while there are fewer than 8 answers. */
   mastery: { percent: number | null; answers: number }
   ups: number

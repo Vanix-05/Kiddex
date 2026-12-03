@@ -705,6 +705,13 @@ async function databaseWalkthrough() {
       JSON.stringify(topic0 && { ...topic0, rounds: undefined }),
     );
     check(
+      "levels: the lesson's subject, and scores over all the topic's rounds",
+      topic0?.subject === "Math" &&
+        topic0?.scores?.total === topic0?.rounds?.reduce((n: number, r: any) => n + r.total, 0) &&
+        topic0?.scores?.right === topic0?.rounds?.reduce((n: number, r: any) => n + r.right, 0),
+      JSON.stringify({ subject: topic0?.subject, scores: topic0?.scores }),
+    );
+    check(
       "levels: checks worked out again (4 right from easy → medium)",
       same(
         topic0?.rounds?.[0]?.checks?.map((c: any) => [c.from, c.to, c.counted, c.levelBefore, c.levelAfter, c.change]),

@@ -1,7 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
+  BookOpen,
   CalendarDays,
+  ChevronDown,
+  Gamepad2,
   Check,
   Flame,
   Target,
@@ -23,15 +26,16 @@ import { buddyHeads, GAME_INFO, gameThumbs } from '../assets'
 import { checkLine, endLine, LEVEL_NAME, phTime, playedLabel, reasonScore, roundMinutes, streakShown } from '../data/levels'
 import type { Student, TemplateId } from '../data/types'
 import { toBuddyHead, useStudentLevels } from '../data/useTeacherData'
-import { Bar, Btn, Chip, Pills, Title } from '../planner/ui'
+import { Btn, Chip, Pills, Title } from '../planner/ui'
 import { StatStrip } from './Home'
 import win from './StudentsWindow.module.css'
 import styles from './StudentLevels.module.css'
 import { buddyKindName } from '../../setup/petData'
+import { averageScore, lessonOrder, recentLine, roughly, standingOf, type Standing } from '../data/standing'
+import { PrintReportButton } from './StudentReport'
 
 /** The game icons on the path dots and in the key. */
 const GAME_ICON: Record<TemplateId, LucideIcon> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil }
-const GAMES: TemplateId[] = ['quiz-show', 'match-up', 'fill-blank']
 const gameIcon = (g: string) => GAME_ICON[g as TemplateId] ?? Mic
 const gameName = (g: string) => GAME_INFO[g as TemplateId]?.name ?? 'Game'
 
@@ -59,11 +63,12 @@ interface StudentLevelsProps {
 }
 
 /**
- * A Student's page inside My Students (no new route, no page flip): their level
- * per topic as a path over Easy, Medium and Hard, and why it changed. Tapping a
- * round dot shows the checks made during that round. Above, their totals and
- * overall mastery. Levels and mastery are rule-based: the same answers always give
- * the same result.
+ * A Student's page inside My Students (no new route, no page flip), in plain words
+ * first: how they're doing (a word, the % small), plain counts, then one line per
+ * lesson (Needs help first). A lesson opens to each round's score; "See how the
+ * difficulty changed" shows the level path over Easy, Medium and Hard, and tapping a
+ * round dot shows the checks made during that round. Print gives a one-page report.
+ * Levels and mastery are rule-based: the same answers always give the same result.
  */
 export function StudentLevels({ titleId, student, sectionName, picked, onPick, onBack }: StudentLevelsProps) {
   const { data, loading, error, retry } = useStudentLevels(student.id)
@@ -71,6 +76,8 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
   const rootRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState<RulesTab>('levels')
+  // The lessons whose "How the difficulty changed" path is open.
+  const [openPaths, setOpenPaths] = useState<string[]>([])
 
   // Opening the page: focus its title (only on the real sheet).
   useEffect(() => {
@@ -100,8 +107,17 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
   if (buddy) parts.push(`Buddy ${buddyKindName(buddy)}`)
   if (lastPlayed) parts.push(`Last played ${lastPlayed}`)
 
-  const topics = data?.topics ?? []
+  const topics = useMemo(() => lessonOrder(data?.topics ?? []), [data])
   const found = findRound(topics, picked)
+  // Subject chips (only the subjects this Student has), and the open lessons.
+  const subjects = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const t of topics) counts.set(t.subject || 'Other', (counts.get(t.subject || 'Other') ?? 0) + 1)
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  }, [topics])
+  const [subject, setSubject] = useState('all')
+  const shown = subject === 'all' ? topics : topics.filter((t) => (t.subject || 'Other') === subject)
+  const [expanded, setExpanded] = useState<string[]>([])
 
   return (
     <div ref={rootRef} className={styles.content}>
@@ -124,9 +140,12 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
             </p>
           </div>
         </div>
-        <Btn className={win.toolButton} icon={<ArrowLeft size={20} aria-hidden="true" />} onClick={onBack}>
-          My Students
-        </Btn>
+        <div className={styles.headActs}>
+          {data && <PrintReportButton data={data} topics={topics} className={win.toolButton} />}
+          <Btn className={win.toolButton} icon={<ArrowLeft size={20} aria-hidden="true" />} onClick={onBack}>
+            My Students
+          </Btn>
+        </div>
       </div>
 
       {loading || error ? (
@@ -142,28 +161,29 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
         )
       ) : (
         <div className={styles.body}>
-        {info && <Totals info={info} />}
+        {info && <Summary info={info} topics={topics} />}
         <div className={styles.cols}>
           <section className={styles.main} aria-labelledby={real ? `${titleId}-topics` : undefined}>
             <div className={styles.mainHead}>
               <h3 id={real ? `${titleId}-topics` : undefined} className={styles.h3}>
-                By topic
+                Lessons <span className={styles.h3Count}>{topics.length}</span>
               </h3>
-              <div className={styles.gameKey}>
-                {GAMES.map((g) => {
-                  const Icon = GAME_ICON[g]
-                  return (
-                    <span key={g}>
-                      <i className={styles.keyDot} aria-hidden="true">
-                        <Icon size={12} strokeWidth={2.6} />
-                      </i>
-                      {GAME_INFO[g].name}
-                    </span>
-                  )
-                })}
-                {topics.length > 0 && <Chip tone="neutral">Tap a round to see why</Chip>}
-              </div>
             </div>
+            {subjects.length > 1 && (
+              <div className={styles.subjects} role="group" aria-label="Subject">
+                {[['all', topics.length] as [string, number], ...subjects].map(([name, n]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={subject === name ? `${styles.subj} ${styles.subjOn}` : styles.subj}
+                    aria-pressed={subject === name}
+                    onClick={() => setSubject(name)}
+                  >
+                    {name === 'all' ? 'All' : name} <span>{n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.list}>
               {topics.length === 0 ? (
                 <div className={styles.emptyCard}>
@@ -171,12 +191,23 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
                     <TrendingUp size={30} />
                   </span>
                   <p>
-                    No rounds yet. Levels show here after {info?.schoolId ?? student.schoolId} plays a game.
+                    No rounds yet. Scores show here after {info?.schoolId ?? student.schoolId} plays a game.
                   </p>
                 </div>
               ) : (
-                topics.map((t) => (
-                  <TopicCard key={t.topic} t={t} picked={found?.topic === t ? picked : null} onPick={onPick} />
+                shown.map((t) => (
+                  <LessonCard
+                    key={t.topic}
+                    t={t}
+                    expanded={expanded.includes(t.topic) || found?.topic === t}
+                    onExpand={() => setExpanded((list) => (list.includes(t.topic) ? list.filter((x) => x !== t.topic) : [...list, t.topic]))}
+                    open={openPaths.includes(t.topic)}
+                    onToggle={() =>
+                      setOpenPaths((list) => (list.includes(t.topic) ? list.filter((x) => x !== t.topic) : [...list, t.topic]))
+                    }
+                    picked={found?.topic === t ? picked : null}
+                    onPick={onPick}
+                  />
                 ))
               )}
             </div>
@@ -184,7 +215,8 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
           {found ? (
             <RoundDetail topic={found.topic.topic} round={found.round} onClose={() => onPick(null)} />
           ) : (
-            <Rules tab={tab} onTab={setTab} />
+            // The rules card only while a difficulty path is open; otherwise the lessons get the full width.
+            openPaths.length > 0 && <Rules tab={tab} onTab={setTab} />
           )}
         </div>
         </div>
@@ -193,88 +225,257 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
   )
 }
 
-// ---------- Totals ----------
+// ---------- Plain words (the Teacher reads these first) ----------
 
-/** The stats strip (level, stars, study days, streak, packs) and the overall mastery box. */
-function Totals({ info }: { info: StudentLevelsAnswer['student'] }) {
-  // The streak lives here (not in the My Students list). A broken streak shows 0.
+/** How the Student is doing overall (words first, % small), then plain counts. Game rewards come last, small. */
+function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topics: LevelTopic[] }) {
   const streak = streakShown(info.streakDays) ?? 0
+  const standing = standingOf(info.mastery)
+  const rounds = topics.reduce((s, t) => s + t.roundCount, 0)
+  const avg = averageScore(topics)
+  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < 50).map((t) => t.topic)
   return (
-    <div className={styles.totals}>
-      <div className={styles.strip}>
-        <StatStrip
-          cells={[
-            { big: `Lv ${info.level}`, small: ` · ${info.xp} XP`, label: 'level', icon: Sparkles },
-            { big: String(info.stars), label: 'stars', icon: Star },
-            { big: String(info.studyDaysThisWeek), label: 'study days', icon: CalendarDays },
-            { big: String(streak), small: streak === 1 ? ' day' : ' days', label: 'streak', icon: Flame },
-            { big: String(info.packsDone), small: `/${info.packsTotal}`, label: 'packs done', icon: Package },
-          ]}
-        />
-      </div>
-      <div className={styles.overall}>
-        <span className={styles.overallLabel}>
-          <Target size={15} strokeWidth={2.2} aria-hidden="true" /> overall mastery
+    <div className={styles.summary}>
+      <div className={`${styles.standing} ${styles['st_' + standing.tone]}`}>
+        <span className={styles.standingTop}>
+          <span className={styles.standingLabel}>How they&rsquo;re doing</span>
+          <GuideButton />
         </span>
-        {info.mastery === null ? (
-          <span className={styles.notEnough}>Not enough yet</span>
-        ) : (
-          <span className={styles.overallRow}>
-            <Bar percent={info.mastery} className={styles.overallBar} />
-            <strong className={styles.overallPct}>{info.mastery}%</strong>
-            {info.needsHelp && (
-              <Chip tone="bad" className={styles.helpChip}>
-                Needs help
-              </Chip>
-            )}
-          </span>
-        )}
+        <span className={styles.standingRow}>
+          <strong className={styles.standingWord}>{standing.word}</strong>
+          {info.mastery !== null && <span className={styles.standingPct}>{info.mastery}%</span>}
+        </span>
+        <span className={styles.standingLine}>
+          {info.mastery === null ? 'Needs 8 answers in a lesson before we can tell.' : `${roughly(info.mastery)} of recent answers right.`}
+          {weak.length > 0 && (
+            <>
+              {' '}
+              Needs help in <b>{weak[0]}</b>
+              {weak.length > 1 && ` and ${weak.length - 1} more`}.
+            </>
+          )}
+        </span>
+      </div>
+      <div className={styles.summaryRight}>
+        <div className={styles.strip}>
+          <StatStrip
+            cells={[
+              { big: String(rounds), label: 'rounds played', icon: Gamepad2 },
+              { big: avg ? String(avg.right) : '–', small: avg ? ` of ${avg.total}` : '', label: 'average score', icon: Target },
+              { big: String(info.packsDone), small: ` of ${info.packsTotal}`, label: 'packs done', icon: Package },
+              { big: String(info.studyDaysThisWeek), small: info.studyDaysThisWeek === 1 ? ' day' : ' days', label: 'played this week', icon: CalendarDays },
+            ]}
+          />
+        </div>
+        <p className={styles.gameLine}>
+          <Sparkles size={14} aria-hidden="true" /> In the game: Level {info.level} · {info.xp} XP ·{' '}
+          <Star size={13} aria-hidden="true" /> {info.stars} stars · <Flame size={13} aria-hidden="true" /> {streak}-day streak
+        </p>
       </div>
     </div>
   )
 }
 
-/** "Mastery ▬ 38%", or "Mastery: not enough yet (5 of 8 answers)". */
-function TopicMasteryLine({ m }: { m: LevelTopic['mastery'] }) {
-  if (m.percent === null)
-    return (
-      <span className={styles.topicMastery}>
-        <span className={styles.notEnough}>Mastery: not enough yet ({m.answers} of 8 answers)</span>
-      </span>
-    )
+/** One lesson: one line (subject, name, status, last score); tap it for each round's score and the difficulty path. */
+function LessonCard({
+  t,
+  expanded,
+  onExpand,
+  open,
+  onToggle,
+  picked,
+  onPick,
+}: {
+  t: LevelTopic
+  expanded: boolean
+  onExpand: () => void
+  open: boolean
+  onToggle: () => void
+  picked: string | null
+  onPick: (id: string | null) => void
+}) {
+  const standing = standingOf(t.mastery.percent)
+  const newestFirst = [...t.rounds].reverse()
+  const shownRounds = newestFirst.slice(0, 5)
+  const earlier = t.roundCount - shownRounds.length
+  const lastRound = newestFirst[0]
   return (
-    <span className={styles.topicMastery}>
-      Mastery
-      <Bar percent={m.percent} className={styles.topicBar} />
-      <strong className={m.percent < 50 ? styles.low : undefined}>{m.percent}%</strong>
+    <article className={[styles.topic, expanded ? styles.topicOpen : '', picked ? styles.topicOn : ''].filter(Boolean).join(' ')}>
+      <button type="button" className={styles.lessonRow} aria-expanded={expanded} onClick={onExpand}>
+        <span className={styles.lessonWho}>
+          <span className={styles.topicTitleRow}>
+            {t.subject && <span className={styles.subject}>{t.subject}</span>}
+            <span className={styles.topicName}>{t.topic}</span>
+          </span>
+          <span className={styles.topicMeta}>
+            {t.roundCount} {t.roundCount === 1 ? 'round' : 'rounds'}
+            {lastRound && ` · last played ${playedLabel(lastRound.endedAt)}`}
+          </span>
+        </span>
+        {lastRound && (
+          <span className={styles.lastScore}>
+            <span className={styles.lastLabel}>Last score</span>
+            <b className={lastRound.total && lastRound.right / lastRound.total < 0.5 ? styles.lowText : undefined}>
+              {lastRound.right} of {lastRound.total}
+            </b>
+          </span>
+        )}
+        <span className={styles.lessonStanding}>
+          <Chip tone={standing.tone}>{standing.word}</Chip>
+        </span>
+        <ChevronDown size={20} aria-hidden="true" className={expanded ? styles.chevOpen : styles.chev} />
+      </button>
+
+      {expanded && (
+        <div className={styles.lessonBody}>
+          <p className={styles.lessonLine}>
+            {t.lesson} · {recentLine(t.mastery.percent, t.mastery.answers)}.
+          </p>
+          <table className={styles.scores}>
+            <thead>
+              <tr>
+                <th>Played</th>
+                <th>Game</th>
+                <th>Score</th>
+                <th>Buddy Help</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shownRounds.map((r) => {
+                const Icon = gameIcon(r.game)
+                const pct = r.total ? r.right / r.total : 0
+                return (
+                  <tr key={r.id}>
+                    <td>{playedLabel(r.endedAt)}</td>
+                    <td>
+                      <span className={styles.gameCell}>
+                        <i className={styles.keyDot} aria-hidden="true">
+                          <Icon size={12} strokeWidth={2.6} />
+                        </i>
+                        {gameName(r.game)}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={styles.scoreCell}>
+                        <b className={pct < 0.5 ? styles.low : undefined}>
+                          {r.right} of {r.total}
+                        </b>
+                        <span className={styles.scorePips} aria-hidden="true">
+                          {Array.from({ length: r.total }, (_, i) => (
+                            <i key={i} className={i < r.right ? styles.pipOn : undefined} />
+                          ))}
+                        </span>
+                      </span>
+                    </td>
+                    <td className={styles.helpCell}>{r.helpsUsed === 0 ? '–' : r.helpsUsed === 1 ? '1 time' : `${r.helpsUsed} times`}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {earlier > 0 && <p className={styles.earlier}>+{earlier} earlier {earlier === 1 ? 'round' : 'rounds'}</p>}
+
+          <button type="button" className={styles.pathToggle} aria-expanded={open} onClick={onToggle}>
+            <TrendingUp size={17} aria-hidden="true" />
+            {open ? 'Hide how the difficulty changed' : 'See how the difficulty changed'}
+            <span className={`${styles.nextMini} ${TONE[t.level]}`}>next round: {LEVEL_NAME[t.level]}</span>
+            <ChevronDown size={18} aria-hidden="true" className={open ? styles.chevOpen : styles.chev} />
+          </button>
+          {open && (
+            <div className={styles.pathWrap}>
+              <p className={styles.pathHint}>
+                Each dot is one round. Higher means harder questions. <b>Tap a dot</b> to see why it changed.
+              </p>
+              <LevelPath rounds={t.rounds} earlier={t.roundCount - t.rounds.length} picked={picked} onPick={onPick} />
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** The small "?" by "How they're doing": what the words mean, in a pop-out (Escape or a tap outside closes it). */
+function GuideButton() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    // Capture phase: Escape closes only the pop-out, not My Students behind it (like RowMenu).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      e.stopImmediatePropagation()
+      setOpen(false)
+      btnRef.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('keydown', onKey, true)
+    // On a sideways phone the page scrolls: bring the whole pop-out into view.
+    ref.current?.querySelector('[role="dialog"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [open])
+  return (
+    <span ref={ref} className={styles.guideWrap}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={styles.guideBtn}
+        aria-label="How to read this"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        ?
+      </button>
+      {open && <Guide />}
     </span>
   )
 }
 
-// ---------- One topic ----------
-
-function TopicCard({ t, picked, onPick }: { t: LevelTopic; picked: string | null; onPick: (id: string | null) => void }) {
-  const earlier = t.roundCount - t.rounds.length
+/** What the words mean (inside the "?" pop-out). */
+function Guide() {
+  const rows: { s: Standing; text: ReactNode }[] = [
+    { s: standingOf(80), text: <><b>70% or more</b> of recent answers right.</> },
+    { s: standingOf(60), text: <><b>50 to 69%</b> right. Practice helps.</> },
+    { s: standingOf(30), text: <><b>Under 50%</b> right. A good time to check in.</> },
+    { s: standingOf(null), text: <>Fewer than <b>8 answers</b> in that lesson.</> },
+  ]
   return (
-    <article className={picked ? `${styles.topic} ${styles.topicOn}` : styles.topic}>
-      <header className={styles.topicHead}>
-        <div>
-          <h4 className={styles.topicName}>{t.topic}</h4>
-          <span className={styles.topicMeta}>
-            {t.lesson} · {t.roundCount} {t.roundCount === 1 ? 'round' : 'rounds'} · went up {t.ups}, down {t.downs}
-          </span>
-        </div>
-        <span className={styles.topicRight}>
-          <TopicMasteryLine m={t.mastery} />
-          <span className={`${styles.now} ${TONE[t.level]}`}>
-            Next round: <b>{LEVEL_NAME[t.level]}</b>
-          </span>
+    <div className={styles.guidePop} role="dialog" aria-label="How to read this">
+      <h3 className={styles.sideTitle}>
+        <BookOpen size={21} aria-hidden="true" /> How to read this
+      </h3>
+      <ul className={styles.guide}>
+        {rows.map(({ s, text }) => (
+          <li key={s.word}>
+            <Chip tone={s.tone} className={styles.guideChip}>
+              {s.word}
+            </Chip>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.guideNote}>
+        <b>Recent</b> = the last 20 answers in a lesson, so old mistakes fade out. A <b>Buddy Help</b> answer counts as half.
+      </p>
+      <p className={styles.honest}>
+        <Lightbulb size={17} aria-hidden="true" />
+        <span>
+          <b>Rule-based</b>: the same answers always give the same result. AI only drafts questions.
         </span>
-      </header>
-      <LevelPath rounds={t.rounds} earlier={earlier} picked={picked} onPick={onPick} />
-    </article>
+      </p>
+    </div>
   )
 }
+
+// ---------- The difficulty path ----------
 
 const ORDER: LevelName[] = ['easy', 'medium', 'hard']
 // Design px. The path scrolls sideways inside its card when there's no room (phone).
