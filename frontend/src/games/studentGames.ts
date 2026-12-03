@@ -67,6 +67,8 @@ export interface ServerMission {
   done: GameId[]
   maxXp: number
   board: Board
+  /** The other open packs' assignment ids, next one first. Missing on an older server: none. */
+  waiting?: string[]
 }
 
 export interface StudentGames {

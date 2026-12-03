@@ -32,7 +32,8 @@ const PRESETS: Record<string, LobbyStudent> = {
 /**
  * Dev only (/dev/lobby): the Main Lobby with a sample Student and the sample
  * lessons (games/dev/sampleCards.ts), no login needed. ?p=a (girl + fox) or ?p=b
- * (boy + axolotl); ?mission=open (1 of 2 done, the default), done (complete, a spin
+ * (boy + axolotl); ?mission=open (1 of 2 done, the default), queue (open + 2 more
+ * missions waiting), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
  * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up); &allStickers earns every
  * sticker in My Room's Stats. &shown: the Student shows their name in the Lobby (My Room's

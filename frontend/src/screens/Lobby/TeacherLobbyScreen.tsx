@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { TEMPLATE_FOR_TYPE } from '../../content/questionCard'
 import { GAMES, xpFor } from '../../games/session'
-import { makeBoard, noMission, soonestAssignment } from '../../games/studentData'
+import { assignmentOrder, makeBoard, noMission } from '../../games/studentData'
 import { sectionKeys, sectionsApi } from '../../teacher/api/sectionsApi'
 import { useLessonLoad, useSection } from '../../teacher/data/useTeacherData'
 import type { Mission, StudentProgress } from './lobbyData'
@@ -28,7 +28,8 @@ export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherNa
     queryFn: () => sectionsApi.assignments(sectionId),
     enabled: !!sectionId,
   })
-  const pick = soonestAssignment(assignments.data ?? [])
+  const order = useMemo(() => assignmentOrder(assignments.data ?? []), [assignments.data])
+  const pick = order[0]
   const { lesson, loading } = useLessonLoad(pick?.lessonId)
 
   const mission = useMemo((): Mission => {
@@ -50,8 +51,10 @@ export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherNa
       maxXp: pick.games.reduce((sum, g) => sum + xpFor(Math.min(GAMES[g].roundSize, count(g))), 0),
       board: makeBoard(lesson.questions),
       hasLessons: true,
+      // The section's other packs, in the order the Lobby gives them to Students.
+      waiting: order.slice(1).map((a) => ({ name: a.name, dueDate: a.dueDate })),
     }
-  }, [pick, lesson, teacherName, assignments.data])
+  }, [pick, order, lesson, teacherName, assignments.data])
 
   const data = useMemo(() => lobbyDataFrom(NO_PROGRESS, mission), [mission])
   // The section's Students who have the Lobby open right now (the live Lobby, view only).

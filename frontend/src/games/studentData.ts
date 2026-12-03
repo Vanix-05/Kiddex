@@ -68,6 +68,7 @@ export const noMission = (teacher: string, hasLessons: boolean): Mission => ({
   maxXp: 0,
   board: EMPTY_BOARD,
   hasLessons,
+  waiting: [],
 })
 
 /** The Lobby's mission from the games data. */
@@ -90,6 +91,10 @@ export function missionOf(data: StudentGames): Mission {
     maxXp: m.maxXp,
     board: m.board,
     hasLessons: true,
+    waiting: (m.waiting ?? []).flatMap((id) => {
+      const next = data.lessons.find((l) => l.assignmentId === id)
+      return next ? [{ name: next.name, dueDate: next.dueDate }] : []
+    }),
   }
 }
 
@@ -181,8 +186,12 @@ export function makeBoard(questions: readonly Pick<QuestionCard, 'type' | 'promp
   }
 }
 
-/** The assignment a section's Lobby shows: the soonest due date (none last), a tie goes to the newest. */
-export function soonestAssignment<T extends { dueDate: string | null; createdAt: string }>(assignments: readonly T[]): T | undefined {
+/** A section's assignments in Lobby order: the soonest due date first (none last), a tie goes to the newest. */
+export function assignmentOrder<T extends { dueDate: string | null; createdAt: string }>(assignments: readonly T[]): T[] {
   const due = (a: T) => a.dueDate ?? '9999-12-31'
-  return [...assignments].sort((a, b) => due(a).localeCompare(due(b)) || b.createdAt.localeCompare(a.createdAt))[0]
+  return [...assignments].sort((a, b) => due(a).localeCompare(due(b)) || b.createdAt.localeCompare(a.createdAt))
 }
+
+/** The assignment a section's Lobby shows (the first in assignmentOrder). */
+export const soonestAssignment = <T extends { dueDate: string | null; createdAt: string }>(assignments: readonly T[]): T | undefined =>
+  assignmentOrder(assignments)[0]

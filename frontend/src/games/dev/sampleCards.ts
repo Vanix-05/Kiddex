@@ -204,7 +204,7 @@ export const LONG_ANSWERS_LESSON: PlayLesson = sampleLesson('long-answers', 'Lon
 /** A sample Student's progress (the Lobby and Results on the dev pages). */
 export const SAMPLE_PROGRESS: Progress = { xp: 1140, level: 4, xpIntoLevel: 240, xpGoal: 300, stars: 125, streakDays: 3 }
 
-/** A sample mission with the Fractions lesson: ?mission=open (1 of 2 done), done, none. */
+/** A sample mission with the Fractions lesson: ?mission=open (1 of 2 done), done, none, queue (2 more waiting). */
 export function sampleMission(kind: string | null): Mission {
   if (kind === 'none') return noMission('Ms. Cruz', true)
   const done: GameId[] = kind === 'done' ? ['quiz-show', 'match-up'] : ['quiz-show']
@@ -223,6 +223,13 @@ export function sampleMission(kind: string | null): Mission {
     maxXp: 85,
     board: makeBoard(kind === 'ideas' ? fractionCards.filter((c) => c.type !== 'matching_pair') : fractionCards),
     hasLessons: true,
+    waiting:
+      kind === 'queue'
+        ? [
+            { name: 'Mixed Numbers Practice', dueDate: '2026-12-01' },
+            { name: 'Parts of a Plant', dueDate: null },
+          ]
+        : [],
   }
 }
 

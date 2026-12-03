@@ -53,6 +53,7 @@ function GameRows({ mission, next }: { mission: Mission; next: GameId | undefine
 
 /**
  * Ollie tells the Student about today's mission (mockups m1, m2, m3).
+ * With several packs assigned, it says "Mission 1 of 3" and names the one after this.
  * `viewOnly`: the Teacher's view of the Lobby (one Okay button, nothing to play).
  */
 export function MissionCard({
@@ -113,6 +114,9 @@ export function MissionCard({
   const complete = mission.state === 'complete'
   const next = mission.games.find((g) => !mission.done.includes(g))
   const due = mission.dueDate ? dueText(mission.dueDate, today, 'card') : null
+  // The other missions waiting their turn (only while this one is open).
+  const queued = complete ? 0 : mission.waiting.length
+  const upNext = queued > 0 ? mission.waiting[0] : undefined
 
   return (
     <LobbyCard label="Today's mission" onClose={onClose}>
@@ -125,6 +129,11 @@ export function MissionCard({
           : `Hoo! ${teacherWords(mission.teacher, true)} made this from your ${mission.subject ? `${mission.subject} ` : ''}lesson, ${mission.lessonTitle}.`}
       </p>
       <div className={m.meta}>
+        {queued > 0 && (
+          <span className={m.order}>
+            Mission 1 of {queued + 1}
+          </span>
+        )}
         {due && <span className={m.due}>{due}</span>}
         <span className={m.count}>
           <b>
@@ -134,6 +143,15 @@ export function MissionCard({
         </span>
       </div>
       <GameRows mission={mission} next={complete ? undefined : next} />
+      {upNext && (
+        <div className={m.upNext}>
+          <LobbyIcon name="book" size={20} />
+          <span className={m.upNextText}>
+            After this: <b>{upNext.name}</b>
+          </span>
+          {queued > 1 && <span className={m.more}>+{queued - 1} more</span>}
+        </div>
+      )}
       {!complete && (
         <div className={styles.badges}>
           <span className={styles.badge}>

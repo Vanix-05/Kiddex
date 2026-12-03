@@ -60,6 +60,18 @@ export interface Mission {
   board: Board
   /** Does the Student have any lessons at all (for the "none" lines)? */
   hasLessons: boolean
+  /**
+   * The other missions after this one, next first ("Mission 1 of 3", "Up next: …").
+   * Empty when this is the only one, or when the mission is complete.
+   */
+  waiting: WaitingMission[]
+}
+
+/** A mission waiting its turn: only what the Lobby card names. */
+export interface WaitingMission {
+  name: string
+  /** "2026-12-07", or null (kept for later screens; the card shows only the name). */
+  dueDate: string | null
 }
 
 /** The Class Garden: one plant the whole section grows by finishing missions. */

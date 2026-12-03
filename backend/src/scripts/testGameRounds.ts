@@ -344,6 +344,22 @@ function missionChecks() {
   );
   check("mission: due today is not past due (it comes before yesterday's)", dueToday?.assignmentId === "today");
 
+  // The other open packs wait in the same order; done packs never wait.
+  const queue = pickMission(
+    [
+      a("overdue", { dueDate: at("2026-11-10T04:00:00Z") }),
+      a("none", {}),
+      a("soon", { dueDate: at("2026-11-25T04:00:00Z") }),
+      a("finished", { dueDate: at("2026-11-24T04:00:00Z"), done: ["quiz-show", "match-up"] }),
+    ],
+    today,
+  );
+  check(
+    "mission: the other open packs wait in mission order",
+    queue?.assignmentId === "soon" && same(queue.waiting, ["none", "overdue"]),
+    JSON.stringify(queue),
+  );
+
   const oldestOverdue = pickMission(
     [
       a("overdue-new", { dueDate: at("2026-11-20T04:00:00Z") }),

@@ -23,6 +23,59 @@
   color: var(--color-text-muted);
 }
 
+/* "Mission 1 of 3": only when more missions are waiting. */
+.order {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--color-lobby-chip);
+  border: 2px solid var(--color-card-border);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* "After this: Mixed Numbers Practice   +1 more" */
+.upNext {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 10px;
+  text-align: left;
+  border: 2px dashed var(--color-card-border);
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.upNext svg {
+  flex: none;
+}
+
+.upNextText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upNextText b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.more {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--color-lobby-chip);
+  border: 2px solid var(--color-card-border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
 .count b {
   color: var(--color-text);
 }

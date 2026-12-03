@@ -117,6 +117,8 @@ export interface StudentGames {
     done: TemplateId[];
     maxXp: number;
     board: Board;
+    /** The other open packs' assignment ids, next one first ([] when complete). */
+    waiting: string[];
   } | null;
 }
 
@@ -237,6 +239,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
       done: [...chosen.done],
       maxXp: missionMaxXp(chosen.games.map((game) => ({ game, cards: counts[game] }))),
       board,
+      waiting: pick.waiting,
     };
   }
 

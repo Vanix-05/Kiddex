@@ -66,6 +66,25 @@ describe('missionOf', () => {
     expect(missionOf(games({ mission: null }))).toMatchObject({ state: 'none', teacher: 'Ms. Cruz', hasLessons: true })
     expect(missionOf(games({ mission: null, lessons: [] }))).toMatchObject({ state: 'none', teacher: '', hasLessons: false })
   })
+
+  it('names the missions waiting after this one, in the server’s order', () => {
+    const data = games({
+      lessons: [
+        lesson(),
+        lesson({ assignmentId: 'A2', name: 'Mixed Numbers', dueDate: null }),
+        lesson({ assignmentId: 'A3', name: 'Plants', dueDate: '2026-12-01' }),
+      ],
+    })
+    data.mission!.waiting = ['A3', 'A2', 'gone']
+    expect(missionOf(data).waiting).toEqual([
+      { name: 'Plants', dueDate: '2026-12-01' },
+      { name: 'Mixed Numbers', dueDate: null },
+    ])
+  })
+
+  it('an older server without waiting: nothing waits', () => {
+    expect(missionOf(games()).waiting).toEqual([])
+  })
 })
 
 describe('saving a round', () => {
