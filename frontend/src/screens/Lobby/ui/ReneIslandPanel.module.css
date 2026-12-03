@@ -412,6 +412,157 @@
   }
 }
 
+/* ---------- Sideways Phone (iPhone 11/13, Android) ----------
+ * The map fills the full phone width (bigger labels, less overlap) and the
+ * extra height scrolls up and down (it opens at the top, by the Classroom). The destination card turns into two
+ * columns so Close and the action button always fit on screen.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .overlay {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stage {
+    width: max(100vw, calc(100svh * 16 / 9));
+    height: max(56.25vw, 100svh);
+  }
+
+  /* PixiJS blocks touch scrolling on its canvas; the map itself has no taps (labels are buttons). */
+  .canvasHost canvas {
+    touch-action: pan-x pan-y !important;
+  }
+
+  /* The title scrolls away with the map; the back button stays on screen. */
+  .topBar {
+    top: 8px;
+  }
+
+  .backBtn {
+    position: fixed;
+    top: 8px;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  .titleBadge {
+    padding: 6px 14px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+
+  .titleBadge svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mapPill {
+    padding: 3px 8px 3px 6px;
+    font-size: 11px;
+  }
+
+  .mapPill svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .soonBadge {
+    font-size: 8px;
+  }
+
+  .hereMarker {
+    font-size: 10px;
+  }
+
+  .dim {
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .card {
+    width: min(640px, 100%);
+    max-height: calc(100svh - 20px);
+    padding: 16px 20px 16px 16px;
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    grid-template-areas:
+      'icon  topics'
+      'tag   topics'
+      'soon  topics'
+      'title acts';
+    column-gap: 18px;
+    align-items: center;
+    border-radius: 22px;
+    box-shadow: 0 7px 0 var(--color-lobby-shadow);
+  }
+
+  .close {
+    top: 10px;
+    right: 10px;
+  }
+
+  .iconCircle {
+    grid-area: icon;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 8px;
+  }
+
+  .iconCircle svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .focusTag {
+    grid-area: tag;
+    justify-self: center;
+    margin-bottom: 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .soonBanner {
+    grid-area: soon;
+    margin: 4px 0 0;
+    font-size: 11px;
+  }
+
+  .cardTitle {
+    grid-area: title;
+    align-self: start;
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .topics {
+    grid-area: topics;
+    align-self: start;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 46px 0 10px;
+  }
+
+  .topics li {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .acts {
+    grid-area: acts;
+    justify-content: flex-end;
+    align-self: end;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 15px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backBtn,
   .mapPill {
