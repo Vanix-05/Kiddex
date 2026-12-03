@@ -211,12 +211,6 @@ export function MyRoomPanel({
     later(1800, () => setJustSaved(false))
   }
 
-  // Feed, Pet and Play Together are placeholders for now (Carlo 2026-11-30): they only say so.
-  const comingSoon = () => setSpeech('Coming soon!')
-  const handleFeed = comingSoon
-  const handlePet = comingSoon
-  const handlePlayTogether = comingSoon
-
   /** Tapping the character in the middle: a happy hop. */
   const handleTapCharacter = () => triggerReaction(`Hi, ${activeName}!`, 'Super Happy!', 'heart', 'bounce')
 
@@ -507,23 +501,10 @@ export function MyRoomPanel({
               <span className={styles.rugInner} />
             </div>
 
-            {/* Mobile Portrait: Feed + Pet + PLAY + Play Together directly below companion */}
+            {/* Mobile Portrait: name card (You) + PLAY directly below companion */}
             {!snapshotMode && (
               <div className={styles.mobileActions}>
-                {activeChar === 'hero' ? (
-                  <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />
-                ) : (
-                  <div className={styles.mobileCareRow}>
-                    <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
-                      <RoomIcon name="heart" size={18} />
-                      <span>Feed</span>
-                    </button>
-                    <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
-                      <LobbyIcon name="paw" size={18} />
-                      <span>Pet</span>
-                    </button>
-                  </div>
-                )}
+                {activeChar === 'hero' && <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />}
 
                 <button type="button" className={styles.playBtn} onClick={handlePlayGames}>
                   <LobbyIcon name="pad" size={22} />
@@ -531,10 +512,6 @@ export function MyRoomPanel({
                   <span aria-hidden="true">▶</span>
                 </button>
 
-                <button type="button" className={styles.togetherBtn} onClick={handlePlayTogether}>
-                  <RoomIcon name="users" size={20} />
-                  <span>Play Together</span>
-                </button>
               </div>
             )}
           </div>
@@ -578,32 +555,13 @@ export function MyRoomPanel({
                   <span className={styles.moodTag}>{mood}</span>
                 </button>
 
-                {activeChar === 'hero' ? (
-                  <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />
-                ) : (
-                  <>
-                    <button type="button" className={`${styles.careBtn} ${styles.careFeed}`} onClick={handleFeed}>
-                      <RoomIcon name="heart" size={18} />
-                      <span>Feed</span>
-                    </button>
-
-                    <button type="button" className={`${styles.careBtn} ${styles.carePet}`} onClick={handlePet}>
-                      <LobbyIcon name="paw" size={18} />
-                      <span>Pet</span>
-                    </button>
-                  </>
-                )}
+                {activeChar === 'hero' && <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />}
               </div>
 
               <button type="button" className={styles.playBtn} onClick={handlePlayGames}>
                 <LobbyIcon name="pad" size={20} />
                 <span>PLAY</span>
                 <span aria-hidden="true">▶</span>
-              </button>
-
-              <button type="button" className={styles.togetherBtn} onClick={handlePlayTogether}>
-                <RoomIcon name="users" size={18} />
-                <span>Play Together</span>
               </button>
             </aside>
           )}

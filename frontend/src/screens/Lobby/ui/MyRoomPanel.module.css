@@ -923,38 +923,7 @@
   color: var(--color-text);
 }
 
-/* Action Buttons (shared by Desktop Right Panel & Mobile) */
-.careBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45cqw;
-  height: max(36px, 2.7cqw);
-  border: 2.5px solid var(--color-card-border);
-  border-radius: var(--radius-pill);
-  font-size: max(12px, 0.98cqw);
-  font-weight: 800;
-  color: var(--color-text);
-  box-shadow: 0 3px 0 var(--color-lobby-shadow);
-  transition: transform 120ms ease;
-}
-
-.careBtn:hover {
-  transform: translateY(-2px);
-}
-
-.careBtn:active {
-  transform: translateY(1px);
-}
-
-.careFeed {
-  background: var(--color-tint-pink);
-}
-
-.carePet {
-  background: var(--color-tint-mint);
-}
-
+/* PLAY button (shared by Desktop Right Panel & Mobile) */
 .playBtn {
   display: flex;
   align-items: center;
@@ -979,27 +948,6 @@
 
 .playBtn:active {
   transform: translateY(1px);
-}
-
-.togetherBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45cqw;
-  height: max(36px, 2.75cqw);
-  padding: 0 0.8cqw;
-  border: 2.5px solid var(--color-card-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-tint-lavender);
-  color: var(--color-text);
-  font-size: max(11px, 0.92cqw);
-  font-weight: 800;
-  box-shadow: 0 3px 0 var(--color-lobby-shadow);
-  transition: transform 120ms ease;
-}
-
-.togetherBtn:hover {
-  transform: translateY(-2px);
 }
 
 /* ---------- Bottom Corners (Desktop) ---------- */
@@ -1418,28 +1366,9 @@
     margin-top: 10px;
   }
 
-  .mobileCareRow {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  .mobileActions .careBtn {
-    height: 46px;
-    font-size: 15px;
-    gap: 6px;
-  }
-
   .mobileActions .playBtn {
     height: 50px;
     font-size: 18px;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .mobileActions .togetherBtn {
-    height: 46px;
-    font-size: 15px;
     gap: 8px;
     width: 100%;
   }
@@ -1516,8 +1445,9 @@
 /* Sideways phones: the lockers sit between the two side panels, and the small
    buddy picture card goes (the character is in the middle of the room already). */
 @media (orientation: landscape) and (max-height: 500px) {
+  /* The picture stays on phones too: tap it for My Character & Closet (lockers). */
   .portraitFrame {
-    display: none;
+    height: 72px;
   }
   .lockersDesktop {
     width: 58%;
@@ -1546,15 +1476,11 @@
   }
 }
 
-/* Very short phone screens (browser bars showing): the right panel stays above Dress Up. */
+/* Very short phone screens (browser bars showing). */
 @media (orientation: landscape) and (max-height: 345px) {
   .rightActions {
     gap: 4px;
     padding: 6px;
-  }
-  .careBtn,
-  .togetherBtn {
-    height: 30px;
   }
   .playBtn {
     height: 36px;
@@ -1704,4 +1630,39 @@
   .nameSwitchOn i {
     left: 11px;
   }
+}
+
+/* Sideways phones: the right panel (switch, picture, name card, PLAY) stays above Dress Up,
+   and My Character & Closet shows all 6 lockers without scrolling. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .nameCard { gap: 1px; padding: 5px 9px; border-radius: 12px; }
+  .nameLabel { font-size: 9.5px; }
+  .nameValue { font-size: 14px; }
+  .nameRow { margin-top: 2px; padding-top: 4px; }
+  .nameText { font-size: 12px; }
+  .nameText small { font-size: 9.5px; }
+  .subCard { width: min(620px, 100%); max-height: 94svh; padding: 14px 18px; }
+  .subTitle { font-size: 1.15rem; padding: 0 40px; }
+  .subDesc { margin-top: 2px; font-size: 12.5px; }
+  .charSwitchRow { margin-top: 8px; }
+  .subGrid { margin-top: 8px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .subTile { min-height: 44px; padding: 6px 8px; }
+  .modalActions { margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .rightActions { gap: 3px; padding: 4px; }
+  .cycleBtn { width: 28px; height: 28px; font-size: 19px; }
+  .portraitFrame { height: 30px; }
+  .rightActions .playBtn { height: 32px; }
+  .bottomPillMain { min-height: 44px; height: 44px; }
+  .nameCard { padding: 3px 8px; }
+  .nameRow { padding-top: 2px; }
+  .subCard { padding: 10px 14px; }
+  .subClose { top: 6px; right: 6px; width: 38px; height: 38px; }
+  .subTitle { font-size: 1rem; }
+  .subDesc { font-size: 11.5px; }
+  .charSwitchRow, .subGrid, .modalActions { margin-top: 6px; }
+  .charSwitchBtn { min-height: 36px; }
+  .subTile { gap: 0; min-height: 40px; padding: 3px 6px; font-size: 13px; }
+  .saveSlotBtn, .modalActions .playBtn { min-height: 40px; height: 40px; }
 }
