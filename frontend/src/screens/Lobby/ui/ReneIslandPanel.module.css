@@ -1,0 +1,420 @@
+/*
+ * Full-bleed 16:9 KIDDEX Rene Island interactive map overlay.
+ * Uses only theme CSS variables (--color-*) for colors.
+ * All interactive controls and map labels maintain at least a 44px tap target.
+ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: var(--color-lobby-sea);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: relative;
+  width: min(100vw, calc(100svh * 16 / 9));
+  height: min(100svh, calc(100vw * 9 / 16));
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--color-lobby-sea);
+}
+
+.canvasHost {
+  position: absolute;
+  inset: 0;
+}
+
+.canvasHost canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Minimal Top Map Bar ---------- */
+
+.topBar {
+  position: absolute;
+  top: max(6px, 1.5cqw);
+  left: max(8px, 1.8cqw);
+  right: max(8px, 1.8cqw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.backBtn {
+  position: absolute;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45cqw;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35cqw 1cqw;
+  font-family: var(--font-display);
+  font-size: clamp(12px, 1.08cqw, 17px);
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.backBtn:hover {
+  transform: translateY(-1px);
+  background: var(--color-label-pill-bg);
+}
+
+.backBtn:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.titleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  padding: 0.42cqw 1.45cqw;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.85cqw, 28px);
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 1.05cqw;
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+}
+
+/* ---------- 19 On-Map Rounded Cream Labels (>=44px tap targets) ---------- */
+
+.labelsLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Transparent >=44px button keeps touch target compliant while inner pill stays compact */
+.mapLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mapLabel:hover,
+.mapLabelActive {
+  z-index: 2;
+}
+
+.mapLabel:focus-visible {
+  outline: none;
+}
+
+.mapLabel:focus-visible .mapPill {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.mapPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35cqw;
+  padding: 0.24cqw 0.68cqw 0.26cqw 0.52cqw;
+  font-family: var(--font-display);
+  font-size: clamp(10px, 0.94cqw, 15px);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: var(--color-label-pill-bg);
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+  box-shadow: 0 2.5px 0 var(--color-lobby-shadow);
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+/* Micro tag tucked neatly under unfinished destination pills before travel */
+.soonBadge {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 2px);
+  transform: translateX(-50%);
+  padding: 0 0.42cqw;
+  font-size: clamp(7px, 0.56cqw, 9.5px);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--color-warn-text);
+  background: var(--color-warn-bg);
+  border: 1.5px solid var(--color-warn-line);
+  border-radius: 999px;
+}
+
+/* Idle "You're here" pill pointing softly up to the companion's feet */
+.hereMarker {
+  position: absolute;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+  padding: 0.16cqw 0.58cqw;
+  font-family: var(--font-display);
+  font-size: clamp(9px, 0.78cqw, 12.5px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-button-text);
+  background: var(--color-title-pill-bg);
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--color-lobby-shadow);
+  z-index: 4;
+}
+
+.hereMarker::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: var(--color-card-border);
+}
+
+.mapPill svg {
+  width: clamp(13px, 1.2cqw, 19px);
+  height: clamp(13px, 1.2cqw, 19px);
+  flex: none;
+}
+
+.mapLabel:hover .mapPill {
+  transform: translateY(-1px) scale(1.04);
+  background: var(--color-title-pill-bg);
+}
+
+/* Thin amber highlight when destination is active or opened */
+.mapLabelActive .mapPill {
+  background: var(--color-title-pill-bg);
+  border-color: var(--color-selected);
+  box-shadow:
+    0 0 0 2px var(--color-story-chip),
+    0 2.5px 0 var(--color-lobby-shadow);
+  transform: translateY(-1px) scale(1.05);
+}
+
+/* ---------- Selected Destination Card ---------- */
+
+.dim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--color-lobby-dim);
+}
+
+.card {
+  position: relative;
+  width: min(430px, 100%);
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  padding: 26px 24px 22px;
+  text-align: center;
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 3.5px solid var(--color-card-border);
+  border-radius: 26px;
+  box-shadow: 0 10px 0 var(--color-lobby-shadow);
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-card-border);
+  background: var(--color-label-pill-bg);
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-title-pill-bg);
+}
+
+.iconCircle {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--color-tint-mint);
+  border: 3px solid var(--color-card-border);
+}
+
+.focusTag {
+  display: inline-block;
+  padding: 3px 12px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: var(--color-title-pill-bg);
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+}
+
+.soonBanner {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-warn-text);
+}
+
+.cardTitle {
+  margin: 2px 0 12px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.topics li {
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 2px solid var(--color-input-border);
+  border-radius: 999px;
+}
+
+.acts {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 10px 22px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-label-pill-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-lobby-shadow);
+  cursor: pointer;
+}
+
+.btnPrimary {
+  color: var(--color-button-text);
+  background: var(--color-button-bg);
+  border-color: var(--color-card-border);
+}
+
+.btnPrimary:hover {
+  background: var(--color-button-bg-hover);
+}
+
+.btnGreen {
+  color: var(--color-text-on-dark);
+  background: var(--color-new-student-button);
+  border-color: var(--color-new-student-button-edge);
+}
+
+/* ---------- Portrait / Narrow Phone Viewport ---------- */
+@media (max-width: 767px) and (orientation: portrait) {
+  .overlay {
+    display: block;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stage {
+    width: max(100vw, calc(84svh * 16 / 9));
+    height: max(56.25vw, 84svh);
+    margin: auto;
+  }
+
+  .topBar {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+  }
+
+  .backBtn {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .titleBadge {
+    padding: 8px 16px;
+    font-size: 17px;
+    border-radius: 14px;
+  }
+
+  .mapPill {
+    padding: 4px 9px 4px 7px;
+    font-size: 11px;
+  }
+
+  .mapPill svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backBtn,
+  .mapPill {
+    transition: none;
+  }
+}

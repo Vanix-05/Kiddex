@@ -20,8 +20,8 @@ import { LobbyIcon, type LobbyIconName } from './ui/icons'
 import { MissionCard } from './ui/MissionCard'
 import { MyRoomPanel } from './ui/MyRoomPanel'
 import type { StudentStats } from './stats/studentStats'
+import { ReneIslandPanel } from './ui/ReneIslandPanel'
 import { OpeningClassroom } from './OpeningClassroom'
-import { SettingsCard } from './ui/SettingsCard'
 import { StarShopCard } from './ui/StarShopCard'
 import { Toast } from './ui/Toast'
 import { useLobbyCast, type LobbyStudent } from './useLobbyCast'
@@ -36,7 +36,7 @@ import styles from './LobbyScreen.module.css'
 import { onViewportChange } from '../../hooks/viewportChange'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'door' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
+  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
   | { type: 'buddy'; id: string }
   | { type: 'soon'; kind: SoonKind }
 
@@ -574,7 +574,16 @@ export function MainLobby({
             />
           )}
           {card?.type === 'shop' && <StarShopCard stars={viewer ? undefined : data.student.stars + bonusStars} onClose={close} />}
-          {card?.type === 'door' && <DoorCard onGo={() => soon('island')} onClose={close} />}
+          {card?.type === 'door' && <DoorCard onGo={() => setCard({ type: 'island' })} onClose={close} />}
+          {card?.type === 'island' && (
+            <ReneIslandPanel
+              companion={{ picture: cast.me?.buddy ?? null, ollie: cast.ollie }}
+              lessMotion={settings.motion === 'less'}
+              onClose={close}
+              onAllGames={() => allGames(null)}
+              onMyRoom={() => (student ? setCard({ type: 'myRoom' }) : close())}
+            />
+          )}
           {card?.type === 'mission' && (
             <MissionCard mission={mission} viewOnly={viewOnly} onPlay={startMission} onAllGames={() => allGames(null)} onClose={close} />
           )}

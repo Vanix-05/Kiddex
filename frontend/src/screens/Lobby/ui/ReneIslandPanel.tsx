@@ -1,0 +1,230 @@
+import { useEffect, useRef, useState } from 'react'
+import { onViewportChange } from '../../../hooks/viewportChange'
+import type { CompanionArt } from '../game/drawIslandMap'
+import { IslandMapGame } from '../game/IslandMapGame'
+import {
+  ISLAND_H,
+  ISLAND_LANDMARKS,
+  ISLAND_W,
+  LANDMARK_BY_ID,
+  type IslandLandmarkId,
+  type IslandPt,
+} from '../game/islandMapData'
+import { IslandIcon } from './islandIcons'
+import styles from './ReneIslandPanel.module.css'
+
+/**
+ * Expanded 16:9 Rene Island map view opened from the Classroom door.
+ * Starts the Student's saved companion at the Classroom doorstep, shows an
+ * idle "You're here" marker, draws glowing path dots and walks along the
+ * shared path network when any destination is tapped, pulses an arrival ring,
+ * and opens the destination card once upon arrival.
+ */
+export function ReneIslandPanel({
+  companion,
+  lessMotion,
+  onClose,
+  onAllGames,
+  onMyRoom,
+}: {
+  companion: CompanionArt
+  lessMotion: boolean
+  onClose: () => void
+  onAllGames: () => void
+  onMyRoom: () => void
+}) {
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const gameRef = useRef<IslandMapGame | null>(null)
+  const initialRef = useRef({ companion, lessMotion })
+
+  const [activeId, setActiveId] = useState<IslandLandmarkId | null>(null)
+  const [idlePos, setIdlePos] = useState<IslandPt | null>(null)
+  const [openedId, setOpenedId] = useState<IslandLandmarkId | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+
+    const created = new IslandMapGame(host, {
+      lessMotion: initialRef.current.lessMotion,
+      companion: initialRef.current.companion,
+      onActiveChange: (id) => setActiveId(id),
+      onIdleChange: (pos) => setIdlePos(pos),
+      onArrive: (id) => setOpenedId(id),
+      onFailed: () => setFailed(true),
+    })
+    gameRef.current = created
+    void created.start()
+
+    // On portrait phones, center the scrollable stage horizontally on the central village.
+    const overlay = overlayRef.current
+    if (overlay && overlay.scrollWidth > overlay.clientWidth) {
+      overlay.scrollLeft = (overlay.scrollWidth - overlay.clientWidth) / 2
+    }
+
+    return () => {
+      created.destroy()
+      gameRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    gameRef.current?.setLessMotion(lessMotion)
+  }, [lessMotion])
+
+  useEffect(() => {
+    gameRef.current?.setCompanionArt(companion)
+  }, [companion])
+
+  useEffect(() => {
+    gameRef.current?.setModalHighlight(openedId)
+  }, [openedId])
+
+  useEffect(() => onViewportChange(() => gameRef.current?.fit()), [])
+
+  // Escape closes an open destination card first, then returns to the classroom.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      if (openedId) setOpenedId(null)
+      else onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [openedId, onClose])
+
+  const handleSelect = (id: IslandLandmarkId) => {
+    setOpenedId(null)
+    gameRef.current?.walkTo(id)
+  }
+
+  const opened = openedId ? LANDMARK_BY_ID[openedId] : null
+
+  const runAction = () => {
+    if (!opened) return
+    if (opened.actionKind === 'classroom') {
+      onClose()
+      return
+    }
+    if (opened.actionKind === 'myRoom') {
+      onMyRoom()
+      return
+    }
+    if (opened.actionKind === 'games') {
+      onAllGames()
+      return
+    }
+    setOpenedId(null)
+  }
+
+  return (
+    <div ref={overlayRef} className={styles.overlay} role="dialog" aria-modal="true" aria-label="Rene Island map">
+      <div className={styles.stage}>
+        <div ref={hostRef} className={styles.canvasHost} />
+
+        <header className={styles.topBar}>
+          <button type="button" className={styles.backBtn} onClick={onClose}>
+            ← Classroom
+          </button>
+          <div className={styles.titleBadge}>
+            <IslandIcon name="palm" size={24} />
+            <span>Rene Island</span>
+          </div>
+        </header>
+
+        <div className={styles.labelsLayer}>
+          {idlePos && !activeId && !openedId && (
+            <div
+              className={styles.hereMarker}
+              style={{
+                left: `${(idlePos.x / ISLAND_W) * 100}%`,
+                top: `${((idlePos.y + 18) / ISLAND_H) * 100}%`,
+              }}
+              aria-hidden="true"
+            >
+              You’re here
+            </div>
+          )}
+
+          {ISLAND_LANDMARKS.map((lm) => {
+            const isActive = activeId === lm.id || openedId === lm.id
+            return (
+              <button
+                key={lm.id}
+                type="button"
+                className={`${styles.mapLabel} ${isActive ? styles.mapLabelActive : ''}`}
+                style={{
+                  left: `${(lm.labelX / ISLAND_W) * 100}%`,
+                  top: `${(lm.labelY / ISLAND_H) * 100}%`,
+                }}
+                aria-label={lm.comingSoon ? `${lm.label} (Coming soon)` : lm.label}
+                onClick={() => handleSelect(lm.id)}
+              >
+                <span className={styles.mapPill}>
+                  <IslandIcon name={lm.icon} />
+                  <span>{lm.label}</span>
+                  {lm.comingSoon && <span className={styles.soonBadge}>Coming soon</span>}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {failed && (
+          <div className={styles.dim}>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Rene Island</h2>
+              <p>Graphics acceleration is needed to view the island map.</p>
+              <div className={styles.acts}>
+                <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onClose}>
+                  Back to Classroom
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {opened && (
+        <div
+          className={styles.dim}
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setOpenedId(null)
+          }}
+        >
+          <div className={styles.card} role="dialog" aria-modal="true" aria-label={opened.label}>
+            <button type="button" className={styles.close} onClick={() => setOpenedId(null)} aria-label="Close">
+              ✕
+            </button>
+            <div className={styles.iconCircle}>
+              <IslandIcon name={opened.icon} size={42} />
+            </div>
+            <span className={styles.focusTag}>{opened.focusTitle}</span>
+            {opened.comingSoon && <p className={styles.soonBanner}>Coming soon</p>}
+            <h2 className={styles.cardTitle}>{opened.label}</h2>
+            <ul className={styles.topics}>
+              {opened.topics.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+            <div className={styles.acts}>
+              <button type="button" className={styles.btn} onClick={() => setOpenedId(null)}>
+                Close
+              </button>
+              <button
+                type="button"
+                className={`${styles.btn} ${opened.actionKind === 'classroom' ? styles.btnGreen : styles.btnPrimary}`}
+                onClick={runAction}
+              >
+                {opened.actionLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
