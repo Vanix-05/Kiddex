@@ -10,13 +10,13 @@ import { RoomIcon, type RoomIconName } from './roomIcons'
 import styles from './MyRoomPanel.module.css'
 import { DressUp } from './DressUp'
 import { SnapshotCamera } from '../snapshot/SnapshotCamera'
-import { DecorateWindow } from '../decorate/DecorateWindow'
+import { ShopWindow } from '../shop/ShopWindow'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
 /** Who stands in the room: the buddy, the kid, or both together. */
 type ActiveCharacter = 'hero' | 'buddy' | 'both'
-type SubModal = 'stats' | 'decorate' | 'wardrobe' | null
+type SubModal = 'stats' | 'shop' | 'wardrobe' | null
 
 interface LockerDef {
   id: string
@@ -87,6 +87,7 @@ export function MyRoomPanel({
   onSaveLook,
   onShowName,
   sampleStats,
+  startInShop = false,
 }: {
   student: LobbyStudent
   progress: StudentProgress
@@ -99,9 +100,11 @@ export function MyRoomPanel({
   onShowName?: (shown: boolean) => void
   /** The dev Lobby's sample Stats (no backend there). A Student's come from the server. */
   sampleStats?: StudentStats
+  /** Open straight into the Star Shop (the Lobby's Star Shop sign's "Go to My Room"). */
+  startInShop?: boolean
 }) {
   const [activeChar, setActiveChar] = useState<ActiveCharacter>('buddy')
-  const [subModal, setSubModal] = useState<SubModal>(null)
+  const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [openLockers, setOpenLockers] = useState<Record<string, boolean>>({})
   const [savedSlot, setSavedSlot] = useState<string>(readSavedSlot)
   const [justSaved, setJustSaved] = useState(false)
@@ -460,13 +463,13 @@ export function MyRoomPanel({
               <button
                 type="button"
                 className={styles.sideNavBtn}
-                style={{ '--nav-bg': 'var(--color-tint-pink)' } as CSSProperties}
-                onClick={() => setSubModal('decorate')}
+                style={{ '--nav-bg': 'var(--color-tint-peach)' } as CSSProperties}
+                onClick={() => setSubModal('shop')}
               >
                 <span className={styles.sideNavIcon}>
-                  <RoomIcon name="sofa" size={22} />
+                  <RoomIcon name="store" size={22} />
                 </span>
-                <span className={styles.sideNavLabel}>Decorate</span>
+                <span className={styles.sideNavLabel}>Shop</span>
               </button>
             </aside>
           )}
@@ -600,9 +603,9 @@ export function MyRoomPanel({
                 <RoomIcon name="camera" size={18} />
                 <span>Snapshot</span>
               </button>
-              <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('decorate')}>
-                <RoomIcon name="sofa" size={18} />
-                <span>Decorate</span>
+              <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('shop')}>
+                <RoomIcon name="store" size={18} />
+                <span>Shop</span>
               </button>
               <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('wardrobe')}>
                 <span className={styles.avaTiny}>
@@ -631,9 +634,9 @@ export function MyRoomPanel({
 
         {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
 
-        {/* ---------- Sub-modals (Stats; Decorate; Wardrobe & Character Switcher) ---------- */}
+        {/* ---------- Sub-modals (Stats; Star Shop; Wardrobe & Character Switcher) ---------- */}
         {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}
-        {subModal === 'decorate' && <DecorateWindow onClose={() => setSubModal(null)} />}
+        {subModal === 'shop' && <ShopWindow stars={progress.stars} onClose={() => setSubModal(null)} />}
         {subModal === 'wardrobe' && (
           <div
             className={styles.subBackdrop}

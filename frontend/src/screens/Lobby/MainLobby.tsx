@@ -38,6 +38,8 @@ import { onViewportChange } from '../../hooks/viewportChange'
 
 type Card =
   | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
+  /** My Room opened from the Star Shop sign: starts in the shop. */
+  | { type: 'myRoom'; shop: true }
   | { type: 'buddy'; id: string }
   | { type: 'soon'; kind: SoonKind }
 
@@ -45,7 +47,7 @@ type Card =
 const ZONE_UI: Record<ZoneId, { name: string; sub?: string; icon: LobbyIconName; tint?: string }> = {
   ollie: { name: 'Ollie', icon: 'owl' },
   // The corners don't start games (every game is in All games): each one does its own small thing.
-  shop: { name: 'Star Shop', sub: 'Trade stars for new looks', icon: 'star', tint: '--color-tint-peach' },
+  shop: { name: 'Star Shop', sub: 'Now in My Room!', icon: 'star', tint: '--color-tint-peach' },
   stage: { name: 'Prize Wheel', icon: 'wheel', tint: '--color-tint-lavender' },
   match: { name: 'Class Garden', icon: 'sprout', tint: '--color-tint-mint' },
   door: { name: 'Outside', sub: 'To the island', icon: 'palm' },
@@ -316,7 +318,7 @@ export function MainLobby({
             else setCard({ type: 'wheel' })
           }
           else if (id === 'match') setCard({ type: 'garden' })
-          // The Star Shop: a Coming soon card (also in the Teacher's view, without the stars line).
+          // The Star Shop sign: the shop moved to My Room (the Teacher's view only says so).
           else if (id === 'shop') setCard({ type: 'shop' })
         },
         atDoor: () => setCard({ type: 'door' }),
@@ -574,7 +576,9 @@ export function MainLobby({
               onClose={close}
             />
           )}
-          {card?.type === 'shop' && <StarShopCard stars={viewer ? undefined : data.student.stars + bonusStars} onClose={close} />}
+          {card?.type === 'shop' && (
+            <StarShopCard onGo={student && !viewer ? () => setCard({ type: 'myRoom', shop: true }) : undefined} onClose={close} />
+          )}
           {card?.type === 'door' && <DoorCard onGo={() => setCard({ type: 'island' })} onClose={close} />}
           {card?.type === 'island' && (
             <ReneIslandPanel
@@ -621,6 +625,7 @@ export function MainLobby({
               onSaveLook={(look) => onSaveLook?.(look)}
               onShowName={onShowName}
               sampleStats={sampleStats}
+              startInShop={'shop' in card}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}
