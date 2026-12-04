@@ -43,6 +43,11 @@ export interface CharacterPicture {
    * legs and arms on a walk. Drawn back to front: legs, core, arms, front.
    */
   limbs?: Limbs
+  /**
+   * A buddy (a picture that isn't cut into layers): its eyes shut, as a small
+   * patch in picture px, shown for a blink. Null if it couldn't be cut.
+   */
+  blink?: LimbLayer | null
 }
 
 /** One layer, trimmed to what is drawn in it. Places are in picture px. */
@@ -67,6 +72,11 @@ export interface Limbs {
   armRight: LimbLayer
   /** The torso drawn over the arms (some tops), or null. */
   front: LimbLayer | null
+  /**
+   * The eyes shut (a blink): only the small patch where the shut head differs
+   * from the open one, placed in the head layer's px. Null if it couldn't be cut.
+   */
+  blink: LimbLayer | null
 }
 
 /** Rigs are drawn on a 5000 x 5000 board. */
@@ -167,6 +177,25 @@ async function render(id: CompanionId, element: ReactElement, split?: RigPivots)
     if (!ctx) throw new Error('No 2D canvas')
     ctx.drawImage(image, 0, 0, width, height)
 
+    // A buddy's blink: the whole picture again with the eyes shut, kept only where it differs.
+    // (A cut kid gets its blink with its layers, below.) Extra: on a failure, no blinks.
+    let blink: LimbLayer | null = null
+    if (!split) {
+      try {
+        const shut = copy.cloneNode(true) as SVGSVGElement
+        if (shutEyes(shut)) {
+          const shutImage = await loadSvg(new XMLSerializer().serializeToString(shut))
+          const shutCanvas = document.createElement('canvas')
+          shutCanvas.width = width
+          shutCanvas.height = height
+          shutCanvas.getContext('2d')?.drawImage(shutImage, 0, 0, width, height)
+          blink = diffPatch(canvas, shutCanvas)
+        }
+      } catch (e) {
+        console.warn('[lobby] buddy blink skipped:', e)
+      }
+    }
+
     // If the walking layers can't be cut (seen on some iPhones), the kid still
     // comes in whole and just doesn't swing their legs and arms.
     let limbs: Limbs | undefined
@@ -181,6 +210,7 @@ async function render(id: CompanionId, element: ReactElement, split?: RigPivots)
     return {
       canvas,
       limbs,
+      blink,
       url: canvas.toDataURL('image/png'),
       anchorX: (feetX - x) / w,
       anchorY: (feetY - y) / h,
@@ -234,6 +264,21 @@ async function cutLimbs(
   width: number,
   height: number,
 ): Promise<Limbs> {
+  const drawHead = async (shut: boolean) => {
+    const copy = svg.cloneNode(true) as SVGSVGElement
+    const target = layerGroups(copy).head
+    if (!target) return null
+    keepOnly(copy, target)
+    if (shut) shutEyes(copy)
+    const image = await loadSvg(new XMLSerializer().serializeToString(copy))
+    const full = document.createElement('canvas')
+    full.width = width
+    full.height = height
+    const ctx = full.getContext('2d', { willReadFrequently: true })
+    if (!ctx) throw new Error('No 2D canvas')
+    ctx.drawImage(image, 0, 0, width, height)
+    return full
+  }
   const draw = async (keep: LayerName | 'core', pivot: readonly [number, number] | null): Promise<LimbLayer | null> => {
     const copy = svg.cloneNode(true) as SVGSVGElement
     const groups = layerGroups(copy)
@@ -287,7 +332,92 @@ async function cutLimbs(
     draw('front', null),
   ])
   if (!legLeft || !legRight || !core || !head || !armLeft || !armRight) throw new Error('Kid layers missing')
-  return { legLeft, legRight, core, head, armLeft, armRight, front }
+  // A blink is extra: if it can't be cut, the kid just doesn't blink.
+  let blink: LimbLayer | null = null
+  try {
+    const shut = await drawHead(true)
+    if (shut) blink = diffPatch(head.canvas, shut)
+  } catch (e) {
+    console.warn('[lobby] kid blink skipped:', e)
+  }
+  return { legLeft, legRight, core, head, armLeft, armRight, front, blink }
+}
+
+/** The closed eye's line width, as a share of the eye's half-width (the happy eyes' 46 on an rx of 155). */
+const SHUT_LINE = 0.3
+
+/**
+ * Shuts both eyes for a blink, on any traced rig (kids and buddies): each eyelid
+ * (the same lid, in the same recolored skin or fur, the live rig blinks with)
+ * slides down over the eye, a patch of that color hides the eye's own outline,
+ * and a soft curved line in the rig's outline color is drawn where the lashes meet.
+ * Returns false if the rig has no eyelids.
+ */
+function shutEyes(svg: SVGSVGElement): boolean {
+  const NS = 'http://www.w3.org/2000/svg'
+  let shut = false
+  for (const lid of svg.querySelectorAll('[data-rig="lidLeft"], [data-rig="lidRight"]')) {
+    const t = lid.getAttribute('transform') ?? ''
+    const m = /translate\(\s*([-\d.e]+)[\s,]+([-\d.e]+)\s*\)/.exec(t)
+    // FaceOverlay's lid: a skin rect (x = -2.4 rx, height = 2.6 ry), then the lash line.
+    const [skinRect, lashRect] = lid.querySelectorAll('rect')
+    // The lid's eye group: lid -> clipped group -> eyeLeft / eyeRight.
+    const eye = lid.parentElement?.parentElement
+    if (!m || !skinRect || !eye) continue
+    const rx = -Number(skinRect.getAttribute('x')) / 2.4
+    const ry = Number(skinRect.getAttribute('height')) / 2.6
+    if (!(rx > 0 && ry > 0)) continue
+    const cx = Number(m[1])
+    // The open lid's edge sits just above the eye (useSpringRig: top - 30);
+    // shut, it is just below it (2 * ry + 60 further down).
+    const cy = Number(m[2]) + 30 + ry
+    lid.setAttribute('transform', t.replace(m[0], `translate(${m[1]} ${Number(m[2]) + 2 * ry + 60})`))
+    const patch = document.createElementNS(NS, 'ellipse')
+    patch.setAttribute('cx', String(cx))
+    patch.setAttribute('cy', String(cy))
+    patch.setAttribute('rx', String(rx + 22))
+    patch.setAttribute('ry', String(ry + 22))
+    patch.setAttribute('fill', skinRect.getAttribute('fill') ?? '#FEF0E9')
+    const line = document.createElementNS(NS, 'path')
+    const y0 = cy + ry * 0.12
+    line.setAttribute('d', `M${cx - rx * 0.95},${y0} Q${cx},${cy + ry * 0.55} ${cx + rx * 0.95},${y0}`)
+    line.setAttribute('fill', 'none')
+    line.setAttribute('stroke', lashRect?.getAttribute('fill') ?? '#7B5062')
+    line.setAttribute('stroke-width', String(Math.round(rx * SHUT_LINE)))
+    line.setAttribute('stroke-linecap', 'round')
+    eye.append(patch, line)
+    shut = true
+  }
+  return shut
+}
+
+/** The smallest box where `b` differs from `a` (both the same size), cut from `b`. */
+function diffPatch(a: HTMLCanvasElement, b: HTMLCanvasElement): LimbLayer | null {
+  const { width, height } = a
+  const da = a.getContext('2d', { willReadFrequently: true })?.getImageData(0, 0, width, height).data
+  const db = b.getContext('2d', { willReadFrequently: true })?.getImageData(0, 0, width, height).data
+  if (!da || !db) return null
+  let x0 = width
+  let y0 = height
+  let x1 = -1
+  let y1 = -1
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const k = (j * width + i) * 4
+      if (da[k] !== db[k] || da[k + 1] !== db[k + 1] || da[k + 2] !== db[k + 2] || da[k + 3] !== db[k + 3]) {
+        if (i < x0) x0 = i
+        if (i > x1) x1 = i
+        if (j < y0) y0 = j
+        if (j > y1) y1 = j
+      }
+    }
+  }
+  if (x1 < 0) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = x1 - x0 + 1
+  canvas.height = y1 - y0 + 1
+  canvas.getContext('2d')?.drawImage(b, -x0, -y0)
+  return { canvas, x: x0, y: y0, pivotX: 0, pivotY: 0 }
 }
 
 /** Pieces a drawing points to (clips, gradients): never removed, they draw nothing themselves. */

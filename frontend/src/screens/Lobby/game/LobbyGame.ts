@@ -1012,6 +1012,7 @@ export class LobbyGame {
     else if (walker.buddy) walker.buddy.jump = 0.5
     if (walker === this.me && part === 'kid' && this.happyTexture) {
       faceSprite(walker.kid).texture = this.happyTexture
+      walker.kid.blinkOff = true
       this.happyLeft = HAPPY_S
     }
   }
@@ -1166,7 +1167,10 @@ export class LobbyGame {
 
     if (this.happyLeft > 0) {
       this.happyLeft -= dt
-      if (this.happyLeft <= 0 && this.calmTexture) faceSprite(me.kid).texture = this.calmTexture
+      if (this.happyLeft <= 0 && this.calmTexture) {
+        faceSprite(me.kid).texture = this.calmTexture
+        me.kid.blinkOff = false
+      }
     }
 
     const marker = this.marker
@@ -1380,6 +1384,10 @@ function convexHull(points: [number, number][]): [number, number][] {
 function figureArt(picture: CharacterPicture, texture: (canvas: HTMLCanvasElement) => Texture): FigureArt {
   const art: FigureArt = { texture: texture(picture.canvas), anchorX: picture.anchorX, anchorY: picture.anchorY, bodyPx: picture.bodyPx }
   const l = picture.limbs
+  if (picture.blink) {
+    const b = picture.blink
+    art.blink = { texture: texture(b.canvas), x: b.x, y: b.y, pivotX: 0, pivotY: 0 }
+  }
   if (l) {
     const piece = (p: typeof l.core): LimbPiece => ({ texture: texture(p.canvas), x: p.x, y: p.y, pivotX: p.pivotX, pivotY: p.pivotY })
     art.limbs = {
@@ -1390,6 +1398,7 @@ function figureArt(picture: CharacterPicture, texture: (canvas: HTMLCanvasElemen
       armLeft: piece(l.armLeft),
       armRight: piece(l.armRight),
       front: l.front ? piece(l.front) : null,
+      blink: l.blink ? piece(l.blink) : null,
     }
   }
   return art

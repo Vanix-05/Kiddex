@@ -84,7 +84,7 @@ export function spotOf(p: { x: number; y: number; seat: number | null }): FloorS
 /** At most this many characters (backend lobbyRooms.ts MESSAGE_MAX). */
 export const MESSAGE_MAX = 80
 /** How long Ollie's speech bubble stays (its timer bar runs down in this time). */
-export const SAY_MS = 8000
+export const SAY_MS = 15000
 
 /** A message as the server will keep it (backend readMessage): one line, single spaces, trimmed. */
 export function cleanMessage(text: string): string {

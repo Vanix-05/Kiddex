@@ -23,6 +23,8 @@ export interface FigureArt {
   bodyPx: number
   /** The kid cut into layers (legs and arms move on a walk); without it, one flat picture. */
   limbs?: LimbArt
+  /** A flat picture's eyes shut, in picture px (a buddy's blink). A cut kid's is in `limbs`. */
+  blink?: LimbPiece | null
 }
 
 /** One layer of a cut kid: its texture, top-left and joint, in picture px. */
@@ -42,6 +44,8 @@ export interface LimbArt {
   armLeft: LimbPiece
   armRight: LimbPiece
   front: LimbPiece | null
+  /** The eyes shut, in the head layer's px (a blink), or null. */
+  blink: LimbPiece | null
 }
 
 /** The moving layers of a cut kid. */
@@ -51,7 +55,13 @@ interface LimbSprites {
   head: Sprite
   armLeft: Sprite
   armRight: Sprite
+  /** The eyes-shut patch, drawn just over the head and moved with it; shown for a blink. */
+  blink: Sprite | null
   headX: number
+  /** Where the head and arms rest, picture px (they rise a little on a breath in). */
+  headY: number
+  armLeftY: number
+  armRightY: number
   /** Where the kid looks, -1 (left) to 1 (right), easing toward the walking side. */
   look: number
   /** Where each leg rests (its joint), in picture px. */
@@ -121,6 +131,12 @@ const GLIDE_RATE = 9
 const LID_FILL = 0xfef3e2
 const LID_LINE = 0x6b4a33
 const BLINK_S = 0.2
+/** A kid's or buddy's blink: the shut eyes show this long (the live rig's lid is shut about 0.13s). */
+const KID_BLINK_S = 0.14
+/** A kid breathing while standing: the head and shoulders rise this share of the body height. */
+const BREATH_RISE = 0.01
+/** ...and the whole body breathes a little more than before (was 0.012; Ollie's is 0.015). */
+const KID_BREATH_SQUASH = 0.018
 
 /** Who sits where. Shared by everyone in the room. */
 export type SeatBook = Map<Seat, Walker>
@@ -165,6 +181,10 @@ export interface Figure {
   wasMoving: boolean
   /** Eyelids (Ollie): children of the body, so they flip and squash with it. */
   lids: Graphics[]
+  /** The eyes-shut picture shown for a blink (a kid or a buddy), or null. */
+  shut: Sprite | null
+  /** No blinks for now (the happy face is showing: its eyes are already closed arcs). */
+  blinkOff: boolean
   /** Seconds until the next blink, and how far into a blink we are (-1 = not blinking). */
   blinkIn: number
   blinkT: number
@@ -216,13 +236,49 @@ function makeFigure(art: FigureArt, bodyHeight: number, shadowRx: number, shadow
     const head = piece(l.head, true)
     const armLeft = piece(l.armLeft, true)
     const armRight = piece(l.armRight, true)
-    rig.addChild(legLeft, legRight, body, head, armLeft, armRight)
+    // The shut eyes, just over the head. They turn around the head's joint and
+    // follow it every frame (a Sprite can't hold children in Pixi 8).
+    let blink: Sprite | null = null
+    if (l.blink) {
+      blink = new Sprite(l.blink.texture)
+      blink.eventMode = 'none'
+      blink.pivot.set(head.pivot.x - l.blink.x, head.pivot.y - l.blink.y)
+      blink.position.copyFrom(head.position)
+      blink.visible = false
+    }
+    rig.addChild(legLeft, legRight, body, head)
+    if (blink) rig.addChild(blink)
+    rig.addChild(armLeft, armRight)
     if (l.front) rig.addChild(piece(l.front, false))
-    limbs = { legLeft, legRight, head, armLeft, armRight, headX: head.x, look: 0, legLeftY: legLeft.y, legRightY: legRight.y, walk: 0 }
+    limbs = {
+      legLeft,
+      legRight,
+      head,
+      armLeft,
+      armRight,
+      blink,
+      headX: head.x,
+      headY: head.y,
+      armLeftY: armLeft.y,
+      armRightY: armRight.y,
+      look: 0,
+      legLeftY: legLeft.y,
+      legRightY: legRight.y,
+      walk: 0,
+    }
   } else {
     body = new Sprite(art.texture)
     body.anchor.set(art.anchorX, art.anchorY)
     rig.addChild(body)
+  }
+  // A buddy's shut eyes, just over its picture (squashing and leaning with it).
+  let shut = limbs?.blink ?? null
+  if (!limbs && art.blink) {
+    shut = new Sprite(art.blink.texture)
+    shut.eventMode = 'none'
+    shut.position.set(ox + art.blink.x, oy + art.blink.y)
+    shut.visible = false
+    rig.addChild(shut)
   }
   body.eventMode = 'static'
   body.cursor = 'pointer'
@@ -260,6 +316,8 @@ function makeFigure(art: FigureArt, bodyHeight: number, shadowRx: number, shadow
     land: 0,
     wasMoving: false,
     lids: lidViews,
+    shut,
+    blinkOff: false,
     blinkIn: 1.5 + Math.random() * 2,
     blinkT: -1,
     blinkTwice: false,
@@ -602,6 +660,10 @@ export class Walker {
 
 /** Blinks every 2.5-5s, sometimes twice (like OllieLive). Also with reduced motion. */
 function blink(f: Figure, dt: number) {
+  if (f.shut) {
+    patchBlink(f, f.shut, dt)
+    return
+  }
   if (!f.lids.length) return
   if (f.blinkT < 0) {
     f.blinkIn -= dt
@@ -621,6 +683,36 @@ function blink(f: Figure, dt: number) {
     if (!f.blinkTwice && Math.random() < 0.25) {
       f.blinkTwice = true
       f.blinkIn = 0.06
+    } else {
+      f.blinkTwice = false
+      f.blinkIn = 2.5 + Math.random() * 2.5
+    }
+  }
+}
+
+/**
+ * A kid or a buddy blinks like Ollie (every 2.5-5s, sometimes twice): the
+ * shut-eyes patch shows for a moment. Not while the kid's happy face shows.
+ * Also with reduced motion.
+ */
+function patchBlink(f: Figure, shut: Sprite, dt: number) {
+  if (f.blinkOff) {
+    shut.visible = false
+    f.blinkT = -1
+    return
+  }
+  if (f.blinkT < 0) {
+    f.blinkIn -= dt
+    if (f.blinkIn > 0) return
+    f.blinkT = 0
+  }
+  f.blinkT += dt
+  shut.visible = f.blinkT < KID_BLINK_S
+  if (f.blinkT >= KID_BLINK_S) {
+    f.blinkT = -1
+    if (!f.blinkTwice && Math.random() < 0.25) {
+      f.blinkTwice = true
+      f.blinkIn = 0.1
     } else {
       f.blinkTwice = false
       f.blinkIn = 2.5 + Math.random() * 2.5
@@ -681,6 +773,7 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
     blink(f, dt)
   } else if (f.limbs) {
     const limbs = f.limbs
+    blink(f, dt)
     // A cut kid walks: the legs take turns stepping, the arms swing, a small bob.
     f.phase += dt * (f.moving ? STEP_RATE : 2.2)
     const target = f.moving && !still ? 1 : 0
@@ -706,6 +799,15 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
     const looking = limbs.look * (0.35 + 0.65 * w)
     limbs.head.x = limbs.headX + HEAD_PEEK * f.art.bodyPx * looking
     limbs.head.angle = HEAD_TIP * looking
+    // Breathing while standing or sitting: the head and shoulders rise a little on each breath in.
+    const breath = still ? 0 : (0.5 + 0.5 * Math.sin(f.phase)) * (1 - w) * BREATH_RISE * f.art.bodyPx
+    limbs.head.y = limbs.headY - breath
+    limbs.armLeft.y = limbs.armLeftY - breath * 0.8
+    limbs.armRight.y = limbs.armRightY - breath * 0.8
+    if (limbs.blink) {
+      limbs.blink.position.copyFrom(limbs.head.position)
+      limbs.blink.angle = limbs.head.angle
+    }
     if (!still) {
       if (w > 0.01) {
         lift = Math.abs(Math.cos(f.phase)) * STEP_BOB * w
@@ -713,7 +815,7 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
       } else if (seat) {
         squash = 0.93 + Math.sin(f.phase) * 0.006
       } else {
-        squash = 1 + Math.sin(f.phase) * 0.012
+        squash = 1 + Math.sin(f.phase) * KID_BREATH_SQUASH
       }
     } else if (seat) {
       squash = 0.93
@@ -723,6 +825,7 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
       if (!still) lift += Math.sin((1 - f.jump / f.jumpLen) * Math.PI) * f.jumpPx
     }
   } else {
+    blink(f, dt)
     f.phase += dt * (f.moving ? 11 : 2.2)
     if (!still) {
       if (f.moving) {
