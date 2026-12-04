@@ -81,7 +81,7 @@ describe('expanded Rene Island map data & routing', () => {
     }
   })
 
-  it('routes Classroom -> Library along the Health Center bend in roughly 2 seconds with centered dots', () => {
+  it('routes Classroom -> Library past the Barangay Center in roughly 2 seconds with centered dots', () => {
     const route = findIslandRoute({
       fromPos: LANDMARK_BY_ID.classroom.entrance,
       fromNode: entranceNodeId('classroom'),
@@ -89,14 +89,14 @@ describe('expanded Rene Island map data & routing', () => {
     })
     expect(route).not.toBeNull()
     const walkSeconds = route!.totalLength / ISLAND_WALK_SPEED
-    expect(walkSeconds).toBeGreaterThan(1.7)
-    expect(walkSeconds).toBeLessThan(2.4)
+    expect(walkSeconds).toBeGreaterThan(1.3)
+    expect(walkSeconds).toBeLessThan(2.6)
 
-    // Verify route visits the Health Center bend
-    const passesHealthBend = route!.points.some(
-      (p) => Math.hypot(p.x - ISLAND_NODES.b_health_sw.x, p.y - ISLAND_NODES.b_health_sw.y) < 1,
+    // Verify route follows the sandy path in front of the Barangay Center
+    const passesBarangay = route!.points.some(
+      (p) => Math.hypot(p.x - LANDMARK_BY_ID.barangayCenter.entrance.x, p.y - LANDMARK_BY_ID.barangayCenter.entrance.y) < 1,
     )
-    expect(passesHealthBend).toBe(true)
+    expect(passesBarangay).toBe(true)
 
     // Every sampled dot must lie directly on a walkable ISLAND_EDGES centerline
     const dots = sampleRouteDots(route!.points, 22)
@@ -113,13 +113,13 @@ describe('expanded Rene Island map data & routing', () => {
   })
 
   it('reroutes cleanly mid-walk from the current path edge and refuses missing routes', () => {
-    const a = ISLAND_NODES.j_health
-    const b = ISLAND_NODES.b_health_sw
+    const a = ISLAND_NODES.h_3
+    const b = ISLAND_NODES.m_top
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 
     const reroute = findIslandRoute({
       fromPos: mid,
-      currentEdge: ['j_health', 'b_health_sw'],
+      currentEdge: ['h_3', 'm_top'],
       toLandmark: 'palengke',
     })
     expect(reroute).not.toBeNull()

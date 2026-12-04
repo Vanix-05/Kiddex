@@ -80,7 +80,7 @@ export class IslandMapGame {
       await app.init({
         resizeTo: this.host,
         antialias,
-        background: 0x7fcbe6,
+        background: 0x7ad1ee,
         resolution: Math.min(window.devicePixelRatio || 1, 2),
         autoDensity: true,
         preference: 'webgl',
