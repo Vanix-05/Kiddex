@@ -204,6 +204,7 @@ model Student {
   streakDays  Int      @default(0)
   lastPlayDay String? // the Philippine calendar day of the last saved round, e.g. "2026-11-23"
   stickers    String[] @default([]) // My Room Stats stickers earned (src/games/stats.ts ids). Never removed once earned.
+  badges      String[] @default([]) // island buildings finished (src/content/studentSetup.ts BUILDINGS, e.g. "health"). Never removed once earned.
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

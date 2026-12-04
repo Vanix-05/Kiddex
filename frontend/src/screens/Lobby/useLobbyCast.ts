@@ -18,6 +18,8 @@ export interface LobbyStudent {
   buddy: BuddyId
   buddyName: string
   look: Look
+  /** Island buildings finished ("health", ...): their Dress Up items are unlocked. None = none yet. */
+  badges?: readonly string[]
 }
 
 /**

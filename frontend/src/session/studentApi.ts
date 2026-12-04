@@ -20,6 +20,8 @@ export interface StudentProfile {
   look: unknown
   seenIntroClip: boolean
   seenBridgeCutscene: boolean
+  /** Island buildings finished ("health", ...). Older servers may not send it. */
+  badges?: string[]
 }
 
 /** What PATCH /api/student/me takes (any of them). */
@@ -57,4 +59,7 @@ export const studentApi = {
     api<{ student: StudentProfile }>('/api/student/setup', { method: 'PUT', body }),
   /** The look, the name (boat ticket), Show my name and the two "seen" flags. */
   patch: (body: StudentPatch) => api<{ student: StudentProfile }>('/api/student/me', { method: 'PATCH', body }),
+  /** An island building finished: saves its badge (once), which unlocks its Dress Up items. */
+  finishBuilding: (building: string) =>
+    api<{ student: StudentProfile }>(`/api/student/buildings/${encodeURIComponent(building)}/finish`, { method: 'POST' }),
 }

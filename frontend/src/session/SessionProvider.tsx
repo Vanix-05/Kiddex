@@ -28,6 +28,7 @@ const EMPTY: SessionState = {
   seenIntroClip: false,
   seenLoadingVideo: false,
   section: null,
+  badges: [],
 }
 
 /** A saved user we still understand (roles from older versions are not). */
@@ -57,6 +58,7 @@ function loadSession(): SessionState {
         seenIntroClip: saved.seenIntroClip === true,
         seenLoadingVideo: saved.seenLoadingVideo === true,
         section: typeof saved.section === 'string' ? saved.section : null,
+        badges: cleanBadges(saved.badges),
       }
     }
   } catch {
@@ -73,6 +75,9 @@ function saveSession(state: SessionState) {
   }
 }
 
+/** Badge ids from the server or storage: only strings. */
+const cleanBadges = (b: unknown): string[] => (Array.isArray(b) ? b.filter((x): x is string => typeof x === 'string') : [])
+
 /** The session fields that come from the Student's profile (the backend keeps them). */
 function fromProfile(p: StudentProfile): Partial<SessionState> {
   return {
@@ -87,6 +92,7 @@ function fromProfile(p: StudentProfile): Partial<SessionState> {
     seenIntroClip: p.seenIntroClip,
     seenBridgeCutscene: p.seenBridgeCutscene,
     section: `Grade ${p.section.grade} – ${p.section.name}`,
+    badges: cleanBadges(p.badges),
   }
 }
 

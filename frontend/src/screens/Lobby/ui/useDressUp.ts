@@ -21,7 +21,9 @@ import {
  * - The tabs, and for each tab its style items and color items (the Bridge's
  *   items plus the My Room ones: customizeData's roomItemsFor).
  * - A draft look: picks change only the draft until "Save my look".
- * - Items with a `level` are locked below that level (the backend checks it too).
+ * - Items with a `level` are locked below that level, and items with a `badge` until that
+ *   island building is finished (the backend checks both too).
+ * - The doctor coat is always white: no color row for it.
  * - Two sides: You (the kid) and the Buddy (its color and extras).
  * - Saving keeps Dress Up open and says so (`justSaved`); the Student leaves with Room.
  */
@@ -59,11 +61,24 @@ export interface DressUpItem {
   locked: boolean
 }
 
-export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; saved: Look; level: number; onSave: (look: Look) => void }) {
+export function useDressUp({
+  avatar,
+  saved,
+  level,
+  badges = [],
+  onSave,
+}: {
+  avatar: Avatar
+  saved: Look
+  level: number
+  /** Island buildings finished: their items are unlocked. */
+  badges?: readonly string[]
+  onSave: (look: Look) => void
+}) {
   const [side, setSideState] = useState<DressUpSide>('you')
   const [tab, setTab] = useState<DressUpTab>('top')
   const [draft, setDraft] = useState<Look>(saved)
-  /** The last locked item tapped (shows "Unlocks at Lv N"). */
+  /** The last locked item tapped (shows "Unlocks at Lv N", or the building to finish). */
   const [lockedTap, setLockedTap] = useState<CustomizeItem | null>(null)
   /** Goes up on every pick: the kid hops. */
   const [picks, setPicks] = useState(0)
@@ -81,11 +96,11 @@ export function useDressUp({ avatar, saved, level, onSave }: { avatar: Avatar; s
   }
 
   const list = (key: LookKey): DressUpItem[] =>
-    roomItemsFor(key, avatar).map((item) => ({ item, picked: item.id === pickedId(key), locked: !isUnlocked(item, level) }))
+    roomItemsFor(key, avatar).map((item) => ({ item, picked: item.id === pickedId(key), locked: !isUnlocked(item, level, badges) }))
 
   const styles = list(style)
   // Bald: no hair, so no hair color.
-  const colors = color && !(tab === 'hair' && pickedId('hairStyle') === 'bald') ? list(color) : []
+  const colors = color && !(tab === 'hair' && pickedId('hairStyle') === 'bald') && !(tab === 'top' && pickedId('top') === 'doctorcoat') ? list(color) : []
 
   const pick = (key: LookKey, entry: DressUpItem) => {
     if (entry.locked) {

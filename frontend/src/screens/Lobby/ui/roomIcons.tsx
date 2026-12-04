@@ -41,6 +41,7 @@ export type RoomIconName =
   | 'shades'
   | 'palette'
   | 'scarf'
+  | 'stethoscope'
   | 'sofa'
   | 'lamp'
   | 'beanbag'
@@ -217,6 +218,15 @@ const ROOM_ICONS: Record<RoomIconName, ReactNode> = {
       <path d="M5 8c3 2 11 2 14 0v3c-3 2-11 2-14 0z" fill="var(--color-pair-pink)" />
       <path d="M14 11.5l1 8.5h3.5l-1.5-9" fill="var(--color-pair-pink)" />
       <path d="M15.2 17.5h3" />
+    </g>
+  ),
+  stethoscope: (
+    <g {...line}>
+      <path d="M6 4v5a6 6 0 0012 0V4" stroke="var(--color-card-border)" />
+      <path d="M12 15v2a3 3 0 003 3" />
+      <circle cx="17.5" cy="19" r="2.5" fill="var(--color-story-girl)" />
+      <circle cx="6" cy="4" r="1.2" fill="var(--color-story-girl)" />
+      <circle cx="18" cy="4" r="1.2" fill="var(--color-story-girl)" />
     </g>
   ),
   bow: (

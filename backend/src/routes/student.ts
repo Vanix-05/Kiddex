@@ -5,6 +5,9 @@
 //   GET   /api/student/me                (Student token)          → { student }
 //   PUT   /api/student/setup             { avatar, buddy, buddyName }  → { student }
 //   PATCH /api/student/me                any of { look, name, nameShown, buddyName, seenIntroClip, seenBridgeCutscene } → { student }
+//                                         look: 403 ITEM_LOCKED (a level item too early, or a building item not earned)
+//   POST  /api/student/buildings/:building/finish  (Student token) → { student }  saves that building's badge (once)
+//                                         404 NOT_FOUND for an unknown building
 //                                         name: 400 BAD_NAME / NAME_NOT_KIND (src/content/studentName.ts)
 // School ID + PIN code are two credentials, like a username and a password (rules in
 // src/students/studentLogin.ts). A Student only ever reads and changes their own row.
@@ -15,12 +18,12 @@ import { z } from "zod";
 import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { makeStudentToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, LOOK_ITEMS, MAX_NICKNAME, lockedItemIn } from "../content/studentSetup";
+import { AVATARS, BUDDY_IDS, BUILDING_NAMES, LOOK_ITEMS, MAX_NICKNAME, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
 import { checkName, MAX_NAME } from "../content/studentName";
 import { nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
-import { studentLoginStore, studentProfile, studentXp, updateStudentProfile } from "../students/studentStore";
+import { addStudentBadge, studentBadges, studentLoginStore, studentProfile, studentXp, updateStudentProfile } from "../students/studentStore";
 import { levelFromXp } from "../games/rewards";
 
 export const studentRouter = Router();
@@ -154,6 +157,13 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
     const locked = lockedItemIn(patch.look, levelFromXp(xp).level);
     if (locked) throw new AppError(403, "ITEM_LOCKED", `That one unlocks at level ${locked.level}. Keep playing to get there!`);
   }
+  // Island building items (the doctor coat, ...): only after finishing that building.
+  if (patch.look && badgeItemIn(patch.look, [])) {
+    const badges = await studentBadges(id);
+    if (badges === null) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+    const missing = badgeItemIn(patch.look, badges);
+    if (missing) throw new AppError(403, "ITEM_LOCKED", `Finish the ${BUILDING_NAMES[missing.badge]} to get that one!`);
+  }
   const { name: typed, ...rest } = patch;
   const changes: typeof rest & { name?: string } = rest;
   if (typed !== undefined) {
@@ -168,5 +178,16 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
   const student = await updateStudentProfile(id, changes);
   // Classmates in the Lobby see the change right away (only a shown name is ever sent).
   if (typed !== undefined || patch.nameShown !== undefined) nameInLobby(id, student.nameShown && student.name ? student.name : "");
+  res.json({ student });
+});
+
+// An island building finished (free practice): its badge is saved for good, which unlocks
+// its Dress Up items. No stars or XP here (those stay with the Teacher's lessons).
+studentRouter.post("/api/student/buildings/:building/finish", ...ownData, async (req, res) => {
+  const building = String(req.params.building);
+  if (!isBuilding(building)) throw new AppError(404, "NOT_FOUND", "That building isn’t open yet.");
+  const student = await addStudentBadge(currentStudentId(req), building);
+  if (!student) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+  console.log(`[students] building finished: ${building}`);
   res.json({ student });
 });

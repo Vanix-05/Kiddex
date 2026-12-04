@@ -59,6 +59,7 @@ export const TOPS: readonly ClothItem[] = [
   { id: 'jersey', label: 'Jersey', file: 'top-jersey' },
   { id: 'sailor', label: 'Sailor', file: 'top-sailor' },
   { id: 'raincoat', label: 'Raincoat', file: 'top-raincoat' },
+  { id: 'doctorcoat', label: 'Doctor coat', file: 'top-doctorcoat' },
 ]
 
 export const BOTTOMS: readonly ClothItem[] = [

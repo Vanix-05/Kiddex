@@ -18,7 +18,7 @@ import { requireStudent } from "../auth/requireStudent";
 import { requireTeacher } from "../auth/requireTeacher";
 import { hashPassword } from "../auth/passwords";
 import { makeStudentToken, makeTeacherToken, readAdminToken, readStudentToken, readTeacherToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, lockedItemIn } from "../content/studentSetup";
+import { AVATARS, BADGE_ITEMS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
 import { MAX_NAME, MIN_NAME } from "../content/studentName";
 import { AppError } from "../middleware/AppError";
 import { dueDateFromText, dueDateText } from "../sections/dueDate";
@@ -340,12 +340,27 @@ function sameAsFrontendChecks() {
       JSON.stringify(Object.entries(frontLevels).sort()) === JSON.stringify(Object.entries(backLevels).sort()),
       JSON.stringify(frontLevels),
     );
+    // The island building items the frontend locks (`badge: 'health'`) are the ones the backend checks.
+    const frontBadges = Object.fromEntries([...block.matchAll(/\bid: '([^']+)'[^}]*?\bbadge: '([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const backBadges = BADGE_ITEMS[key] ?? {};
+    check(
+      `same as frontend: look ${key} building items`,
+      JSON.stringify(Object.entries(frontBadges).sort()) === JSON.stringify(Object.entries(backBadges).sort()),
+      JSON.stringify(frontBadges),
+    );
   }
 }
 
 // ---------- Dress Up: items locked to a level ----------
 
 function lockedItemChecks() {
+  check("building: nothing locked in an empty look", badgeItemIn({}, []) === null);
+  check("building: the doctor coat needs the Health Center", badgeItemIn({ top: "doctorcoat" }, [])?.badge === "health");
+  check("building: the stethoscope needs the Health Center", badgeItemIn({ buddyExtra: "stethoscope" }, [])?.badge === "health");
+  check("building: both are fine after the Health Center", badgeItemIn({ top: "doctorcoat", buddyExtra: "stethoscope" }, ["health"]) === null);
+  check("building: other items don't need a building", badgeItemIn({ top: "hoodie", buddyExtra: "scarf" }, []) === null);
+  check("building: health is a building", isBuilding("health"));
+  check("building: unknown buildings are not", !isBuilding("space") && !isBuilding("__proto__"));
   check("locked: nothing locked in an empty look", lockedItemIn({}, 1) === null);
   check("locked: a free extra is fine at level 1", lockedItemIn({ youExtra: "glasses" }, 1) === null);
   check("locked: the cap needs level 3", lockedItemIn({ youExtra: "cap" }, 2)?.level === 3);

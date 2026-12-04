@@ -36,7 +36,7 @@ const PRESETS: Record<string, LobbyStudent> = {
  * missions waiting), done (complete, a spin
  * is ready), none (no mission), ideas (the chalkboard's key ideas); add &fps to see
  * the frame rate. &buddy=kitty tries another buddy (My Room's Dress Up); &allStickers earns every
- * sticker in My Room's Stats. &shown: the Student shows their name in the Lobby (My Room's
+ * sticker in My Room's Stats. &hc: the Health Center is finished (its Dress Up items unlock). &shown: the Student shows their name in the Lobby (My Room's
  * switch changes it on this page only). ?teacher shows the Teacher's view-only visit.
  */
 export function DevLobbyScreen() {
@@ -55,7 +55,9 @@ export function DevLobbyScreen() {
   // Dress Up's saves stay on this page (no backend here).
   const [savedLook, setSavedLook] = useState<Look | null>(null)
   const [nameShown, setNameShown] = useState(params.has('shown'))
-  const student = { ...preset, nameShown, look: savedLook ?? preset.look }
+  // &hc: the Health Center is finished (Dress Up unlocks the doctor coat and the stethoscope).
+  const badges = params.has('hc') ? ['health'] : []
+  const student = { ...preset, nameShown, look: savedLook ?? preset.look, badges }
   const at = params.get('at')
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {

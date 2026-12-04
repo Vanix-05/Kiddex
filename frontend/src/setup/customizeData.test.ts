@@ -51,7 +51,7 @@ describe('My Room Dress Up: more items, some locked by level', () => {
 
   it('the buddy gets glasses and the 4 level extras too, at the same levels', () => {
     const room = roomItemsFor('buddyExtra', 'girl')
-    expect(room.map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower', 'glasses', 'cap', 'sunglasses', 'headphones', 'crown'])
+    expect(room.map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower', 'glasses', 'cap', 'sunglasses', 'headphones', 'crown', 'stethoscope'])
     const levels = Object.fromEntries(room.filter((i) => i.level).map((i) => [i.id, i.level]))
     expect(levels).toEqual({ cap: 3, sunglasses: 5, headphones: 7, crown: 10 })
     expect(bridgeItems('buddyExtra').map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower'])
@@ -74,7 +74,7 @@ describe('My Room Dress Up: more items, some locked by level', () => {
     const room = (key: LookKey, kid: 'girl' | 'boy') => roomItemsFor(key, kid).filter((i) => i.room).map((i) => i.id)
     expect(room('hairStyle', 'girl')).toEqual(['spacebuns', 'sidebraid', 'highpony'])
     expect(room('hairStyle', 'boy')).toEqual(['spiky', 'bowlcut', 'minihawk'])
-    expect(room('top', 'boy')).toEqual(['jersey', 'sailor', 'raincoat'])
+    expect(room('top', 'boy')).toEqual(['jersey', 'sailor', 'raincoat', 'doctorcoat'])
     expect(room('bottom', 'girl')).toEqual(['joggers', 'boardshorts', 'tutu'])
     expect(room('bottom', 'boy')).toEqual(['joggers', 'boardshorts'])
     expect(room('shoes', 'girl')).toEqual(['tsinelas', 'rainboots', 'bunnyslippers'])
@@ -83,6 +83,24 @@ describe('My Room Dress Up: more items, some locked by level', () => {
       expect(ITEMS[key].filter((i) => i.room && i.level).map((i) => i.id)).toEqual(key === 'top' ? ['raincoat'] : [])
     }
     expect(ITEMS.top.find((i) => i.id === 'raincoat')!.level).toBe(4)
+  })
+
+  it('the doctor coat and the stethoscope unlock only by finishing the Health Center', () => {
+    const coat = ITEMS.top.find((i) => i.id === 'doctorcoat')!
+    const steth = ITEMS.buddyExtra.find((i) => i.id === 'stethoscope')!
+    for (const item of [coat, steth]) {
+      expect(item.room).toBe(true)
+      expect(item.badge).toBe('health')
+      expect(isUnlocked(item, 99)).toBe(false)
+      expect(isUnlocked(item, 1, ['health'])).toBe(true)
+    }
+    expect(steth.accessory).toBe('stethoscope')
+    expect(lookBuddyExtras({ buddyExtra: 'stethoscope' })).toEqual(['stethoscope'])
+    expect(cleanLook({ top: 'doctorcoat' })).toEqual({ top: 'doctorcoat' })
+    // Nothing else is a building item, and the level items still need only their level.
+    const others = (Object.keys(ITEMS) as LookKey[]).flatMap((k) => ITEMS[k]).filter((i) => i.badge && i !== coat && i !== steth)
+    expect(others).toEqual([])
+    expect(isUnlocked(ITEMS.youExtra.find((i) => i.id === 'cap')!, 3, [])).toBe(true)
   })
 
   it('every new outfit has its traced piece', () => {

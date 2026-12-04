@@ -4,7 +4,8 @@
  * - The Customize Bridge (/customize, first time only) shows the basic items.
  * - My Room's Dress Up shows those AND the items marked `room: true`. Some room
  *   items have a `level`: they unlock at that level (the backend checks it too:
- *   LOCKED_ITEMS in backend/src/content/studentSetup.ts).
+ *   LOCKED_ITEMS in backend/src/content/studentSetup.ts). Others have a `badge`:
+ *   they unlock when the Student finishes that island building (BADGE_ITEMS there).
  */
 
 /**
@@ -28,6 +29,7 @@ export type AccessoryId =
   | 'sunglasses'
   | 'headphones'
   | 'crown'
+  | 'stethoscope'
 
 export interface CustomizeItem {
   id: string
@@ -45,6 +47,8 @@ export interface CustomizeItem {
   room?: true
   /** Dress Up only: unlocks at this level (unset = free). */
   level?: number
+  /** Dress Up only: earned by finishing this island building (unset = not a building reward). */
+  badge?: 'health'
 }
 
 /**
@@ -156,6 +160,8 @@ const top: CustomizeItem[] = [
   { id: 'sailor', label: 'Sailor', room: true },
   // Locked for now: its puffy sleeves still break when the kid waves (to be fixed).
   { id: 'raincoat', label: 'Raincoat', room: true, level: 4 },
+  // Earned in the Health Center (island building): always white, no top color.
+  { id: 'doctorcoat', label: 'Doctor coat', room: true, badge: 'health' },
 ]
 
 /** Bottoms. Shorts are the body's own shorts (they take the bottom color too). */
@@ -217,6 +223,8 @@ const buddyExtra: CustomizeItem[] = [
   { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 5 },
   { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 7 },
   { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 10 },
+  // Earned in the Health Center (island building).
+  { id: 'stethoscope', label: 'Stethoscope', accessory: 'stethoscope', room: true, badge: 'health' },
 ]
 
 export const ITEMS: Record<LookKey, CustomizeItem[]> = {
@@ -260,7 +268,8 @@ export function roomItemsFor(key: LookKey, kid: Avatar): CustomizeItem[] {
 }
 
 /** Whether a Student at this level can wear an item (items with no level are free). */
-export const isUnlocked = (item: CustomizeItem, level: number) => !item.level || level >= item.level
+export const isUnlocked = (item: CustomizeItem, level: number, badges: readonly string[] = []) =>
+  (!item.level || level >= item.level) && (!item.badge || badges.includes(item.badge))
 
 // ---------- Tabs ----------
 

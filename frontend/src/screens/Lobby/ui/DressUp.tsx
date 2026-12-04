@@ -42,6 +42,7 @@ const EXTRA_ICONS: Record<string, RoomIconName> = {
   crown: 'crown',
   scarf: 'scarf',
   bow: 'bow',
+  stethoscope: 'stethoscope',
 }
 
 export function DressUp({
@@ -57,7 +58,7 @@ export function DressUp({
   onBack: () => void
 }) {
   const avatar = student.avatar
-  const d = useDressUp({ avatar, saved: student.look, level, onSave })
+  const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, onSave })
   const slot = clothSlot(d.tab)
 
   const picture = (entry: DressUpItem): ReactNode => {
@@ -145,7 +146,7 @@ export function DressUp({
             ) : d.lockedTap ? (
               <span className={styles.lockNote} role="status">
                 <RoomIcon name="lock" size={16} />
-                {d.lockedTap.label} unlocks at Lv {d.lockedTap.level}. Keep playing!
+                {d.lockedTap.badge ? 'Earn it at the Health Center!' : `${d.lockedTap.label} unlocks at Lv ${d.lockedTap.level}. Keep playing!`}
               </span>
             ) : (
               <span className={styles.headTab}>{TAB_LOOK[d.tab].label}</span>
@@ -160,7 +161,7 @@ export function DressUp({
                     type="button"
                     className={entry.locked ? `${styles.tile} ${styles.tileLocked}` : entry.picked ? `${styles.tile} ${styles.tileOn}` : styles.tile}
                     aria-pressed={entry.picked}
-                    aria-label={entry.locked ? `${entry.item.label}, unlocks at level ${entry.item.level}` : entry.item.label}
+                    aria-label={entry.locked ? (entry.item.badge ? `${entry.item.label}, finish the Health Center to get it` : `${entry.item.label}, unlocks at level ${entry.item.level}`) : entry.item.label}
                     onClick={() => d.pickStyle(entry)}
                   >
                     <span className={entry.locked ? `${styles.tilePic} ${styles.tilePicLocked}` : styles.tilePic}>{picture(entry)}</span>
@@ -168,7 +169,7 @@ export function DressUp({
                     {entry.locked && (
                       <span className={styles.lockBadge}>
                         <RoomIcon name="lock" size={16} />
-                        Lv {entry.item.level}
+                        {entry.item.badge ? 'Earn' : `Lv ${entry.item.level}`}
                       </span>
                     )}
                   </button>

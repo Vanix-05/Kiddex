@@ -10,6 +10,7 @@ const ACCESSORY_SLOT: Record<AccessoryId, 'head' | 'body' | null> = {
   bow: 'head',
   flowerPink: 'head',
   scarf: 'body',
+  stethoscope: 'body',
   // My Room Dress Up extras (unlock by level).
   cap: 'head',
   sunglasses: 'head',
@@ -127,6 +128,30 @@ export function RigAccessories({
             />
             <path d="M78 40 L70 90 L92 86 L92 38Z" fill="#7fd1b0" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
             <path d="M20 24 Q62 44 104 24" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="6 8" opacity=".8" />
+          </g>
+        )
+      }
+      case 'stethoscope': {
+        // A toy stethoscope hung around the neck like the scarf: a mint tube with the
+        // pink ear tips hanging on the left and the round pink chest piece on the right.
+        const width = 1.35 * d
+        const s = width / 112
+        const tube = (path: string) => (
+          <>
+            <path d={path} fill="none" stroke={INK} strokeWidth="12" />
+            <path d={path} fill="none" stroke="#7fd1b0" strokeWidth="6" />
+          </>
+        )
+        return (
+          <g transform={`translate(${neckX - 62 * s} ${neckY - 22 * s}) scale(${s})`} strokeLinecap="round" strokeLinejoin="round">
+            {tube('M14 22 Q62 50 108 22')}
+            {tube('M14 22 Q8 44 20 62')}
+            {tube('M20 62 L12 76 M20 62 L30 74')}
+            {tube('M108 22 Q116 48 96 70')}
+            <circle cx="12" cy="79" r="6" fill="#f59ab3" stroke={INK} strokeWidth="4" />
+            <circle cx="31" cy="77" r="6" fill="#f59ab3" stroke={INK} strokeWidth="4" />
+            <circle cx="92" cy="82" r="15" fill="#f59ab3" stroke={INK} strokeWidth="5" />
+            <circle cx="92" cy="82" r="7" fill="#fbd0dc" stroke={INK} strokeWidth="3" />
           </g>
         )
       }

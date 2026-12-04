@@ -16,7 +16,8 @@ export const MAX_NICKNAME = 12;
 
 /**
  * Every look item id, per look key (same as frontend/src/setup/customizeData.ts):
- * the Customize Bridge's and the My Room Dress Up's. Only LOCKED_ITEMS need a level.
+ * the Customize Bridge's and the My Room Dress Up's. Only LOCKED_ITEMS need a level,
+ * and only BADGE_ITEMS need a finished island building.
  */
 const CLOTH_COLORS = ["yellow", "red", "rose", "blue", "teal", "green", "grey", "peach", "pink", "purple", "navy", "mint", "white", "charcoal"] as const;
 
@@ -29,14 +30,14 @@ export const LOOK_ITEMS = {
   hairStyle: ["bob", "soft", "bangs", "pigtails", "bald", "classic", "sideswept", "curly", "curtain", "spacebuns", "sidebraid", "highpony", "spiky", "bowlcut", "minihawk"],
   eyes: ["round", "sparkly", "lashes"],
   eyeColor: ["brown", "black", "blue", "green", "amber", "grey", "violet"],
-  top: ["polo", "blouse", "layered", "hoodie", "jersey", "sailor", "raincoat"],
+  top: ["polo", "blouse", "layered", "hoodie", "jersey", "sailor", "raincoat", "doctorcoat"],
   bottom: ["skirt", "shorts", "pants", "cargo", "joggers", "boardshorts", "tutu"],
   bottomColor: CLOTH_COLORS,
   shoes: ["maryjanes", "school", "sneakers", "sandals", "tsinelas", "rainboots", "bunnyslippers"],
   shoesColor: CLOTH_COLORS,
   youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
-  buddyExtra: ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown"],
+  buddyExtra: ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown", "stethoscope"],
 } as const;
 
 export type LookKey = keyof typeof LOOK_ITEMS;
@@ -57,6 +58,38 @@ export function lockedItemIn(look: Partial<Record<LookKey, string>>, level: numb
     const id = look[key];
     const needs = id ? levels[id] : undefined;
     if (needs !== undefined && level < needs) return { key, id: id!, level: needs };
+  }
+  return null;
+}
+
+// ---------- Island buildings ----------
+
+/**
+ * The island buildings a Student can finish (free practice, no stars or XP).
+ * Finishing one saves its badge for good (Student.badges). Only the Health Center for now.
+ */
+export const BUILDINGS = ["health"] as const;
+export type BuildingId = (typeof BUILDINGS)[number];
+export const isBuilding = (id: string): id is BuildingId => (BUILDINGS as readonly string[]).includes(id);
+
+/** What each building is called on screen (for messages). */
+export const BUILDING_NAMES: Record<BuildingId, string> = { health: "Health Center" };
+
+/**
+ * Dress Up items a Student only gets by finishing an island building (same as the
+ * `badge:` of these items in frontend/src/setup/customizeData.ts).
+ */
+export const BADGE_ITEMS: Partial<Record<LookKey, Record<string, BuildingId>>> = {
+  top: { doctorcoat: "health" },
+  buddyExtra: { stethoscope: "health" },
+};
+
+/** The first building item in a look this Student hasn't earned yet, or null when it's all allowed. */
+export function badgeItemIn(look: Partial<Record<LookKey, string>>, badges: readonly string[]): { key: LookKey; id: string; badge: BuildingId } | null {
+  for (const [key, items] of Object.entries(BADGE_ITEMS) as [LookKey, Record<string, BuildingId>][]) {
+    const id = look[key];
+    const badge = id ? items[id] : undefined;
+    if (badge !== undefined && !badges.includes(badge)) return { key, id: id!, badge };
   }
   return null;
 }

@@ -45,6 +45,8 @@ export interface SessionState {
   seenLoadingVideo: boolean
   /** A Student's class section, e.g. "Grade 4 – Sampaguita" (null for a Teacher). */
   section: string | null
+  /** Island buildings the Student finished ("health", ...): their Dress Up items are unlocked. */
+  badges: string[]
 }
 
 /** What the student picked during first-time setup. */

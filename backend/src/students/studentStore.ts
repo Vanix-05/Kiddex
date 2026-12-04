@@ -54,6 +54,8 @@ export interface StudentProfile {
   look: Prisma.JsonValue | null;
   seenIntroClip: boolean;
   seenBridgeCutscene: boolean;
+  /** Island buildings finished ("health", ...): their Dress Up items are unlocked. */
+  badges: string[];
 }
 
 const PROFILE_FIELDS = {
@@ -67,6 +69,7 @@ const PROFILE_FIELDS = {
   look: true,
   seenIntroClip: true,
   seenBridgeCutscene: true,
+  badges: true,
 } satisfies Prisma.StudentSelect;
 
 type ProfileRow = Prisma.StudentGetPayload<{ select: typeof PROFILE_FIELDS }>;
@@ -83,6 +86,20 @@ export async function studentProfile(id: string): Promise<StudentProfile | null>
 export async function studentXp(id: string): Promise<number | null> {
   const row = await fromDb(() => prisma.student.findUnique({ where: { id }, select: { xp: true } }));
   return row?.xp ?? null;
+}
+
+/** The island building badges a Student has (for what Dress Up lets them wear), or null if they're gone. */
+export async function studentBadges(id: string): Promise<string[] | null> {
+  const row = await fromDb(() => prisma.student.findUnique({ where: { id }, select: { badges: true } }));
+  return row?.badges ?? null;
+}
+
+/** Saves a finished island building's badge (once: finishing again changes nothing) and answers the new profile. */
+export async function addStudentBadge(id: string, badge: string): Promise<StudentProfile | null> {
+  const now = await studentBadges(id);
+  if (now === null) return null;
+  if (now.includes(badge)) return studentProfile(id);
+  return updateStudentProfile(id, { badges: { push: badge } });
 }
 
 export async function updateStudentProfile(id: string, data: Prisma.StudentUpdateInput): Promise<StudentProfile> {

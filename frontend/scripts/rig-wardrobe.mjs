@@ -127,6 +127,11 @@ const SLEEVES = {
   },
   // My Room's jersey has no sleeves: its arm holes stay with the torso (nothing waves with the arm).
   'top/jersey': { hem: () => -9999, side: () => -9999 },
+  // The Health Center's doctor coat: short sleeves, and its long sides hang beside the arms (they stay with the torso).
+  'top/doctorcoat': {
+    hem: line([730, 1232], [817, 1290]),
+    side: lerpTable([[1085, 9999], [1168, 9999], [1172, 848], [1230, 832], [1290, 817], [1350, 808], [1400, 800], [1460, 785]]),
+  },
   'top/hoodie': {
     hem: line([660, 1233], [765, 1308]), // its hem curves a little below the straight line
     side: lerpTable([[1085, 9999], [1132, 9999], [1136, 822], [1300, 765], [1366, 747], [1460, 747]]),
