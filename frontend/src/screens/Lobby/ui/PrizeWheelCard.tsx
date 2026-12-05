@@ -158,7 +158,7 @@ export function PrizeWheelCard({
           <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>
             {won.icon} You won {won.stars ? `${won.stars} stars` : 'a sticker'}!
           </h2>
-          <p className={styles.sub}>{won.stars ? 'They are in your star count now.' : 'It goes on your sticker wall in My Room.'}</p>
+          <p className={styles.sub}>{won.stars ? 'They are in your star count now.' : 'It goes on your sticker wall in Locker.'}</p>
           <div className={styles.acts}>
             <CardButton color="orange" primary onClick={onClose}>
               Yay!

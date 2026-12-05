@@ -96,7 +96,7 @@ export function Hud({
       <span className={styles.pillIcon}>
         <LobbyIcon name="house" />
       </span>
-      My Room
+      Locker
     </button>
   )
 

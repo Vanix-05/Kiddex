@@ -150,6 +150,12 @@ export function useDressUp({
       setDraft(saved)
       setLockedTap(null)
     },
+    load: (look: Look) => {
+      setDraft(look)
+      setLockedTap(null)
+      setJustSaved(false)
+      setPicks((n) => n + 1)
+    },
     /** Saves the draft. Dress Up stays open. */
     save: () => {
       if (!changed) return

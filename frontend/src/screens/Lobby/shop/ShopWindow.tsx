@@ -52,7 +52,7 @@ const EMOJIS: readonly ShopItem[] = [
 
 const NOTES: Record<Tab, string> = {
   looks: 'Special looks for you and your buddy.',
-  room: 'Make My Room yours!',
+  room: 'Make Locker yours!',
   emojis: 'New emojis to send in the Lobby.',
 }
 

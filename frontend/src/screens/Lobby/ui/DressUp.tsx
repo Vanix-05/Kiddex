@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Companion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { ClothThumb, EyeThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
@@ -7,6 +7,7 @@ import { Icon } from '../../../components/Icon/Icon'
 import { lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
 import type { LobbyStudent } from '../useLobbyCast'
 import { RoomIcon, type RoomIconName } from './roomIcons'
+import { SAVED_LOOK_PRESETS, readSavedLooks, writeSavedLooks, writeSelectedLookSlot } from './savedLooks'
 import { clothSlot, useDressUp, type DressUpItem, type DressUpTab } from './useDressUp'
 import styles from './DressUp.module.css'
 
@@ -60,6 +61,34 @@ export function DressUp({
   const avatar = student.avatar
   const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, onSave })
   const slot = clothSlot(d.tab)
+  const [initialSavedLooks] = useState(() => readSavedLooks(student.look))
+  const [savedLooks, setSavedLooks] = useState<(Look | null)[]>(initialSavedLooks.slots)
+  const [selectedLookSlot, setSelectedLookSlot] = useState(initialSavedLooks.selected)
+  const [showSavedLooks, setShowSavedLooks] = useState(false)
+  const [savedLooksMessage, setSavedLooksMessage] = useState('')
+
+  const saveToSlot = (index: number) => {
+    const preset = SAVED_LOOK_PRESETS[index]
+    const next = [...savedLooks]
+    next[index] = d.draft
+    if (writeSavedLooks(next, index)) {
+      setSavedLooks(next)
+      setSelectedLookSlot(index)
+      setSavedLooksMessage(`Saved to ${preset.id} · ${preset.label}.`)
+    } else {
+      setSavedLooksMessage('This look could not be saved on this device.')
+    }
+  }
+
+  const loadFromSlot = (index: number) => {
+    const look = savedLooks[index]
+    if (!look) return
+    const preset = SAVED_LOOK_PRESETS[index]
+    d.load(look)
+    setSelectedLookSlot(index)
+    writeSelectedLookSlot(index)
+    setSavedLooksMessage(`${preset.id} · ${preset.label} loaded. Save my look to wear it.`)
+  }
 
   const picture = (entry: DressUpItem): ReactNode => {
     const { item } = entry
@@ -87,7 +116,7 @@ export function DressUp({
 
       <button type="button" className={styles.back} onClick={onBack}>
         <Icon name="arrowLeft" size={18} />
-        <span>Room</span>
+        <span>Locker</span>
       </button>
 
       <div className={styles.stageSide}>
@@ -115,10 +144,24 @@ export function DressUp({
         </div>
         <div className={styles.rug} aria-hidden="true" />
         <div className={styles.sideSwitch} role="group" aria-label="Who to dress up">
-          <button type="button" aria-pressed={d.side === 'you'} onClick={() => d.setSide('you')}>
+          <button
+            type="button"
+            aria-pressed={d.side === 'you'}
+            onClick={() => {
+              d.setSide('you')
+              setShowSavedLooks(false)
+            }}
+          >
             You
           </button>
-          <button type="button" aria-pressed={d.side === 'buddy'} onClick={() => d.setSide('buddy')}>
+          <button
+            type="button"
+            aria-pressed={d.side === 'buddy'}
+            onClick={() => {
+              d.setSide('buddy')
+              setShowSavedLooks(false)
+            }}
+          >
             {student.buddyName}
           </button>
         </div>
@@ -127,7 +170,16 @@ export function DressUp({
       <section className={styles.locker}>
         <nav className={styles.tabs} aria-label="What to change">
           {d.tabs.map((t) => (
-            <button key={t} type="button" aria-pressed={t === d.tab} className={styles.tab} onClick={() => d.setTab(t)}>
+            <button
+              key={t}
+              type="button"
+              aria-pressed={!showSavedLooks && t === d.tab}
+              className={styles.tab}
+              onClick={() => {
+                d.setTab(t)
+                setShowSavedLooks(false)
+              }}
+            >
               <RoomIcon name={TAB_LOOK[t].icon} size={26} />
               <span>{TAB_LOOK[t].label}</span>
             </button>
@@ -138,6 +190,14 @@ export function DressUp({
           <header className={styles.head}>
             <RoomIcon name="hanger" size={26} />
             <h2>Dress Up</h2>
+            <button
+              type="button"
+              className={styles.savedLooksToggle}
+              aria-expanded={showSavedLooks}
+              onClick={() => setShowSavedLooks((shown) => !shown)}
+            >
+              Saved Looks
+            </button>
             {d.justSaved ? (
               <span className={`${styles.lockNote} ${styles.savedNote}`} role="status">
                 <Icon name="check" size={16} />
@@ -153,6 +213,33 @@ export function DressUp({
             )}
           </header>
 
+          {showSavedLooks ? (
+            <div className={styles.savedLooksPanel}>
+              <p className={styles.savedLooksHint}>Save your outfit to a numbered preset or load a saved look.</p>
+              <div className={styles.savedLooksGrid}>
+                {SAVED_LOOK_PRESETS.map((preset, index) => {
+                  const look = savedLooks[index]
+                  return (
+                    <div key={preset.id} className={styles.savedLookSlot} data-selected={selectedLookSlot === index}>
+                      <span className={styles.savedLookName}>
+                        <RoomIcon name={preset.icon} size={16} />
+                        <span>
+                          {preset.id} · {preset.label}
+                        </span>
+                      </span>
+                      <button type="button" className={styles.savedLookLoad} onClick={() => loadFromSlot(index)} disabled={!look}>
+                        {look ? 'Load' : 'Empty'}
+                      </button>
+                      <button type="button" className={styles.savedLookSave} onClick={() => saveToSlot(index)}>
+                        Save here
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className={styles.savedLooksMessage} role="status">{savedLooksMessage}</p>
+            </div>
+          ) : (
           <div className={styles.scroll}>
             <ul className={styles.tiles}>
               {d.styles.map((entry) => (
@@ -197,6 +284,7 @@ export function DressUp({
               </div>
             )}
           </div>
+          )}
 
           <footer className={styles.foot}>
             <button type="button" className={styles.undo} onClick={d.undo} disabled={!d.changed}>

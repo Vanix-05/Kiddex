@@ -47,7 +47,7 @@ type Card =
 const ZONE_UI: Record<ZoneId, { name: string; sub?: string; icon: LobbyIconName; tint?: string }> = {
   ollie: { name: 'Ollie', icon: 'owl' },
   // The corners don't start games (every game is in All games): each one does its own small thing.
-  shop: { name: 'Star Shop', sub: 'Now in My Room!', icon: 'star', tint: '--color-tint-peach' },
+  shop: { name: 'Star Shop', sub: 'Now in Locker!', icon: 'star', tint: '--color-tint-peach' },
   stage: { name: 'Prize Wheel', icon: 'wheel', tint: '--color-tint-lavender' },
   match: { name: 'Class Garden', icon: 'sprout', tint: '--color-tint-mint' },
   door: { name: 'Outside', sub: 'To the island', icon: 'palm' },
@@ -620,6 +620,7 @@ export function MainLobby({
               student={student}
               progress={{ ...data.student, stars: data.student.stars + bonusStars }}
               headUrl={cast.me?.kid.url ?? ''}
+              lessMotion={settings.motion === 'less'}
               onClose={close}
               onPlay={() => allGames(null)}
               onSaveLook={(look) => onSaveLook?.(look)}

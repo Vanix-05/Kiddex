@@ -146,7 +146,7 @@ export function SnapshotCamera({
                 Try again
               </button>
               <button type="button" className={styles.other} onClick={onClose}>
-                Back to my room
+                Back to Locker
               </button>
             </div>
           </div>

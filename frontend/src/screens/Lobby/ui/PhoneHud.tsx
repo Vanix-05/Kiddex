@@ -71,7 +71,7 @@ export function PhoneHud({
               <LobbyIcon name="star" size={15} /> {student.stars}
             </span>
           </button>
-          <button type="button" className={styles.round} aria-label="My Room" onClick={onMyRoom}>
+          <button type="button" className={styles.round} aria-label="Locker" onClick={onMyRoom}>
             <LobbyIcon name="house" size={24} />
           </button>
         </div>

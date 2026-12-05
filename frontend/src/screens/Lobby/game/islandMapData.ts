@@ -404,10 +404,10 @@ export const ISLAND_LANDMARKS: readonly IslandLandmark[] = [
     labelY: 538,
     hitRadius: 85,
     focusTitle: 'Badges, Streaks & Progress',
-    topics: ['Stars & XP', 'My Room lockers', 'Achievements'],
+    topics: ['Stars & XP', 'Locker & Dress Up', 'Achievements'],
     comingSoon: false,
     actionKind: 'myRoom',
-    actionLabel: 'Open My Room',
+    actionLabel: 'Open Locker',
   },
   {
     id: 'pier',
