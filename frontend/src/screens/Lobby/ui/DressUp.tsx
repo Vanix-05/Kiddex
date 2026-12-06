@@ -51,12 +51,15 @@ export function DressUp({
   level,
   onSave,
   onBack,
+  backLabel = 'Locker',
 }: {
   student: LobbyStudent
   /** The Student's level (from their XP): what's unlocked. */
   level: number
   onSave: (look: Look) => void
   onBack: () => void
+  /** The back button's label: where it goes ("Locker", or "Health Center" when opened from there). */
+  backLabel?: string
 }) {
   const avatar = student.avatar
   const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, onSave })
@@ -116,7 +119,7 @@ export function DressUp({
 
       <button type="button" className={styles.back} onClick={onBack}>
         <Icon name="arrowLeft" size={18} />
-        <span>Locker</span>
+        <span>{backLabel}</span>
       </button>
 
       <div className={styles.stageSide}>

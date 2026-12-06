@@ -5,7 +5,7 @@ import { HealthCenter } from './HealthCenter'
 /**
  * Dev only (/dev/health-center): the Health Center with a sample Student, no login.
  * ?buddy=kitty tries another buddy; ?fail makes the badge save fail (to see Try again);
- * ?station=washHands opens that station straight away.
+ * ?station=washHands opens that station straight away; ?done = the badge was earned before.
  * Back to island and Try it on go to the dev Lobby.
  */
 export function DevHealthCenterScreen() {
@@ -19,8 +19,9 @@ export function DevHealthCenterScreen() {
         new Promise<void>((resolve, reject) => setTimeout(() => (params.has('fail') ? reject(new Error('dev')) : resolve()), 700))
       }
       onLeave={() => navigate('/dev/lobby?hc&open=island')}
-      onTryOn={() => navigate('/dev/lobby?hc&open=dressUp')}
+      onTryOn={() => navigate('/dev/lobby?hc&open=dressUp&back=healthCenter')}
       saveAs="dev"
+      finished={params.has('done')}
       startStation={STATIONS.find((s) => s.id === params.get('station'))?.id}
     />
   )

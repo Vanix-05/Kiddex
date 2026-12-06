@@ -44,6 +44,7 @@ export function MyRoomPanel({
   sampleStats,
   startInShop = false,
   startInDressUp = false,
+  dressUpBack,
 }: {
   student: LobbyStudent
   progress: StudentProgress
@@ -62,11 +63,17 @@ export function MyRoomPanel({
   startInShop?: boolean
   /** Open straight into Dress Up (the Health Center's Try it on). */
   startInDressUp?: boolean
+  /** Opened from a building's "Try it on": Dress Up's back button goes back there instead of to the Locker. */
+  dressUpBack?: { label: string; go: () => void }
 }) {
   const [activeChar, setActiveChar] = useState<LockerActiveChar>('buddy')
   const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [snapshotMode, setSnapshotMode] = useState(false)
   const [dressUp, setDressUp] = useState(startInDressUp)
+  const dressUpBackRef = useRef(dressUpBack)
+  useEffect(() => {
+    dressUpBackRef.current = dressUpBack
+  })
   const [canvasFailed, setCanvasFailed] = useState(false)
 
   const stageRef = useRef<HTMLDivElement>(null)
@@ -213,7 +220,8 @@ export function MyRoomPanel({
         setSnapshotMode(false)
       } else if (dressUp) {
         e.stopPropagation()
-        setDressUp(false)
+        if (dressUpBackRef.current) dressUpBackRef.current.go()
+        else setDressUp(false)
       }
     }
     window.addEventListener('keydown', onKey, true)
@@ -544,7 +552,15 @@ export function MyRoomPanel({
         )}
 
         {/* ---------- Dress Up Screen (Mirror + Saved Looks + Save) ---------- */}
-        {dressUp && <DressUp student={student} level={progress.level} onSave={onSaveLook} onBack={() => setDressUp(false)} />}
+        {dressUp && (
+          <DressUp
+            student={student}
+            level={progress.level}
+            onSave={onSaveLook}
+            onBack={dressUpBack ? dressUpBack.go : () => setDressUp(false)}
+            backLabel={dressUpBack?.label}
+          />
+        )}
 
         {/* ---------- Sub-modals (Stats; Preview-only Star Shop; Character Switcher) ---------- */}
         {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}

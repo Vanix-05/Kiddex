@@ -43,7 +43,8 @@ const STATION_SCREENS: Record<StationId, (p: StationProps) => ReactNode> = {
  * questions (healthCenterData.ts); each one done gets a stamp and a "Did you know?"
  * card. All 4 done: the Finish screen saves the Health Center badge (onFinish),
  * which unlocks the doctor coat and the buddy's stethoscope in Dress Up.
- * No stars or XP here. Stamps last for this visit only; the badge is kept for good.
+ * No stars or XP here. Stamps are kept on this device until the badge is saved; after that
+ * the badge shows all 4 stamps, and stations can be played again without a new Finish screen.
  * The Student walks around the room (room/HealthRoom.tsx) to the stations, and
  * Balmond, the greeter, welcomes them. Where the room can't be drawn (no WebGL),
  * the stations show as cards in a hall instead.
@@ -55,8 +56,11 @@ export function HealthCenter({
   onTryOn,
   startStation,
   saveAs,
+  finished = false,
 }: {
   student: HealthCenterStudent
+  /** The Student already has the Health Center badge: all 4 stamps show, and no Finish screen again. */
+  finished?: boolean
   /** Whose stamps to keep on this device (the username) until all 4 are done. */
   saveAs?: string
   /** Dev only: open this station straight away. */
@@ -68,7 +72,7 @@ export function HealthCenter({
   /** My Room's Dress Up, to wear the new things. */
   onTryOn: () => void
 }) {
-  const [stamps, setStamps] = useState<StationId[]>(() => loadStamps(saveAs))
+  const [stamps, setStamps] = useState<StationId[]>(() => (finished ? STATIONS.map((s) => s.id) : loadStamps(saveAs)))
   const [roomFailed, setRoomFailed] = useState(false)
   const home: View = roomFailed ? { kind: 'hall' } : { kind: 'room' }
   const [view, setView] = useState<View>(startStation ? { kind: 'station', id: startStation } : { kind: 'room' })
@@ -169,9 +173,15 @@ export function HealthCenter({
         <section className={styles.hall} aria-label="Health Center stations">
           <div className={styles.hallHead}>
             <h1>Welcome to the Health Center{student.name ? `, ${student.name}` : ''}!</h1>
-            <p>
-              Finish all 4 stations to earn the <b>Health Center badge</b>. <span className={styles.stampCount}>{stamps.length} of 4 done</span>
-            </p>
+            {finished ? (
+              <p>
+                You earned the <b>Health Center badge</b>! Play any station again for fun. <span className={styles.stampCount}>4 of 4 done</span>
+              </p>
+            ) : (
+              <p>
+                Finish all 4 stations to earn the <b>Health Center badge</b>. <span className={styles.stampCount}>{stamps.length} of 4 done</span>
+              </p>
+            )}
           </div>
           <ol className={styles.stations}>
             {STATIONS.map((s, i) => {
@@ -210,11 +220,11 @@ export function HealthCenter({
               onClick={() => {
                 const next = stamps.includes(view.id) ? stamps : [...stamps, view.id]
                 setStamps(next)
-                saveStamps(saveAs, next)
-                setView(next.length === STATIONS.length ? { kind: 'finish' } : home)
+                if (!finished) saveStamps(saveAs, next)
+                setView(next.length === STATIONS.length && !finished ? { kind: 'finish' } : home)
               }}
             >
-              {stamps.length + (stamps.includes(view.id) ? 0 : 1) === STATIONS.length ? 'Finish!' : 'Next station'}
+              {finished ? (roomFailed ? 'Back to the stations' : 'Back to the room') : stamps.length + (stamps.includes(view.id) ? 0 : 1) === STATIONS.length ? 'Finish!' : 'Next station'}
             </button>
           </section>
         </div>

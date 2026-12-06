@@ -72,8 +72,9 @@ export function DevLobbyScreen() {
       onLogOut={() => window.location.assign('/')}
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
       startIn={open === 'island' || open === 'dressUp' ? open : undefined}
+      dressUpBack={params.get('back') === 'healthCenter' ? { label: 'Health Center', go: () => navigate('/dev/health-center?done') } : undefined}
       onBuilding={(id) => {
-        if (id === 'healthCenter') navigate('/dev/health-center')
+        if (id === 'healthCenter') navigate(params.has('hc') ? '/dev/health-center?done' : '/dev/health-center')
       }}
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}

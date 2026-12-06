@@ -127,6 +127,7 @@ export function MainLobby({
   onBuilding,
   startAt,
   startIn,
+  dressUpBack,
   onReady,
   live,
   sampleStats,
@@ -157,6 +158,8 @@ export function MainLobby({
   startAt?: ZoneId
   /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). */
   startIn?: 'island' | 'dressUp'
+  /** With startIn 'dressUp' from a building's "Try it on": Dress Up's back button goes back there. */
+  dressUpBack?: { label: string; go: () => void }
   /** The classroom is on screen, or couldn't open (called once). */
   onReady?: () => void
   /** Real classmates: who connects to the live Lobby. None (the dev Lobby): no classmates. */
@@ -642,6 +645,7 @@ export function MainLobby({
               sampleStats={sampleStats}
               startInShop={'shop' in card}
               startInDressUp={'dressUp' in card}
+              dressUpBack={'dressUp' in card ? dressUpBack : undefined}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}

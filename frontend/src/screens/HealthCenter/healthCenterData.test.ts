@@ -49,6 +49,7 @@ describe('Health Center questions', () => {
     expect(extras.sort()).toEqual([...GREETER_EXTRAS].sort())
     expect(greeterLines('Ana', 1, GREETER_EXTRAS.length + 1)[1]).toBe(GREETER_EXTRAS[0])
     expect(greeterLines('Ana', 4, 1)[0]).toContain('all 4 stations')
+    expect(greeterLines('Ana', 4, 0)[0]).toContain('Welcome back, Dr. Ana')
     expect(greeterLines('', 0, 0)[0]).toMatch(/^Hi there!/)
   })
 

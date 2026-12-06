@@ -32,8 +32,9 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const { data, error, retry } = useLobbyData()
   const [params] = useSearchParams()
   const at = params.get('at')
-  // Back from the Health Center: ?open=island or ?open=dressUp.
+  // Back from the Health Center: ?open=island or ?open=dressUp (&back=healthCenter: Dress Up's back button returns there).
   const open = params.get('open')
+  const fromHealthCenter = params.get('back') === 'healthCenter'
 
   // The data couldn't load: let the loading video go, so the Try again card shows.
   const failed = !data && !!error
@@ -75,6 +76,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
       data={data}
       startAt={at === 'stage' || at === 'match' ? at : undefined}
       startIn={open === 'island' || open === 'dressUp' ? open : undefined}
+      dressUpBack={fromHealthCenter ? { label: 'Health Center', go: () => navigate(paths.healthCenter) } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(paths.healthCenter)
       }}

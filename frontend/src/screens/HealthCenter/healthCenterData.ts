@@ -93,6 +93,10 @@ export function greeterLines(name: string, done: number, talks = 0): string[] {
       done === 0 ? `Walk to a station to start. ${left} to go!` : talks === 0 ? `Welcome back, ${name || 'friend'}! Your stamps are still here. ${more}` : `Great work! ${more}`
     return [progress, extra]
   }
+  if (talks === 0) {
+    // Back after earning the badge: no fresh start, just a hello.
+    return [`Welcome back, Dr. ${name || 'friend'}! You already earned your Health Center badge.`, 'Play any station again for fun. Your doctor coat is in Dress Up!']
+  }
   return [`You did all 4 stations, ${name || 'doctor'}! Your doctor coat is waiting in Dress Up.`, extra]
 }
 
