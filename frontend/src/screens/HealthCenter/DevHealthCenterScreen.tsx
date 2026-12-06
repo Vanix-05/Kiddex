@@ -1,9 +1,11 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { STATIONS } from './healthCenterData'
 import { HealthCenter } from './HealthCenter'
 
 /**
  * Dev only (/dev/health-center): the Health Center with a sample Student, no login.
- * ?buddy=kitty tries another buddy; ?fail makes the badge save fail (to see Try again).
+ * ?buddy=kitty tries another buddy; ?fail makes the badge save fail (to see Try again);
+ * ?station=washHands opens that station straight away.
  * Back to island and Try it on go to the dev Lobby.
  */
 export function DevHealthCenterScreen() {
@@ -18,6 +20,8 @@ export function DevHealthCenterScreen() {
       }
       onLeave={() => navigate('/dev/lobby?hc&open=island')}
       onTryOn={() => navigate('/dev/lobby?hc&open=dressUp')}
+      saveAs="dev"
+      startStation={STATIONS.find((s) => s.id === params.get('station'))?.id}
     />
   )
 }

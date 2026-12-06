@@ -8,8 +8,6 @@ import {
   SITUATIONS,
   STATIONS,
   TRAYS,
-  WASH_BONUS,
-  WASH_STEPS,
   shuffled,
   type Choice,
   type StationId,
@@ -34,7 +32,7 @@ export interface StationProps {
  * One station's board: the work on the left; on the right the title, the task,
  * the progress dots, any cards to place, and the buddy with a speech bubble.
  */
-function StationFrame({
+export function StationFrame({
   station,
   work,
   side,
@@ -227,65 +225,7 @@ function ChoiceCard({ choice, onRight, onWrong }: { choice: Choice; onRight: () 
   )
 }
 
-// ---------- 2. Wash Your Hands ----------
-
-export function WashHandsStation({ buddy, onDone }: StationProps) {
-  const cards = useMemo(() => shuffled(WASH_STEPS), [])
-  const [done, setDone] = useState(0)
-  const [shake, setShake] = useState<{ id: string; n: number } | null>(null)
-  const [bonus, setBonus] = useState(false)
-  const [say, setSay] = useState<Say>({ text: 'What do you do first? Tap that step.', tone: 'info' })
-  const total = WASH_STEPS.length + 1
-
-  const tap = (id: string) => {
-    const next = WASH_STEPS[done]
-    if (id !== next.id) {
-      setShake((s) => ({ id, n: (s?.n ?? 0) + 1 }))
-      setSay({ text: `Not yet! ${next.hint}`, tone: 'hint' })
-      return
-    }
-    const n = done + 1
-    setDone(n)
-    if (n === WASH_STEPS.length) {
-      setSay({ text: 'All 6 steps! One last question.', tone: 'right' })
-      setTimeout(() => setBonus(true), 900)
-    } else setSay({ text: 'Yes! What comes next?', tone: 'right' })
-  }
-
-  const work = bonus ? (
-    <ChoiceCard
-      choice={WASH_BONUS}
-      onRight={() => {
-        setDone(total)
-        setSay({ text: 'Right! Scrub for 20 seconds every time.', tone: 'right' })
-        setTimeout(onDone, 1400)
-      }}
-      onWrong={() => setSay({ text: WASH_BONUS.hint, tone: 'hint' })}
-    />
-  ) : (
-    <div className={styles.wash}>
-      <ol className={styles.steps}>
-        {WASH_STEPS.map((s, i) => (
-          <li key={s.id} className={i < done ? styles.stepDone : i === done ? styles.stepNow : styles.step}>
-            <span className={styles.stepNum}>{i < done ? <Check size="0.9em" strokeWidth={4} aria-hidden="true" /> : i + 1}</span>
-            <span>{i < done ? s.text : ''}</span>
-          </li>
-        ))}
-      </ol>
-      <div className={styles.washCards}>
-        {cards
-          .filter((c) => WASH_STEPS.findIndex((s) => s.id === c.id) >= done)
-          .map((c) => (
-            <button key={`${c.id}-${shake?.id === c.id ? shake.n : 0}`} type="button" className={`${styles.card} ${shake?.id === c.id ? styles.shake : ''}`} onClick={() => tap(c.id)}>
-              {c.text}
-            </button>
-          ))}
-      </div>
-    </div>
-  )
-
-  return <StationFrame station="washHands" work={work} done={done} total={total} say={say} buddy={buddy} />
-}
+// ---------- 2. Wash Your Hands: Germ Scrub (GermScrub.tsx) ----------
 
 // ---------- 3. Healthy Tray ----------
 

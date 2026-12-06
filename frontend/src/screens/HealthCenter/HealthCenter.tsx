@@ -6,8 +6,10 @@ import type { Avatar } from '../../setup/avatar'
 import type { BuddyId } from '../../setup/quizData'
 import { lookBuddyColor, lookBuddyExtras, type Look } from '../../setup/customizeData'
 import { STATIONS, type StationId } from './healthCenterData'
-import { HealthRoom } from './room/HealthRoom.tsx'
-import { BodyMapStation, HealthyTrayStation, WashHandsStation, WhatToDoStation, type StationProps } from './Stations'
+import { GermScrubStation } from './GermScrub'
+import { HealthRoom } from './room/HealthRoom'
+import { loadStamps, saveStamps } from './savedStamps'
+import { BodyMapStation, HealthyTrayStation, WhatToDoStation, type StationProps } from './Stations'
 import styles from './HealthCenter.module.css'
 
 export interface HealthCenterStudent {
@@ -31,7 +33,7 @@ type View =
 
 const STATION_SCREENS: Record<StationId, (p: StationProps) => ReactNode> = {
   bodyMap: (p) => <BodyMapStation {...p} />,
-  washHands: (p) => <WashHandsStation {...p} />,
+  washHands: (p) => <GermScrubStation {...p} />,
   healthyTray: (p) => <HealthyTrayStation {...p} />,
   whatToDo: (p) => <WhatToDoStation {...p} />,
 }
@@ -51,8 +53,14 @@ export function HealthCenter({
   onFinish,
   onLeave,
   onTryOn,
+  startStation,
+  saveAs,
 }: {
   student: HealthCenterStudent
+  /** Whose stamps to keep on this device (the username) until all 4 are done. */
+  saveAs?: string
+  /** Dev only: open this station straight away. */
+  startStation?: StationId
   /** Saves the badge. Throws when it can't (the Finish screen offers Try again). */
   onFinish: () => Promise<void>
   /** Back to the island map. */
@@ -60,10 +68,10 @@ export function HealthCenter({
   /** My Room's Dress Up, to wear the new things. */
   onTryOn: () => void
 }) {
-  const [stamps, setStamps] = useState<StationId[]>([])
+  const [stamps, setStamps] = useState<StationId[]>(() => loadStamps(saveAs))
   const [roomFailed, setRoomFailed] = useState(false)
   const home: View = roomFailed ? { kind: 'hall' } : { kind: 'room' }
-  const [view, setView] = useState<View>({ kind: 'room' })
+  const [view, setView] = useState<View>(startStation ? { kind: 'station', id: startStation } : { kind: 'room' })
   if (roomFailed && view.kind === 'room') setView({ kind: 'hall' })
   /** The station the Student just left: the room puts them back there. */
   const [lastStation, setLastStation] = useState<StationId | null>(null)
@@ -78,12 +86,16 @@ export function HealthCenter({
     saving.current = true
     setSave('saving')
     onFinish()
-      .then(() => setSave('saved'))
+      .then(() => {
+        setSave('saved')
+        // The badge is saved: next visit starts a fresh round of stamps.
+        saveStamps(saveAs, [])
+      })
       .catch(() => setSave('failed'))
       .finally(() => {
         saving.current = false
       })
-  }, [onFinish])
+  }, [onFinish, saveAs])
 
   const finishNow = view.kind === 'finish'
   useEffect(() => {
@@ -98,6 +110,9 @@ export function HealthCenter({
   }
   const onRoomFailed = useCallback(() => setRoomFailed(true), [])
   const onGreeted = useCallback(() => setGreeted(true), [])
+  /** Balmond says something new each time the Student talks to him on this visit. */
+  const talks = useRef(0)
+  const nextTalk = useCallback(() => talks.current++, [])
   const stationNo = view.kind === 'station' ? STATIONS.findIndex((s) => s.id === view.id) + 1 : 0
 
   return (
@@ -138,6 +153,7 @@ export function HealthCenter({
           onStation={openStation}
           onGreeted={onGreeted}
           onFailed={onRoomFailed}
+          nextTalk={nextTalk}
         />
       )}
 
@@ -186,6 +202,7 @@ export function HealthCenter({
               onClick={() => {
                 const next = stamps.includes(view.id) ? stamps : [...stamps, view.id]
                 setStamps(next)
+                saveStamps(saveAs, next)
                 setView(next.length === STATIONS.length ? { kind: 'finish' } : home)
               }}
             >

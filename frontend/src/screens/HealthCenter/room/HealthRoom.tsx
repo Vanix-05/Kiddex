@@ -31,6 +31,7 @@ export function HealthRoom({
   onStation,
   onGreeted,
   onFailed,
+  nextTalk,
 }: {
   student: LobbyStudent
   stamps: readonly StationId[]
@@ -41,6 +42,8 @@ export function HealthRoom({
   onStation: (id: StationId) => void
   onGreeted: () => void
   onFailed: () => void
+  /** How many times the Student talked to Balmond before on this visit (and counts this one). */
+  nextTalk: () => number
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [game, setGame] = useState<HealthRoomGame | null>(null)
@@ -50,9 +53,9 @@ export function HealthRoom({
   const { cast, failed: castFailed } = useLobbyCast(student)
 
   // Kept fresh for the game's events (the game is made once).
-  const live = useRef({ onStation, onFailed, stamps, name: student.name })
+  const live = useRef({ onStation, onFailed, nextTalk, stamps, name: student.name })
   useEffect(() => {
-    live.current = { onStation, onFailed, stamps, name: student.name }
+    live.current = { onStation, onFailed, nextTalk, stamps, name: student.name }
   })
   const startRef = useRef(startAt)
   const greetRef = useRef(greet)
@@ -60,7 +63,7 @@ export function HealthRoom({
   const [firstVisit] = useState(greet)
 
   const openTalk = useCallback(() => {
-    setTalk({ lines: greeterLines(live.current.name, live.current.stamps.length), page: 0 })
+    setTalk({ lines: greeterLines(live.current.name, live.current.stamps.length, live.current.nextTalk()), page: 0 })
   }, [])
 
   useEffect(() => {

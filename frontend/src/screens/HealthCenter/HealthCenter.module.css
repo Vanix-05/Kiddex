@@ -107,7 +107,6 @@
 .stationCard:focus-visible,
 .chip:focus-visible,
 .slot:focus-visible,
-.card:focus-visible,
 .answer:focus-visible,
 .food:focus-visible,
 .trayBox:focus-visible,
@@ -517,80 +516,6 @@
   border-color: var(--color-game-right);
   background: var(--color-game-right-bg);
   color: #2b6a3d;
-}
-
-/* ---------- 2. Wash Your Hands ---------- */
-.wash {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: calc(var(--u) * 2.4);
-  width: 100%;
-  height: 100%;
-  padding: calc(var(--u) * 2.4);
-}
-.steps {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(var(--u) * 1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.steps li {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 1.2);
-  min-height: calc(var(--u) * 7.2);
-  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.4);
-  border: 3px dashed #c9a27e;
-  border-radius: calc(var(--u) * 2);
-  background: rgba(255, 255, 255, 0.6);
-  font: 500 max(12px, calc(var(--u) * 2)) / 1.2 var(--font-body);
-}
-.steps .stepNow {
-  border-color: var(--color-selected);
-  background: #fff3e4;
-}
-.steps .stepDone {
-  border: 3px solid var(--color-game-right);
-  background: var(--color-game-right-bg);
-}
-.stepNum {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(var(--u) * 4.4);
-  height: calc(var(--u) * 4.4);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: #fff;
-  font: 700 max(12px, calc(var(--u) * 2.1)) / 1 var(--font-display);
-}
-.stepDone .stepNum {
-  background: var(--color-game-right);
-  color: #fff;
-}
-.washCards {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(var(--u) * 1.2);
-}
-.card {
-  min-height: calc(var(--u) * 7.6);
-  padding: calc(var(--u) * 1) calc(var(--u) * 2);
-  border: 3px solid var(--ink);
-  border-radius: calc(var(--u) * 2);
-  background: #fff;
-  box-shadow: 0 4px 0 var(--color-game-shadow);
-  font: 600 max(13px, calc(var(--u) * 2.25)) / 1.2 var(--font-display);
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-}
-.card:hover {
-  background: #fff8ec;
 }
 
 /* ---------- 3. Healthy Tray ---------- */

@@ -30,7 +30,7 @@ export const STATIONS: readonly StationInfo[] = [
   {
     id: 'washHands',
     name: 'Wash Your Hands',
-    task: 'Tap the steps in the right order.',
+    task: 'Wash the hand step by step, and scrub off every germ!',
     fact: 'Washing with soap removes germs much better than water alone.',
   },
   {
@@ -53,22 +53,47 @@ export const STATIONS: readonly StationInfo[] = [
 export const GREETER_NAME = 'Balmond'
 
 /**
- * What Balmond says when the Student talks to Balmond (one page per line, tap to go on).
- * `name` is the Student's name ('' before the boat ticket), `done` how many stations are done.
+ * Balmond's extra lines: fun facts and things he mutters to himself. Each time the
+ * Student talks to him again, he says the next one (in this order, then from the top).
+ * Facts are for the group to check like the questions.
  */
-export function greeterLines(name: string, done: number): string[] {
+export const GREETER_EXTRAS: readonly string[] = [
+  'Did you know? Your body has more than 600 muscles. Even smiling uses some!',
+  'Hmm… where did I leave my axe? Oh right. No axes in the Health Center.',
+  'Fun fact: you blink about 15 times every minute. You just blinked, didn’t you?',
+  'Drink water, little warrior! Your body is more than half water.',
+  'Hmm hmm hmm… Happy birthday to you… That’s how long I scrub my hands. Twice!',
+  'Did you know? Your bones are still growing. Milk, fish and egg help them grow strong.',
+  'Sleep is a superpower. Kids your age need about 9 to 12 hours every night.',
+  'Achoo! … Sorry. Always sneeze into your elbow, like me.',
+  'Did you know? Your heart is about the size of your fist. Make a fist and see!',
+  'I was the strongest warrior in my village. Now I fight germs. They are tiny but sneaky.',
+  'Fun fact: your nose can remember about a trillion smells. Not all of them are nice…',
+  'Running, jumping, dancing: moving for an hour a day keeps your heart happy.',
+]
+
+/**
+ * What Balmond says when the Student talks to him (one page per line, tap to go on).
+ * `name` is the Student's name ('' before the boat ticket), `done` how many stations
+ * are done, `talks` how many times the Student talked to him before on this visit.
+ */
+export function greeterLines(name: string, done: number, talks = 0): string[] {
   const hi = name ? `Hi, ${name}!` : 'Hi there!'
-  if (done === 0) {
+  if (talks === 0 && done === 0) {
     return [
       `${hi} Welcome to the Health Center. I’m ${GREETER_NAME}.`,
       'Walk to each station and finish all 4 to earn your own doctor coat!',
     ]
   }
+  const extra = GREETER_EXTRAS[(talks > 0 ? talks - 1 : 0) % GREETER_EXTRAS.length]
   if (done < STATIONS.length) {
     const left = STATIONS.length - done
-    return [`Great work! ${left} more ${left === 1 ? 'station' : 'stations'} to go. You can do it!`]
+    const more = `${left} more ${left === 1 ? 'station' : 'stations'} to go.`
+    const progress =
+      done === 0 ? `Walk to a station to start. ${left} to go!` : talks === 0 ? `Welcome back, ${name || 'friend'}! Your stamps are still here. ${more}` : `Great work! ${more}`
+    return [progress, extra]
   }
-  return [`You did all 4 stations, ${name || 'doctor'}! Your doctor coat is waiting in Dress Up.`]
+  return [`You did all 4 stations, ${name || 'doctor'}! Your doctor coat is waiting in Dress Up.`, extra]
 }
 
 // ---------- 1. Body Map ----------
@@ -97,24 +122,7 @@ export const BODY_PARTS: readonly BodyPart[] = [
   { id: 'stomach', name: 'Stomach', x: 57.3, y: 61.6, side: 'right', slotY: 66, hint: 'Food goes here first after you swallow.', right: 'Your stomach mashes up the food you swallow.' },
 ]
 
-// ---------- 2. Wash Your Hands ----------
-
-export interface WashStep {
-  id: string
-  text: string
-  /** The buddy says this when another step was tapped before this one. */
-  hint: string
-}
-
-/** In the right order. */
-export const WASH_STEPS: readonly WashStep[] = [
-  { id: 'wet', text: 'Wet your hands with clean water.', hint: 'First, get your hands wet.' },
-  { id: 'soap', text: 'Put soap on your hands.', hint: 'Wet hands are ready for soap.' },
-  { id: 'rub', text: 'Rub your palms together.', hint: 'Make bubbles! Rub your palms first.' },
-  { id: 'scrub', text: 'Scrub the backs, between your fingers and under your nails.', hint: 'Now the hard-to-reach places.' },
-  { id: 'rinse', text: 'Rinse your hands with clean water.', hint: 'Wash the soap away next.' },
-  { id: 'dry', text: 'Dry your hands with a clean towel.', hint: 'Last, make your hands dry.' },
-]
+// ---------- Choice questions (What Should You Do?) ----------
 
 export interface Choice {
   /** What happened, or the question. */
@@ -124,12 +132,43 @@ export interface Choice {
   hint: string
 }
 
-/** Wash Your Hands' last question. */
-export const WASH_BONUS: Choice = {
-  question: 'How long should you scrub with soap?',
-  answers: ['20 seconds', '3 seconds', '5 minutes'],
-  hint: 'Sing Happy Birthday two times while you scrub.',
+// ---------- 2. Wash Your Hands: Germ Scrub ----------
+
+/** The 5 steps, in order. The Student taps the tap, the soap, the hand, the tap, the towel. */
+export type ScrubStep = 'wet' | 'soap' | 'scrub' | 'rinse' | 'dry'
+
+export const SCRUB_STEPS: readonly { id: ScrubStep; chip: string; ask: string; done: string }[] = [
+  { id: 'wet', chip: 'Wet', ask: 'First, turn on the tap and wet your hands.', done: 'Nice and wet!' },
+  { id: 'soap', chip: 'Soap', ask: 'Now press the soap pump.', done: 'Bubbles! Now scrub away every germ.' },
+  {
+    id: 'scrub',
+    chip: 'Scrub',
+    ask: 'Rub the germs off with your finger. Flip your hand: germs hide on the back too!',
+    done: 'All clean! That’s about 20 seconds of scrubbing, like singing Happy Birthday twice.',
+  },
+  { id: 'rinse', chip: 'Rinse', ask: 'Turn on the tap again to rinse off the soap.', done: 'Rinsed!' },
+  { id: 'dry', chip: 'Dry', ask: 'Last step: dry your hands with the clean towel.', done: 'Squeaky clean hands!' },
+]
+
+/** Tapping the wrong thing: what the buddy says, by the step the Student is on. */
+export const SCRUB_HINTS: Record<ScrubStep, string> = {
+  wet: 'Wet your hands first. Tap the tap!',
+  soap: 'Soap comes next. Press the pink soap pump.',
+  scrub: 'Not yet! Scrub every germ off first, on both sides.',
+  rinse: 'Rinse the soap off first. Tap the tap.',
+  dry: 'Dry your hands. Tap the towel.',
 }
+
+/** Where the germs hide (in the hand picture, 0..265 x 0..360). The back side has its own. */
+export const GERMS: readonly { id: string; side: 'palm' | 'back'; x: number; y: number; where: string }[] = [
+  { id: 'p1', side: 'palm', x: 105, y: 215, where: 'palm' },
+  { id: 'p2', side: 'palm', x: 190, y: 225, where: 'palm' },
+  { id: 'p3', side: 'palm', x: 120, y: 130, where: 'between your fingers' },
+  { id: 'p4', side: 'palm', x: 196, y: 140, where: 'between your fingers' },
+  { id: 'b1', side: 'back', x: 135, y: 220, where: 'back of your hand' },
+  { id: 'b2', side: 'back', x: 131, y: 22, where: 'under your nails' },
+  { id: 'b3', side: 'back', x: 193, y: 42, where: 'under your nails' },
+]
 
 // ---------- 3. Healthy Tray ----------
 

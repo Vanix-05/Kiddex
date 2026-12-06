@@ -23,7 +23,7 @@ import {
   HEALTH_START,
   insideHealthRoom,
   STATION_SPOTS,
-} from './healthRoom'
+} from './healthRoomData'
 
 /** What the Student can do where they stand: start a station, or talk to Balmond. */
 export type RoomAction = { kind: 'station'; id: StationId } | { kind: 'balmond' }
@@ -106,21 +106,34 @@ export class HealthRoomGame {
   }
 
   async start() {
-    let app: Application
-    try {
-      app = new Application()
-      await app.init({
+    const open = async (antialias: boolean) => {
+      const made = new Application()
+      await made.init({
         resizeTo: this.host,
-        antialias: true,
+        antialias,
         background: 0xb5d99a,
         resolution: Math.min(window.devicePixelRatio || 1, 2),
         autoDensity: true,
         preference: 'webgl',
       })
-    } catch (e) {
-      console.warn('[health center] graphics failed:', e)
-      if (!this.dead) this.events.failed()
-      return
+      return made
+    }
+    let app: Application
+    try {
+      app = await open(true)
+    } catch (first) {
+      // Phones sometimes refuse the first try, like the Lobby (LobbyGame.start): just
+      // after leaving the Lobby its graphics are still being freed. Wait, try once more, plainer.
+      console.warn('[health center] graphics failed, trying again:', first)
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      try {
+        if (this.dead) return
+        app = await open(false)
+      } catch (second) {
+        console.warn('[health center] graphics failed:', second)
+        if (!this.dead) this.events.failed()
+        return
+      }
     }
     if (this.dead) {
       app.destroy({ removeView: true }, { children: true })

@@ -1,0 +1,207 @@
+/* Germ Scrub (the Wash Your Hands station): a sink scene with a hand to wash. */
+.scene {
+  position: relative;
+  width: min(100cqw, 160cqh);
+  aspect-ratio: 8 / 5;
+  touch-action: none;
+}
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hit {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.hit:focus-visible,
+.germHit:focus-visible,
+.flip:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+/* What to tap next glows softly (after a few seconds, so the Student tries first). */
+.glow {
+  animation: glow 1.6s ease-in-out 3s infinite;
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 6px rgba(243, 154, 61, 0.45);
+  }
+}
+.handArea {
+  position: absolute;
+  left: 30%;
+  top: 18%;
+  width: 40%;
+  height: 72%;
+  cursor: pointer;
+  touch-action: none;
+}
+.germHit {
+  position: absolute;
+  width: max(44px, 9%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+}
+.germ {
+  transition: opacity 120ms;
+}
+.wiggle {
+  animation: wiggle 360ms ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes wiggle {
+  25% {
+    rotate: -6deg;
+  }
+  75% {
+    rotate: 6deg;
+  }
+}
+.water {
+  animation: pour 1.1s ease-in both;
+}
+@keyframes pour {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  20% {
+    clip-path: inset(0 0 0 0);
+  }
+  85% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The bubble meter (top) and the flip button (bottom right) while scrubbing. */
+.meter {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 max(12px, calc(var(--u) * 1.9)) / 1 var(--font-display);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.meterBar {
+  width: max(90px, calc(var(--u) * 18));
+  height: 12px;
+  overflow: hidden;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #eef8fc;
+}
+.meterBar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #8fd0ee 0 10px, #b7e3f5 10px 20px);
+  transition: width 120ms;
+}
+.meterLeft {
+  color: var(--color-text-subtle);
+}
+.flip {
+  position: absolute;
+  right: 2.5%;
+  bottom: 4%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--color-button-bg, #f39a3d);
+  box-shadow: 0 4px 0 #c46f1f;
+  font: 700 max(14px, calc(var(--u) * 2.2)) / 1 var(--font-display);
+  color: #fff;
+  cursor: pointer;
+}
+.flipCount {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+/* The 5 step chips in the side panel. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip,
+.chipNow,
+.chipDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 5px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 max(12px, calc(var(--u) * 2)) / 1 var(--font-display);
+}
+.chip span,
+.chipNow span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #efe3cf;
+  font-size: 12px;
+}
+.chip {
+  opacity: 0.6;
+}
+.chipNow {
+  border-color: var(--color-focus-ring, #f39a3d);
+  background: #fff3e2;
+}
+.chipNow span {
+  background: #f39a3d;
+  color: #fff;
+}
+.chipDone {
+  background: #e3f5ec;
+  color: #3f8a5c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .wiggle,
+  .water {
+    animation: none;
+  }
+}

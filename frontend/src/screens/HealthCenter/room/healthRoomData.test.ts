@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pathfinderFor } from '../../Lobby/game/pathfind'
 import { STATIONS } from '../healthCenterData'
-import { BALMOND, BALMOND_NEAR, BALMOND_SPOT, HEALTH_ROOM, HEALTH_START, STATION_SPOTS } from './healthRoom'
+import { BALMOND, BALMOND_NEAR, BALMOND_SPOT, HEALTH_ROOM, HEALTH_START, STATION_SPOTS } from './healthRoomData'
 
 const { findPath } = pathfinderFor(HEALTH_ROOM)
 

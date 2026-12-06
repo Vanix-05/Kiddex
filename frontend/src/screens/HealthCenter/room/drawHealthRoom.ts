@@ -3,7 +3,7 @@
  * around it, the wooden floor, the 2 mint walls with white tiles, and the
  * stations: the Body Map poster and bench, the sink and mirror, the food tray
  * table, the first-aid cabinet, plus the exam bed, plants and Balmond's rug.
- * Positions come from healthRoom.ts.
+ * Positions come from healthRoomData.ts.
  */
 import { Container, Graphics, Matrix, Sprite, type Texture } from 'pixi.js'
 import { box, flat, floorCircle, OUTLINE, shade, type Scene } from '../../Lobby/game/scene'
@@ -21,7 +21,7 @@ import {
   SINK_H,
   TRAY_TABLE,
   TRAY_TABLE_H,
-} from './healthRoom'
+} from './healthRoomData'
 
 /** Wall height in px. */
 const WALL_H = 176
