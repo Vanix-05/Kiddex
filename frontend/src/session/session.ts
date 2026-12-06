@@ -82,6 +82,8 @@ export interface SessionContextValue extends SessionState {
   saveName: (name: string, shown: boolean) => Promise<void>
   /** My Room: Show my name in the Lobby on/off (on screen now, on the server in the background). */
   setNameShown: (shown: boolean) => void
+  /** An island building finished: saves its badge (waits for the server; throws an ApiError). */
+  finishBuilding: (building: string) => Promise<void>
   /** Go to Lobby: the cutscene played (or was skipped), so next time it opens /lobby straight away. */
   markBridgeCutsceneSeen: () => void
   /** The bedroom intro clip started (or was skipped): a reload of /setup won't play it again. */

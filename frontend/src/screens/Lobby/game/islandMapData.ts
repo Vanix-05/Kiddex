@@ -82,7 +82,8 @@ export interface IslandLandmark {
   topics: readonly string[]
   /** True when the destination does not have a dedicated interior/activity screen yet. */
   comingSoon: boolean
-  actionKind: 'classroom' | 'games' | 'myRoom' | 'explore'
+  /** building: a playable island building (free practice), opened with onBuilding. */
+  actionKind: 'classroom' | 'games' | 'myRoom' | 'explore' | 'building'
   actionLabel: string
 }
 
@@ -161,9 +162,9 @@ export const ISLAND_LANDMARKS: readonly IslandLandmark[] = [
     hitRadius: 60,
     focusTitle: 'Health & Body Care',
     topics: ['The body', 'Hygiene', 'Nutrition', 'Disease prevention', 'Safety'],
-    comingSoon: true,
-    actionKind: 'games',
-    actionLabel: 'Practice in All Games',
+    comingSoon: false,
+    actionKind: 'building',
+    actionLabel: 'Go inside',
   },
   {
     id: 'barangayCenter',

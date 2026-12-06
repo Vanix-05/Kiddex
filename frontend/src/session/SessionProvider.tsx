@@ -225,6 +225,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [update, saveInBackground],
   )
 
+  // The Health Center's Finish screen waits for the server, so it can say "Saved!" or offer Try again.
+  const finishBuilding = useCallback(
+    async (building: string) => {
+      const { student } = await studentApi.finishBuilding(building)
+      update({ badges: cleanBadges(student.badges) })
+    },
+    [update],
+  )
+
   const markBridgeCutsceneSeen = useCallback(() => {
     update({ seenBridgeCutscene: true })
     saveInBackground({ seenBridgeCutscene: true })
@@ -309,6 +318,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveLook,
       saveName,
       setNameShown,
+      finishBuilding,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,
@@ -324,6 +334,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveLook,
       saveName,
       setNameShown,
+      finishBuilding,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,

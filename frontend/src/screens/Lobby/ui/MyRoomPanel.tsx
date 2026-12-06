@@ -43,6 +43,7 @@ export function MyRoomPanel({
   onShowName,
   sampleStats,
   startInShop = false,
+  startInDressUp = false,
 }: {
   student: LobbyStudent
   progress: StudentProgress
@@ -59,11 +60,13 @@ export function MyRoomPanel({
   sampleStats?: StudentStats
   /** Open straight into Star Shop preview. */
   startInShop?: boolean
+  /** Open straight into Dress Up (the Health Center's Try it on). */
+  startInDressUp?: boolean
 }) {
   const [activeChar, setActiveChar] = useState<LockerActiveChar>('buddy')
   const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [snapshotMode, setSnapshotMode] = useState(false)
-  const [dressUp, setDressUp] = useState(false)
+  const [dressUp, setDressUp] = useState(startInDressUp)
   const [canvasFailed, setCanvasFailed] = useState(false)
 
   const stageRef = useRef<HTMLDivElement>(null)

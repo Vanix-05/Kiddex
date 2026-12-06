@@ -15,10 +15,13 @@ export const paths = {
   },
   /** After the first-time setup: dress up you and your buddy, then sail to the Lobby. */
   customize: '/customize',
-  /** Rene Island, the Main Lobby: the Student's section classroom. ?at=stage|match: start at that corner. */
+  /** Rene Island, the Main Lobby: the Student's section classroom. ?at=stage|match: start at that corner.
+      ?open=island|dressUp: open the island map, or My Room's Dress Up (back from the Health Center). */
   lobby: '/lobby',
   /** All games: every mini game as a card, the mission at the top. The only way into the games. */
   games: '/games',
+  /** The Health Center (island building, free practice), from the island map's Go inside. */
+  healthCenter: '/island/health-center',
   /** A mini game: /play/quiz-show or /play/match-up, with ?lesson=<id>&from=games|mission. */
   play: '/play',
   /** Teacher Login, and the Teacher Dashboard (the planner). Lessons steps: /teacher/lessons/:id/making|check|games */

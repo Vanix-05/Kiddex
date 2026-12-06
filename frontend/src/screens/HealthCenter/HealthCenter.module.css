@@ -1,0 +1,849 @@
+/*
+ * The Health Center: mint walls, a warm wood floor, cream cards with the brown
+ * outline (like the games and My Room). Sizes use --u: 1% of the short side,
+ * so a sideways phone (390 tall) and a laptop (900 tall) keep the same layout.
+ */
+.screen {
+  --u: min(1vh, 0.56vw);
+  --ink: var(--color-card-border);
+  --mint: #7fd1b0;
+  --mint-soft: #e3f5ec;
+  --radius: calc(var(--u) * 3.2);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: #cfeee0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* The room behind everything: wall, wainscot, floor. */
+.room {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 0 41%, #9fd8bf 41% 42.2%, transparent 42.2%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px calc(var(--u) * 9)),
+    linear-gradient(to bottom, #dff3e8 0 30%, #cbeadb 30% 42.2%, #e8c79c 42.2% 100%);
+}
+.room::after {
+  content: '';
+  position: absolute;
+  inset: 42.2% 0 0;
+  background: repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 7), rgba(150, 100, 60, 0.18) calc(var(--u) * 7) calc(var(--u) * 7 + 2px));
+}
+
+/* ---------- Top bar ---------- */
+.top {
+  position: absolute;
+  inset: calc(var(--u) * 2.4) calc(var(--u) * 3) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 3;
+}
+.place,
+.leave {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  height: max(40px, calc(var(--u) * 6.4));
+  padding: 0 calc(var(--u) * 2.6);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--color-card-bg);
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(15px, calc(var(--u) * 2.6)) / 1 var(--font-display);
+  color: var(--color-text);
+}
+.placeIcon {
+  display: grid;
+  font-size: 1.3em;
+}
+.placeSub {
+  padding-left: calc(var(--u) * 1.2);
+  border-left: 2px solid var(--color-input-border);
+  color: var(--color-text-subtle);
+}
+.leave {
+  cursor: pointer;
+}
+.leave:hover {
+  background: #fff;
+}
+.leave:focus-visible,
+.stationCard:focus-visible,
+.chip:focus-visible,
+.slot:focus-visible,
+.card:focus-visible,
+.answer:focus-visible,
+.food:focus-visible,
+.trayBox:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+/* ---------- Hall: the 4 station cards ---------- */
+.hall {
+  position: absolute;
+  inset: calc(var(--u) * 12) calc(var(--u) * 4) calc(var(--u) * 4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  z-index: 1;
+}
+.hallHead {
+  text-align: center;
+}
+.hallHead h1 {
+  margin: 0;
+  font: 700 max(20px, calc(var(--u) * 4.4)) / 1.1 var(--font-display);
+}
+.hallHead p {
+  margin: calc(var(--u) * 1) 0 0;
+  font: 500 max(14px, calc(var(--u) * 2.4)) / 1.3 var(--font-body);
+  color: var(--color-text-muted);
+}
+.stampCount {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  border: 2px solid var(--mint);
+  font-weight: 600;
+  color: #2f7a5a;
+}
+.stations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 2.4);
+  width: min(100%, calc(var(--u) * 150));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stationCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 2.6) calc(var(--u) * 1.6) calc(var(--u) * 2.2);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--color-card-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+  font-family: var(--font-body);
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+.stationCard:hover {
+  transform: translateY(-3px);
+}
+.stationCard b {
+  font: 700 max(15px, calc(var(--u) * 2.7)) / 1.1 var(--font-display);
+}
+.stationTask {
+  flex: 1;
+  font: 500 max(12px, calc(var(--u) * 1.9)) / 1.3 var(--font-body);
+  color: var(--color-text-subtle);
+}
+.stationArt {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  padding: calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 2.4);
+  background: var(--mint-soft);
+}
+.stationNum {
+  position: absolute;
+  top: calc(var(--u) * -1.8);
+  left: calc(var(--u) * -1.2);
+  display: grid;
+  place-items: center;
+  width: max(30px, calc(var(--u) * 5));
+  height: max(30px, calc(var(--u) * 5));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--color-button-bg);
+  font: 700 max(14px, calc(var(--u) * 2.4)) / 1 var(--font-display);
+}
+.stationGo {
+  margin-top: calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 2.6);
+  border: 3px solid var(--color-button-border);
+  border-radius: 999px;
+  background: var(--color-button-bg);
+  font: 600 max(13px, calc(var(--u) * 2.2)) / 1 var(--font-display);
+  color: var(--color-button-text);
+}
+.stationDone {
+  background: #f1faf4;
+}
+.stationDone .stationNum {
+  background: var(--color-game-right);
+  color: #fff;
+}
+.stationDone .stationGo {
+  border-color: var(--color-input-border);
+  background: #fff;
+  color: var(--color-text-muted);
+}
+
+/* ---------- A station's board ---------- */
+.board {
+  position: absolute;
+  inset: calc(var(--u) * 11.5) calc(var(--u) * 3) calc(var(--u) * 3);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 2.6);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--color-card-bg);
+  box-shadow: 0 8px 0 var(--color-game-shadow);
+  z-index: 1;
+}
+.boardWide {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+.work {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--radius) * 0.75);
+  background: #fff8ea radial-gradient(rgba(107, 74, 51, 0.09) 1.5px, transparent 1.6px) 0 0 / calc(var(--u) * 4) calc(var(--u) * 4);
+  overflow: hidden;
+  container-type: size;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.4);
+  min-width: 0;
+  min-height: 0;
+}
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stationTitle {
+  margin: 0;
+  font: 700 max(18px, calc(var(--u) * 3.8)) / 1.1 var(--font-display);
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.7);
+}
+.dots i {
+  width: max(10px, calc(var(--u) * 1.7));
+  height: max(10px, calc(var(--u) * 1.7));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.dots .dotDone {
+  background: var(--color-game-right);
+}
+.dots .dotNow {
+  background: var(--color-button-bg);
+}
+.task {
+  margin: 0;
+  font: 500 max(13px, calc(var(--u) * 2.3)) / 1.3 var(--font-body);
+  color: var(--color-text-muted);
+}
+
+/* The buddy and its speech bubble, at the bottom of the side. */
+.guide {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 1.2);
+  margin-top: auto;
+  min-height: 0;
+}
+.guideBuddy {
+  flex: none;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 21);
+}
+.buddyFigure {
+  width: 100%;
+  height: 100%;
+}
+.bubble {
+  position: relative;
+  flex: 1;
+  margin: 0 0 calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2.2);
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2.6);
+  background: #fff;
+  font: 500 max(13px, calc(var(--u) * 2.3)) / 1.35 var(--font-body);
+  animation: pop 220ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  bottom: 18px;
+  width: 16px;
+  height: 16px;
+  border-left: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  background: inherit;
+  transform: rotate(45deg);
+}
+.bubbleRight {
+  background: var(--color-game-right-bg);
+}
+.bubbleHint {
+  background: #fff6d6;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+/* ---------- Cards you place (Body Map names, foods) ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: max(38px, calc(var(--u) * 6.4));
+  padding: 0 calc(var(--u) * 2.4);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(15px, calc(var(--u) * 2.7)) / 1 var(--font-display);
+  color: var(--color-text);
+  cursor: grab;
+  touch-action: none;
+}
+.chipPicked {
+  border-color: var(--color-selected);
+  box-shadow: 0 0 0 3px #ffd9b0, 0 4px 0 var(--color-game-shadow);
+  transform: translateY(-2px) rotate(-2deg);
+}
+.chipAway {
+  opacity: 0.35;
+}
+.ghost {
+  position: fixed;
+  z-index: 20;
+  transform: translate(-50%, -60%) rotate(-3deg);
+  pointer-events: none;
+}
+.shake {
+  animation: shake 360ms ease both;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* ---------- 1. Body Map ---------- */
+.paper {
+  position: relative;
+  container-type: size;
+  /* As big as fits in the work area, keeping the paper's 1376:820 shape (the leader lines need it). */
+  width: min(97cqw, 94cqh * 1376 / 820);
+}
+.bodyPic {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.leaderLine {
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.leaderDot {
+  fill: #fffdf6;
+  stroke: var(--ink);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.slot {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  width: 20.5cqw;
+  height: 11.5cqh;
+  transform: translate(-50%, -50%);
+  border: 3px dashed #c9a27e;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.85);
+  font: 600 max(13px, 4.8cqh) / 1 var(--font-display);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.slotReady {
+  border-color: var(--color-selected);
+  background: #fff3e4;
+}
+.slotDone {
+  border: 3px solid var(--color-game-right);
+  background: var(--color-game-right-bg);
+  color: #2b6a3d;
+  cursor: default;
+}
+
+/* ---------- Choice (one right answer) ---------- */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.4);
+  width: 100%;
+  padding: calc(var(--u) * 3);
+}
+.question {
+  margin: 0;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.6);
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2.4);
+  background: #fff3c4;
+  font: 600 max(16px, calc(var(--u) * 3.2)) / 1.25 var(--font-display);
+  text-align: center;
+}
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.4);
+}
+.answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: max(42px, calc(var(--u) * 7));
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.4);
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2.4);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(14px, calc(var(--u) * 2.6)) / 1.2 var(--font-display);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.answer:hover:not(:disabled) {
+  background: #fff8ec;
+}
+.answer:disabled {
+  cursor: default;
+}
+.answerWrong {
+  border-color: var(--color-game-wrong);
+  background: var(--color-game-wrong-bg);
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+.answerRight {
+  border-color: var(--color-game-right);
+  background: var(--color-game-right-bg);
+  color: #2b6a3d;
+}
+
+/* ---------- 2. Wash Your Hands ---------- */
+.wash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 2.4);
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 2.4);
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  min-height: calc(var(--u) * 7.2);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.4);
+  border: 3px dashed #c9a27e;
+  border-radius: calc(var(--u) * 2);
+  background: rgba(255, 255, 255, 0.6);
+  font: 500 max(12px, calc(var(--u) * 2)) / 1.2 var(--font-body);
+}
+.steps .stepNow {
+  border-color: var(--color-selected);
+  background: #fff3e4;
+}
+.steps .stepDone {
+  border: 3px solid var(--color-game-right);
+  background: var(--color-game-right-bg);
+}
+.stepNum {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  font: 700 max(12px, calc(var(--u) * 2.1)) / 1 var(--font-display);
+}
+.stepDone .stepNum {
+  background: var(--color-game-right);
+  color: #fff;
+}
+.washCards {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 1.2);
+}
+.card {
+  min-height: calc(var(--u) * 7.6);
+  padding: calc(var(--u) * 1) calc(var(--u) * 2);
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(13px, calc(var(--u) * 2.25)) / 1.2 var(--font-display);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.card:hover {
+  background: #fff8ec;
+}
+
+/* ---------- 3. Healthy Tray ---------- */
+.tray {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 2.2);
+}
+.foods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: calc(var(--u) * 1.2);
+  min-height: calc(var(--u) * 10);
+}
+.food {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: max(78px, calc(var(--u) * 13));
+  padding: calc(var(--u) * 0.8) 4px;
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(12px, calc(var(--u) * 2)) / 1.1 var(--font-display);
+  color: var(--color-text);
+  cursor: grab;
+  touch-action: none;
+}
+.food svg {
+  width: max(34px, calc(var(--u) * 7));
+  height: max(34px, calc(var(--u) * 7));
+}
+.trays {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.6);
+}
+.trayBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: max(84px, calc(var(--u) * 19));
+  padding: calc(var(--u) * 1) 6px;
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2.6);
+  font-family: var(--font-body);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.tray_go {
+  background: #fde9c8;
+}
+.tray_grow {
+  background: #dde9f8;
+}
+.tray_glow {
+  background: #dcf3df;
+}
+.trayReady {
+  border-color: var(--color-selected);
+  box-shadow: 0 0 0 3px #ffd9b0;
+}
+.trayName {
+  font: 700 max(16px, calc(var(--u) * 3)) / 1 var(--font-display);
+}
+.trayLine {
+  font: 500 max(11px, calc(var(--u) * 1.8)) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+}
+.trayFoods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+.trayFoods svg {
+  width: max(22px, calc(var(--u) * 5));
+  height: max(22px, calc(var(--u) * 5));
+}
+
+/* ---------- "Did you know?" and Finish ---------- */
+.modalWrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--u) * 10) calc(var(--u) * 3) calc(var(--u) * 3);
+  background: rgba(60, 40, 25, 0.28);
+  z-index: 4;
+}
+.factCard,
+.finish {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  width: min(100%, calc(var(--u) * 80));
+  padding: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 3.4);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--color-card-bg);
+  box-shadow: 0 10px 0 var(--color-game-shadow);
+  text-align: center;
+  animation: pop 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.factCard h2,
+.finish h2 {
+  margin: 0;
+  font: 700 max(19px, calc(var(--u) * 4)) / 1.1 var(--font-display);
+}
+.stamp {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--color-game-right);
+  color: #fff;
+  font-size: calc(var(--u) * 5);
+  transform: rotate(-8deg);
+}
+.factLabel {
+  margin: calc(var(--u) * 0.6) 0 0;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--color-sticky-yellow);
+  border: 2px solid var(--ink);
+  font: 600 max(13px, calc(var(--u) * 2.2)) / 1.2 var(--font-display);
+}
+.fact {
+  margin: 0;
+  font: 500 max(15px, calc(var(--u) * 2.8)) / 1.35 var(--font-body);
+}
+.primary,
+.secondary {
+  height: max(44px, calc(var(--u) * 7.4));
+  padding: 0 calc(var(--u) * 4);
+  border: 3px solid var(--color-button-border);
+  border-radius: 999px;
+  background: var(--color-button-bg);
+  box-shadow: var(--shadow-button);
+  font: 600 max(15px, calc(var(--u) * 2.8)) / 1 var(--font-display);
+  color: var(--color-button-text);
+  cursor: pointer;
+}
+.primary:disabled {
+  background: var(--color-button-disabled-bg);
+  color: var(--color-button-disabled-text);
+  box-shadow: none;
+  cursor: default;
+}
+.secondary {
+  border-color: var(--ink);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  color: var(--color-text);
+}
+.factCard .primary {
+  margin-top: calc(var(--u) * 1.4);
+}
+
+.finish {
+  --medal: max(64px, calc(var(--u) * 15));
+  width: min(100%, max(500px, calc(var(--u) * 96)));
+  padding-top: calc(var(--medal) * 0.5 + max(8px, calc(var(--u) * 1.6)));
+}
+.medal {
+  position: absolute;
+  top: calc(var(--medal) * -0.5);
+  display: grid;
+  place-items: center;
+  width: var(--medal);
+  height: var(--medal);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, #e3f5ec 0 58%, #f6c94d 59% 72%, #e0a93a 73%);
+  font-size: max(30px, calc(var(--u) * 7));
+}
+.badgePill {
+  padding: 4px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #5fae7d;
+  font: 700 max(12px, calc(var(--u) * 2)) / 1.1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.finishSub {
+  margin: 0;
+  font: 500 max(14px, calc(var(--u) * 2.5)) / 1.3 var(--font-body);
+  color: var(--color-text-muted);
+}
+.rewards {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 2.4);
+  margin-top: calc(var(--u) * 0.8);
+}
+.reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: max(150px, calc(var(--u) * 26));
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.2) calc(var(--u) * 1.6);
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 2.6);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+}
+.reward b {
+  font: 700 max(14px, calc(var(--u) * 2.6)) / 1.1 var(--font-display);
+}
+.reward span:last-child {
+  font: 500 max(11px, calc(var(--u) * 1.8)) / 1.2 var(--font-body);
+  color: var(--color-text-subtle);
+}
+.rewardPic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: max(54px, calc(var(--u) * 13));
+  overflow: hidden;
+  margin-bottom: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1.8);
+  background: var(--mint-soft);
+}
+.rewardPic img,
+.rewardPic svg {
+  display: block;
+  width: 80%;
+  height: 84%;
+  max-width: none;
+  object-fit: contain;
+}
+.saveNote,
+.saveProblem {
+  margin: 0;
+  font: 500 max(12px, calc(var(--u) * 2)) / 1.3 var(--font-body);
+  color: var(--color-text-subtle);
+}
+.saveProblem {
+  color: var(--color-warn-text);
+}
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.finishButtons {
+  display: flex;
+  gap: calc(var(--u) * 2);
+  margin-top: calc(var(--u) * 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .factCard,
+  .finish,
+  .shake {
+    animation: none;
+  }
+  .stationCard {
+    transition: none;
+  }
+}

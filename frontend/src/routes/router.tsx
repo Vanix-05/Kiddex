@@ -69,6 +69,11 @@ export const router = createBrowserRouter([
           // All games, and the mini games (Quiz Show, Match Up): their own downloads too.
           { path: paths.games, element: <LazyAllGamesScreen /> },
           { path: `${paths.play}/:gameId`, element: <LazyPlayScreen /> },
+          // The Health Center (island building): its own download.
+          {
+            path: paths.healthCenter,
+            lazy: () => import('../screens/HealthCenter/HealthCenterScreen').then((m) => ({ Component: m.HealthCenterScreen })),
+          },
         ],
       },
 
@@ -165,6 +170,11 @@ export const router = createBrowserRouter([
             {
               path: '/dev/all-games',
               lazy: () => import('../games/dev/DevAllGamesScreen').then((m) => ({ Component: m.DevAllGamesScreen })),
+            },
+            // The Health Center with a sample Student: ?buddy=kitty, ?fail (the badge save fails).
+            {
+              path: '/dev/health-center',
+              lazy: () => import('../screens/HealthCenter/DevHealthCenterScreen').then((m) => ({ Component: m.DevHealthCenterScreen })),
             },
             {
               path: '/dev/play/:gameId',

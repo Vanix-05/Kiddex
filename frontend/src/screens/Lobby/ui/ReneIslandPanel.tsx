@@ -26,12 +26,15 @@ export function ReneIslandPanel({
   onClose,
   onAllGames,
   onMyRoom,
+  onBuilding,
 }: {
   companion: CompanionArt
   lessMotion: boolean
   onClose: () => void
   onAllGames: () => void
   onMyRoom: () => void
+  /** Go inside an island building (the Health Center). None: its card says Coming soon instead. */
+  onBuilding?: (id: IslandLandmarkId) => void
 }) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -101,7 +104,9 @@ export function ReneIslandPanel({
     gameRef.current?.walkTo(id)
   }
 
-  const opened = openedId ? LANDMARK_BY_ID[openedId] : null
+  const found = openedId ? LANDMARK_BY_ID[openedId] : null
+  // A building with nowhere to go (the Teacher's view, a dev page without it) stays Coming soon.
+  const opened = found && found.actionKind === 'building' && !onBuilding ? { ...found, comingSoon: true, actionKind: 'explore' as const, actionLabel: 'Keep exploring' } : found
 
   const runAction = () => {
     if (!opened) return
@@ -111,6 +116,10 @@ export function ReneIslandPanel({
     }
     if (opened.actionKind === 'myRoom') {
       onMyRoom()
+      return
+    }
+    if (opened.actionKind === 'building') {
+      onBuilding?.(opened.id)
       return
     }
     if (opened.actionKind === 'games') {

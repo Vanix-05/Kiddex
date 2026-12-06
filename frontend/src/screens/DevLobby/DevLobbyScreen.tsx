@@ -59,6 +59,8 @@ export function DevLobbyScreen() {
   const badges = params.has('hc') ? ['health'] : []
   const student = { ...preset, nameShown, look: savedLook ?? preset.look, badges }
   const at = params.get('at')
+  // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
+  const open = params.get('open')
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
     return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', onBack: () => navigate('/dev/lobby') }} data={data} />
@@ -69,6 +71,10 @@ export function DevLobbyScreen() {
       data={data}
       onLogOut={() => window.location.assign('/')}
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
+      startIn={open === 'island' || open === 'dressUp' ? open : undefined}
+      onBuilding={(id) => {
+        if (id === 'healthCenter') navigate('/dev/health-center')
+      }}
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}
       onSaveLook={setSavedLook}

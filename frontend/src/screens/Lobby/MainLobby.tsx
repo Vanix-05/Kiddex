@@ -35,11 +35,14 @@ import announce from './ui/announce.module.css'
 import { cleanMessage, type LiveNote, type SendResult } from './live/liveLobby'
 import styles from './LobbyScreen.module.css'
 import { onViewportChange } from '../../hooks/viewportChange'
+import type { IslandLandmarkId } from './game/islandMapData'
 
 type Card =
   | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
   /** My Room opened from the Star Shop sign: starts in the shop. */
   | { type: 'myRoom'; shop: true }
+  /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
+  | { type: 'myRoom'; dressUp: true }
   | { type: 'buddy'; id: string }
   | { type: 'soon'; kind: SoonKind }
 
@@ -121,7 +124,9 @@ export function MainLobby({
   onAllGames,
   onSaveLook,
   onShowName,
+  onBuilding,
   startAt,
+  startIn,
   onReady,
   live,
   sampleStats,
@@ -146,8 +151,12 @@ export function MainLobby({
   onSaveLook?: (look: Look) => void
   /** My Room's "Show in Lobby" switch: classmates see the Student's name, or not. */
   onShowName?: (shown: boolean) => void
+  /** The island map's Go inside (the Health Center). None (the Teacher's view): it stays Coming soon. */
+  onBuilding?: (id: IslandLandmarkId) => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
+  /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). */
+  startIn?: 'island' | 'dressUp'
   /** The classroom is on screen, or couldn't open (called once). */
   onReady?: () => void
   /** Real classmates: who connects to the live Lobby. None (the dev Lobby): no classmates. */
@@ -162,7 +171,11 @@ export function MainLobby({
   const [game, setGame] = useState<LobbyGame | null>(null)
   const [gameFailed, setGameFailed] = useState(false)
   // How to play opens by itself for a Student (once per session), never for the Teacher.
-  const [card, setCard] = useState<Card | null>(() => (viewer || howToSeen() ? null : { type: 'howto' }))
+  const [card, setCard] = useState<Card | null>(() => {
+    if (startIn === 'island') return { type: 'island' }
+    if (startIn === 'dressUp' && student && !viewer) return { type: 'myRoom', dressUp: true }
+    return viewer || howToSeen() ? null : { type: 'howto' }
+  })
   // While My Room is open, the classroom keeps the look it was drawn with: a new
   // look rebuilds the classroom, which would close My Room (and Dress Up). The
   // saved look is drawn when the Student leaves My Room.
@@ -587,6 +600,7 @@ export function MainLobby({
               onClose={close}
               onAllGames={() => allGames(null)}
               onMyRoom={() => (student ? setCard({ type: 'myRoom' }) : close())}
+              onBuilding={student && !viewer ? onBuilding : undefined}
             />
           )}
           {card?.type === 'mission' && (
@@ -627,6 +641,7 @@ export function MainLobby({
               onShowName={onShowName}
               sampleStats={sampleStats}
               startInShop={'shop' in card}
+              startInDressUp={'dressUp' in card}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}

@@ -1,0 +1,21 @@
+import { Navigate, useNavigate } from 'react-router-dom'
+import { paths } from '../../routes/paths'
+import { useSession } from '../../session/session'
+import { isBuddyId } from '../../setup/quizData'
+import { HEALTH_CENTER } from './healthCenterData'
+import { HealthCenter } from './HealthCenter'
+
+/** The Health Center for the logged-in Student (from the island map's "Go inside"). */
+export function HealthCenterScreen() {
+  const navigate = useNavigate()
+  const { companionId, buddyName, name, look, finishBuilding } = useSession()
+  if (!isBuddyId(companionId)) return <Navigate to={paths.lobby} replace />
+  return (
+    <HealthCenter
+      student={{ name: name ?? '', buddy: companionId, buddyName: buddyName ?? companionId, look }}
+      onFinish={() => finishBuilding(HEALTH_CENTER)}
+      onLeave={() => navigate(`${paths.lobby}?open=island`)}
+      onTryOn={() => navigate(`${paths.lobby}?open=dressUp`)}
+    />
+  )
+}
