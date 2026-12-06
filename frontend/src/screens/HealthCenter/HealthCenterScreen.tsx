@@ -8,11 +8,11 @@ import { HealthCenter } from './HealthCenter'
 /** The Health Center for the logged-in Student (from the island map's "Go inside"). */
 export function HealthCenterScreen() {
   const navigate = useNavigate()
-  const { companionId, buddyName, name, look, finishBuilding } = useSession()
-  if (!isBuddyId(companionId)) return <Navigate to={paths.lobby} replace />
+  const { avatar, companionId, buddyName, name, look, finishBuilding } = useSession()
+  if (!isBuddyId(companionId) || !avatar) return <Navigate to={paths.lobby} replace />
   return (
     <HealthCenter
-      student={{ name: name ?? '', buddy: companionId, buddyName: buddyName ?? companionId, look }}
+      student={{ name: name ?? '', avatar, buddy: companionId, buddyName: buddyName ?? companionId, look }}
       onFinish={() => finishBuilding(HEALTH_CENTER)}
       onLeave={() => navigate(`${paths.lobby}?open=island`)}
       onTryOn={() => navigate(`${paths.lobby}?open=dressUp`)}

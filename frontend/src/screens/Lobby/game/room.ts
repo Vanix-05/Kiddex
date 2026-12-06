@@ -5,6 +5,20 @@
  * collision can't drift apart.
  */
 
+/**
+ * What walking needs to know about a room: its size and where a character may
+ * stand. The classroom is one (CLASSROOM below); the island buildings bring their own.
+ */
+export interface FloorPlan {
+  /** Size in tiles. */
+  w: number
+  d: number
+  /** Can a character stand with its centre here? */
+  isFree: (x: number, y: number) => boolean
+  /** Floor height in px (a stage lifts whoever walks onto it). */
+  floorHeight: (x: number, y: number) => number
+}
+
 /** Room size in tiles. */
 export const RW = 24
 export const RD = 15
@@ -92,6 +106,9 @@ export const insideRoom = (x: number, y: number) => x > 0 && y > 0 && x < RW && 
 /** Floor height in px: the Quiz Stage lifts whoever walks onto it. */
 export const floorHeight = (x: number, y: number) =>
   x > STAGE.x0 && x < STAGE.x1 && y > STAGE.y0 && y < STAGE.y1 ? STAGE.h : 0
+
+/** The classroom, for the walking code. */
+export const CLASSROOM: FloorPlan = { w: RW, d: RD, isFree, floorHeight }
 
 export const onDoorMat = (x: number, y: number) =>
   x > DOOR_MAT.x0 && x < DOOR_MAT.x1 && y > DOOR_MAT.y0 && y < DOOR_MAT.y1

@@ -47,6 +47,30 @@ export const STATIONS: readonly StationInfo[] = [
   },
 ]
 
+// ---------- The greeter ----------
+
+/** The greeter: a chibi of a group member, standing in the room. */
+export const GREETER_NAME = 'Balmond'
+
+/**
+ * What Balmond says when the Student talks to Balmond (one page per line, tap to go on).
+ * `name` is the Student's name ('' before the boat ticket), `done` how many stations are done.
+ */
+export function greeterLines(name: string, done: number): string[] {
+  const hi = name ? `Hi, ${name}!` : 'Hi there!'
+  if (done === 0) {
+    return [
+      `${hi} Welcome to the Health Center. I’m ${GREETER_NAME}.`,
+      'Walk to each station and finish all 4 to earn your own doctor coat!',
+    ]
+  }
+  if (done < STATIONS.length) {
+    const left = STATIONS.length - done
+    return [`Great work! ${left} more ${left === 1 ? 'station' : 'stations'} to go. You can do it!`]
+  }
+  return [`You did all 4 stations, ${name || 'doctor'}! Your doctor coat is waiting in Dress Up.`]
+}
+
 // ---------- 1. Body Map ----------
 
 export interface BodyPart {

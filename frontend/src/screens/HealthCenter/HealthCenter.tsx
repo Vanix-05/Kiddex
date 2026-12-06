@@ -2,15 +2,18 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, X } from 'lucide-react'
 import coatUrl from '../../assets/health/doctor-coat.webp'
 import { Companion } from '../../companions/Companion'
+import type { Avatar } from '../../setup/avatar'
 import type { BuddyId } from '../../setup/quizData'
 import { lookBuddyColor, lookBuddyExtras, type Look } from '../../setup/customizeData'
 import { STATIONS, type StationId } from './healthCenterData'
+import { HealthRoom } from './room/HealthRoom.tsx'
 import { BodyMapStation, HealthyTrayStation, WashHandsStation, WhatToDoStation, type StationProps } from './Stations'
 import styles from './HealthCenter.module.css'
 
 export interface HealthCenterStudent {
   /** The character's name ('' before the boat ticket). */
   name: string
+  avatar: Avatar
   buddy: BuddyId
   buddyName: string
   look: Look
@@ -18,6 +21,13 @@ export interface HealthCenterStudent {
 
 /** Saving the badge on the Finish screen. */
 type SaveState = 'saving' | 'saved' | 'failed'
+
+type View =
+  | { kind: 'room' }
+  | { kind: 'hall' }
+  | { kind: 'station'; id: StationId }
+  | { kind: 'fact'; id: StationId }
+  | { kind: 'finish' }
 
 const STATION_SCREENS: Record<StationId, (p: StationProps) => ReactNode> = {
   bodyMap: (p) => <BodyMapStation {...p} />,
@@ -32,8 +42,9 @@ const STATION_SCREENS: Record<StationId, (p: StationProps) => ReactNode> = {
  * card. All 4 done: the Finish screen saves the Health Center badge (onFinish),
  * which unlocks the doctor coat and the buddy's stethoscope in Dress Up.
  * No stars or XP here. Stamps last for this visit only; the badge is kept for good.
- * The walkable room around the stations comes later (hc-3): for now the stations
- * are cards in the hall.
+ * The Student walks around the room (room/HealthRoom.tsx) to the stations, and
+ * Balmond, the greeter, welcomes them. Where the room can't be drawn (no WebGL),
+ * the stations show as cards in a hall instead.
  */
 export function HealthCenter({
   student,
@@ -50,7 +61,13 @@ export function HealthCenter({
   onTryOn: () => void
 }) {
   const [stamps, setStamps] = useState<StationId[]>([])
-  const [view, setView] = useState<{ kind: 'hall' } | { kind: 'station'; id: StationId } | { kind: 'fact'; id: StationId } | { kind: 'finish' }>({ kind: 'hall' })
+  const [roomFailed, setRoomFailed] = useState(false)
+  const home: View = roomFailed ? { kind: 'hall' } : { kind: 'room' }
+  const [view, setView] = useState<View>({ kind: 'room' })
+  if (roomFailed && view.kind === 'room') setView({ kind: 'hall' })
+  /** The station the Student just left: the room puts them back there. */
+  const [lastStation, setLastStation] = useState<StationId | null>(null)
+  const [greeted, setGreeted] = useState(false)
   const [save, setSave] = useState<SaveState>('saving')
   const saving = useRef(false)
 
@@ -74,7 +91,13 @@ export function HealthCenter({
   }, [finishNow, saveBadge])
 
   const leaveLabel = view.kind === 'station' ? 'Leave station' : 'Back to island'
-  const leave = () => (view.kind === 'station' ? setView({ kind: 'hall' }) : onLeave())
+  const leave = () => (view.kind === 'station' ? setView(home) : onLeave())
+  const openStation = (id: StationId) => {
+    setLastStation(id)
+    setView({ kind: 'station', id })
+  }
+  const onRoomFailed = useCallback(() => setRoomFailed(true), [])
+  const onGreeted = useCallback(() => setGreeted(true), [])
   const stationNo = view.kind === 'station' ? STATIONS.findIndex((s) => s.id === view.id) + 1 : 0
 
   return (
@@ -88,6 +111,16 @@ export function HealthCenter({
           <b>Health Center</b>
           {stationNo > 0 && <span className={styles.placeSub}>Station {stationNo} of 4</span>}
         </span>
+        {view.kind === 'room' && (
+          <span className={styles.stampBar} aria-label={`${stamps.length} of 4 stations done`}>
+            {STATIONS.map((s) => (
+              <span key={s.id} className={stamps.includes(s.id) ? `${styles.stampDot} ${styles.stampOn}` : styles.stampDot} aria-hidden="true">
+                {stamps.includes(s.id) && <Check size="0.8em" strokeWidth={4} />}
+              </span>
+            ))}
+            <span aria-hidden="true">{stamps.length} of 4</span>
+          </span>
+        )}
         {view.kind !== 'finish' && (
           <button type="button" className={styles.leave} onClick={leave}>
             {view.kind === 'station' ? <X size={18} strokeWidth={3} aria-hidden="true" /> : <ArrowLeft size={18} strokeWidth={3} aria-hidden="true" />}
@@ -95,6 +128,18 @@ export function HealthCenter({
           </button>
         )}
       </header>
+
+      {view.kind === 'room' && (
+        <HealthRoom
+          student={{ name: student.name, avatar: student.avatar, buddy: student.buddy, buddyName: student.buddyName, look: student.look }}
+          stamps={stamps}
+          startAt={lastStation}
+          greet={!greeted}
+          onStation={openStation}
+          onGreeted={onGreeted}
+          onFailed={onRoomFailed}
+        />
+      )}
 
       {view.kind === 'hall' && (
         <section className={styles.hall} aria-label="Health Center stations">
@@ -109,7 +154,7 @@ export function HealthCenter({
               const done = stamps.includes(s.id)
               return (
                 <li key={s.id}>
-                  <button type="button" className={done ? `${styles.stationCard} ${styles.stationDone}` : styles.stationCard} onClick={() => setView({ kind: 'station', id: s.id })}>
+                  <button type="button" className={done ? `${styles.stationCard} ${styles.stationDone}` : styles.stationCard} onClick={() => openStation(s.id)}>
                     <span className={styles.stationNum}>{done ? <Check size="0.9em" strokeWidth={4} aria-hidden="true" /> : i + 1}</span>
                     <StationArt id={s.id} />
                     <b>{s.name}</b>
@@ -141,7 +186,7 @@ export function HealthCenter({
               onClick={() => {
                 const next = stamps.includes(view.id) ? stamps : [...stamps, view.id]
                 setStamps(next)
-                setView(next.length === STATIONS.length ? { kind: 'finish' } : { kind: 'hall' })
+                setView(next.length === STATIONS.length ? { kind: 'finish' } : home)
               }}
             >
               {stamps.length + (stamps.includes(view.id) ? 0 : 1) === STATIONS.length ? 'Finish!' : 'Next station'}

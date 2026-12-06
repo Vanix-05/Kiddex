@@ -1380,8 +1380,8 @@ function convexHull(points: [number, number][]): [number, number][] {
   return [...half(p), ...half([...p].reverse())]
 }
 
-/** A picture as walker art; a cut kid's layers become textures too. */
-function figureArt(picture: CharacterPicture, texture: (canvas: HTMLCanvasElement) => Texture): FigureArt {
+/** A picture as walker art; a cut kid's layers become textures too. (The Health Center room uses it too.) */
+export function figureArt(picture: CharacterPicture, texture: (canvas: HTMLCanvasElement) => Texture): FigureArt {
   const art: FigureArt = { texture: texture(picture.canvas), anchorX: picture.anchorX, anchorY: picture.anchorY, bodyPx: picture.bodyPx }
   const l = picture.limbs
   if (picture.blink) {

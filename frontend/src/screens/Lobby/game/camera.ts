@@ -4,7 +4,7 @@
  */
 import type { Container } from 'pixi.js'
 import type { Projection } from './projection'
-import { RD, RW } from './room'
+import { CLASSROOM, type FloorPlan } from './room'
 
 /** How far the camera may look, in world px. drawOutside draws just past it. */
 export function islandBounds(proj: Projection) {
@@ -17,6 +17,17 @@ export function islandBounds(proj: Projection) {
 
 export type Zoom = 'close' | 'far'
 
+export interface CameraRoom {
+  plan: FloorPlan
+  /** How far the camera may look, in world px. */
+  bounds: (proj: Projection) => { x0: number; y0: number; x1: number; y1: number }
+  /** Phones in landscape look closer by this much (default 1.6). */
+  phoneZoom?: number
+}
+
+/** The classroom on its island. */
+const CLASSROOM_VIEW: CameraRoom = { plan: CLASSROOM, bounds: islandBounds }
+
 export class Camera {
   /** What the camera looks at, in world px. */
   x = 0
@@ -28,16 +39,18 @@ export class Camera {
   private bounds = { x0: 0, y0: 0, x1: 0, y1: 0 }
   private proj: Projection
   private world: Container
+  private room: CameraRoom
 
-  constructor(world: Container, proj: Projection) {
+  constructor(world: Container, proj: Projection, room: CameraRoom = CLASSROOM_VIEW) {
     this.world = world
     this.proj = proj
+    this.room = room
     this.setProjection(proj)
   }
 
   setProjection(proj: Projection) {
     this.proj = proj
-    this.bounds = islandBounds(proj)
+    this.bounds = this.room.bounds(proj)
   }
 
   resize(width: number, height: number) {
@@ -52,7 +65,7 @@ export class Camera {
     if (this.mode === 'far') return diag ? Math.min(W / 2200, H / 1330) : Math.min(W / 1860, H / 1090)
     const z = diag ? Math.min(W / 1280, H / 800) : Math.min(W / 1300, H / 810)
     // Phones in landscape: closer, so the kid and buddy are easy to see.
-    return H < 520 ? z * 1.6 : z
+    return H < 520 ? z * (this.room.phoneZoom ?? 1.6) : z
   }
 
   /** `snap`: jump there (first frame, angle change, reduced motion). */
@@ -61,7 +74,7 @@ export class Camera {
     const target = this.targetScale()
     this.scale = snap ? target : this.scale + (target - this.scale) * Math.min(1, dt * 5)
 
-    let [tx, ty] = this.mode === 'far' ? proj.P(RW / 2, RD / 2, 110) : proj.P(followX, followY, 40)
+    let [tx, ty] = this.mode === 'far' ? proj.P(this.room.plan.w / 2, this.room.plan.d / 2, 110) : proj.P(followX, followY, 40)
     const halfW = this.width / 2 / this.scale
     const halfH = this.height / 2 / this.scale
     // When the view is wider than the island, min/max would cross: centre instead.

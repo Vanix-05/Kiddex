@@ -12,7 +12,7 @@ export function DevHealthCenterScreen() {
   const buddy = params.get('buddy') === 'kitty' ? 'kitty' : 'fox'
   return (
     <HealthCenter
-      student={{ name: 'Ana', buddy, buddyName: buddy === 'fox' ? 'Fox' : 'Kitty', look: { buddyColor: 'purple', buddyExtra: 'scarf' } }}
+      student={{ name: 'Ana', avatar: 'girl', buddy, buddyName: buddy === 'fox' ? 'Fox' : 'Kitty', look: { hair: 'ginger', shirt: 'mint', youExtra: 'flower', buddyColor: 'purple', buddyExtra: 'scarf' } }}
       onFinish={() =>
         new Promise<void>((resolve, reject) => setTimeout(() => (params.has('fail') ? reject(new Error('dev')) : resolve()), 700))
       }

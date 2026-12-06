@@ -60,6 +60,34 @@
   font: 600 max(15px, calc(var(--u) * 2.6)) / 1 var(--font-display);
   color: var(--color-text);
 }
+.stampBar {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.9);
+  height: max(40px, calc(var(--u) * 6.4));
+  margin-left: auto;
+  padding: 0 calc(var(--u) * 2.2) 0 calc(var(--u) * 1);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--color-card-bg);
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 600 max(14px, calc(var(--u) * 2.3)) / 1 var(--font-display);
+  white-space: nowrap;
+}
+.stampDot {
+  display: grid;
+  place-items: center;
+  width: max(24px, calc(var(--u) * 4.2));
+  height: max(24px, calc(var(--u) * 4.2));
+  border: 2.5px dashed #c9a57c;
+  border-radius: 50%;
+  background: #fff8ec;
+  color: #fff;
+}
+.stampOn {
+  border: 2.5px solid var(--ink);
+  background: #5fae7d;
+}
 .placeIcon {
   display: grid;
   font-size: 1.3em;

@@ -9,9 +9,9 @@
  */
 import { Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js'
 import type { DepthItem } from './depth'
-import { findPath, type Point } from './pathfind'
+import { pathfinderFor, type Pathfinder, type Point } from './pathfind'
 import type { Projection } from './projection'
-import { floorHeight, isFree, RD, type Seat } from './room'
+import { CLASSROOM, type FloorPlan, type Seat } from './room'
 import type { Scene } from './scene'
 
 /** A character picture as a Pixi texture, with where its feet are. */
@@ -358,6 +358,8 @@ export interface WalkerOptions {
   bodyHeight?: number
   /** Eyelids that blink (Ollie). */
   lids?: readonly Lid[]
+  /** The room they walk in. Default: the classroom. */
+  plan?: FloorPlan
 }
 
 export class Walker {
@@ -374,6 +376,8 @@ export class Walker {
   private onArrive: (() => void) | null = null
   private trail: Point[] = []
   private seats: SeatBook
+  private readonly plan: FloorPlan
+  private readonly paths: Pathfinder
   private readonly hopper: boolean
   /** Hopper: the figure is gliding to a new spot (onto or off the desk). */
   private gliding = false
@@ -385,6 +389,8 @@ export class Walker {
     this.you = o.you
     this.speed = o.speed
     this.seats = o.seats
+    this.plan = o.plan ?? CLASSROOM
+    this.paths = pathfinderFor(this.plan)
     this.hopper = o.style === 'hop'
     this.kid = makeFigure(o.kid, o.bodyHeight ?? KID_BODY, 24, 9, this.hopper, o.lids)
     this.buddy = o.buddy ? makeFigure(o.buddy, BUDDY_BODY, 18, 7) : null
@@ -449,7 +455,7 @@ export class Walker {
   /** Walks to a spot along a path. false = no way there. */
   goTo(x: number, y: number, onArrive?: () => void): boolean {
     this.stand()
-    const path = findPath(this.x, this.y, x, y)
+    const path = this.paths.findPath(this.x, this.y, x, y)
     this.path = path ?? []
     this.onArrive = path ? (onArrive ?? null) : null
     return !!path
@@ -541,12 +547,12 @@ export class Walker {
       const step = this.speed * dt * pace
       // Each axis on its own, so the kid slides along walls and desks.
       const nx = this.x + keyDir.x * step
-      if (isFree(nx, this.y)) {
+      if (this.plan.isFree(nx, this.y)) {
         vx = nx - this.x
         this.x = nx
       }
       const ny = this.y + keyDir.y * step
-      if (isFree(this.x, ny)) {
+      if (this.plan.isFree(this.x, ny)) {
         vy = ny - this.y
         this.y = ny
       }
@@ -595,7 +601,7 @@ export class Walker {
       kid.x = this.x
       kid.y = this.y
     }
-    drawFigure(kid, dt, proj, still, this.seat)
+    drawFigure(kid, dt, proj, still, this.seat, this.plan)
     // Ollie's ring goes up onto the desk with him, like his shadow.
     if (this.hopper && this.ring) this.ring.position.y = -kid.z
 
@@ -617,7 +623,7 @@ export class Walker {
       // Standing still: the buddy looks at its kid.
       buddy.face = proj.P(this.x, this.y)[0] - proj.P(buddy.x, buddy.y)[0] > 0 ? 1 : -1
     }
-    drawFigure(buddy, dt, proj, still, null)
+    drawFigure(buddy, dt, proj, still, null, this.plan)
   }
 
   /**
@@ -721,8 +727,8 @@ function patchBlink(f: Figure, shut: Sprite, dt: number) {
 }
 
 /** Places one figure and applies its motion: bob (or hops) when moving, breathing when idle. */
-function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, seat: Seat | null) {
-  const floor = seat ? seat.z : floorHeight(f.x, f.y)
+function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, seat: Seat | null, plan: FloorPlan) {
+  const floor = seat ? seat.z : plan.floorHeight(f.x, f.y)
   f.z += (floor - f.z) * Math.min(1, dt * (f.hopper ? 8 : 14))
   const [X, Y] = proj.P(f.x, f.y)
   f.view.position.set(X, Y)
@@ -848,7 +854,7 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
   }
 
   // Straight view: the back of the room is a little smaller.
-  const depth = proj.diag ? 1 : 0.86 + 0.14 * Math.min(1, Math.max(0, f.y / RD))
+  const depth = proj.diag ? 1 : 0.86 + 0.14 * Math.min(1, Math.max(0, f.y / plan.d))
   // Turning around: narrow, then wide again facing the other way (a snap with reduced motion).
   // Nobody flips (it looked odd): the kid's head and a lean show the way; buddies and
   // Ollie lean toward where they go.
