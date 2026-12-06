@@ -8,7 +8,7 @@ import styles from './DevCompanionsScreen.module.css'
 
 const HUMANS: CompanionId[] = ['boy', 'girl']
 /** Every accessory that draws something, for checking the fit on each companion. */
-const EXTRAS: AccessoryId[] = ['glasses', 'starClip', 'flowerYellow', 'scarf', 'bow', 'flowerPink']
+const EXTRAS: AccessoryId[] = ['glasses', 'starClip', 'flowerYellow', 'scarf', 'bow', 'flowerPink', 'stethoscope']
 
 const TRACED: CompanionId[] = ['fox', 'boy', 'girl', 'kitty', 'axolotl', 'raccoon', 'ram', 'monkey', 'otter', 'dog']
 

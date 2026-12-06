@@ -7,6 +7,9 @@ import { preloadLobby, prewarmLobby } from './preloadLobby'
 
 const Lobby = lazy(() => preloadLobby().then((m) => ({ default: m.LobbyScreen })))
 const TeacherLobby = lazy(() => import('./TeacherLobbyScreen').then((m) => ({ default: m.TeacherLobbyScreen })))
+/** After the video ends, wait this long for the Lobby, then show its own loading screen instead. */
+const HOLD_MS = 12_000
+
 const DevLobby = import.meta.env.DEV
   ? lazy(() => import('../DevLobby/DevLobbyScreen').then((m) => ({ default: m.DevLobbyScreen })))
   : null
@@ -32,6 +35,15 @@ export function LazyLobbyScreen() {
   const [videoGone, setVideoGone] = useState(false)
   const [lobbyReady, setLobbyReady] = useState(false)
   const video = withVideo && !videoFailed && !videoGone
+
+  // The video holds its last frame until the Lobby is ready. If that takes too long
+  // (slow server, or something went wrong), take it away: the Lobby's own screen
+  // shows instead ("Opening your classroom…", or the problem with Try again).
+  useEffect(() => {
+    if (!video || !videoEnded || lobbyReady) return
+    const t = window.setTimeout(() => setVideoGone(true), HOLD_MS)
+    return () => window.clearTimeout(t)
+  }, [video, videoEnded, lobbyReady])
 
   useEffect(() => {
     if (!withVideo) return

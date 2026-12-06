@@ -134,6 +134,7 @@ export function RigAccessories({
       case 'stethoscope': {
         // A toy stethoscope hung around the neck like the scarf: a mint tube with the
         // pink ear tips hanging on the left and the round pink chest piece on the right.
+        // Both ends curve in onto the chest, so buddies with high arms (Monkey) don't hide them.
         const width = 1.35 * d
         const s = width / 112
         const tube = (path: string) => (
@@ -144,14 +145,14 @@ export function RigAccessories({
         )
         return (
           <g transform={`translate(${neckX - 62 * s} ${neckY - 22 * s}) scale(${s})`} strokeLinecap="round" strokeLinejoin="round">
-            {tube('M14 22 Q62 50 108 22')}
-            {tube('M14 22 Q8 44 20 62')}
-            {tube('M20 62 L12 76 M20 62 L30 74')}
-            {tube('M108 22 Q116 48 96 70')}
-            <circle cx="12" cy="79" r="6" fill="#f59ab3" stroke={INK} strokeWidth="4" />
-            <circle cx="31" cy="77" r="6" fill="#f59ab3" stroke={INK} strokeWidth="4" />
-            <circle cx="92" cy="82" r="15" fill="#f59ab3" stroke={INK} strokeWidth="5" />
-            <circle cx="92" cy="82" r="7" fill="#fbd0dc" stroke={INK} strokeWidth="3" />
+            {tube('M16 22 Q62 50 106 22')}
+            {tube('M16 22 Q20 46 36 58')}
+            {tube('M36 58 L30 70 M36 58 L44 68')}
+            {tube('M106 22 Q104 50 86 62')}
+            <circle cx="29" cy="73" r="5.5" fill="#f59ab3" stroke={INK} strokeWidth="4" />
+            <circle cx="46" cy="71" r="5.5" fill="#f59ab3" stroke={INK} strokeWidth="4" />
+            <circle cx="82" cy="72" r="13" fill="#f59ab3" stroke={INK} strokeWidth="5" />
+            <circle cx="82" cy="72" r="6" fill="#fbd0dc" stroke={INK} strokeWidth="3" />
           </g>
         )
       }

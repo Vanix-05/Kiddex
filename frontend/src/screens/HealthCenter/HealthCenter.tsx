@@ -81,22 +81,30 @@ export function HealthCenter({
 
   const buddy = <Companion id={student.buddy} buddyColor={lookBuddyColor(student.look)} extras={lookBuddyExtras(student.look)} emotion="happy" className={styles.buddyFigure} />
 
+  // The newest onFinish/saveAs, read when saving. Saving updates the session, which
+  // redraws this screen with a new onFinish: depending on it would save again, forever.
+  const latest = useRef({ onFinish, saveAs })
+  useEffect(() => {
+    latest.current = { onFinish, saveAs }
+  })
   const saveBadge = useCallback(() => {
     if (saving.current) return
     saving.current = true
     setSave('saving')
-    onFinish()
+    latest.current
+      .onFinish()
       .then(() => {
         setSave('saved')
         // The badge is saved: next visit starts a fresh round of stamps.
-        saveStamps(saveAs, [])
+        saveStamps(latest.current.saveAs, [])
       })
       .catch(() => setSave('failed'))
       .finally(() => {
         saving.current = false
       })
-  }, [onFinish, saveAs])
+  }, [])
 
+  // Saves once when the Finish screen opens; Try again saves again.
   const finishNow = view.kind === 'finish'
   useEffect(() => {
     if (finishNow) saveBadge()

@@ -353,32 +353,40 @@ export class LobbyGame {
     }
     this.app = app
 
-    const canvas = app.canvas
-    canvas.tabIndex = 0
-    canvas.setAttribute('aria-label', 'The classroom. Walk with W, A, S, D or the arrow keys, or click the floor.')
-    this.host.appendChild(canvas)
-    // The canvas must hold keyboard focus, or the walking keys go nowhere.
-    canvas.addEventListener('pointerdown', this.focusCanvas)
-    this.focusCanvas()
+    try {
+      const canvas = app.canvas
+      canvas.tabIndex = 0
+      canvas.setAttribute('aria-label', 'The classroom. Walk with W, A, S, D or the arrow keys, or click the floor.')
+      this.host.appendChild(canvas)
+      // The canvas must hold keyboard focus, or the walking keys go nowhere.
+      canvas.addEventListener('pointerdown', this.focusCanvas)
+      this.focusCanvas()
 
-    app.stage.addChild(this.world)
-    app.stage.eventMode = 'static'
-    app.stage.hitArea = app.screen
-    app.stage.on('pointertap', (e) => {
-      if (e.target === app.stage) this.tapFloor(e.global.x, e.global.y)
-    })
+      app.stage.addChild(this.world)
+      app.stage.eventMode = 'static'
+      app.stage.hitArea = app.screen
+      app.stage.on('pointertap', (e) => {
+        if (e.target === app.stage) this.tapFloor(e.global.x, e.global.y)
+      })
 
-    this.layers = makeLayers(this.world)
-    this.makeCast()
-    this.buildScene()
+      this.layers = makeLayers(this.world)
+      this.makeCast()
+      this.buildScene()
 
-    window.addEventListener('keydown', this.onKeyDown)
-    window.addEventListener('keyup', this.onKeyUp)
-    window.addEventListener('blur', this.clearKeys)
-    document.addEventListener('visibilitychange', this.onVisibility)
+      window.addEventListener('keydown', this.onKeyDown)
+      window.addEventListener('keyup', this.onKeyUp)
+      window.addEventListener('blur', this.clearKeys)
+      document.addEventListener('visibilitychange', this.onVisibility)
 
-    app.ticker.add((ticker) => this.frame(Math.min(MAX_DT, ticker.deltaMS / 1000)))
-    this.onVisibility()
+      app.ticker.add((ticker) => this.frame(Math.min(MAX_DT, ticker.deltaMS / 1000)))
+      this.onVisibility()
+    } catch (error) {
+      // Something broke while building the classroom: say so (the Lobby offers
+      // Try again) instead of leaving a loading screen up forever.
+      console.warn('[lobby] could not build the classroom:', error)
+      if (!this.dead) this.events.failed()
+      return
+    }
     this.started = true
     this.events.ready()
   }
