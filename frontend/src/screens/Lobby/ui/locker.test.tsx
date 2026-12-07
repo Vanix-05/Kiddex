@@ -16,6 +16,7 @@ import { sampleMission } from '../../../games/dev/sampleCards'
 import { DressUp } from './DressUp'
 import { Hud } from './Hud'
 import { MyRoomPanel } from './MyRoomPanel'
+import { ShopWindow } from '../shop/ShopWindow'
 import { StarShopCard } from './StarShopCard'
 import { LEGACY_SLOT_KEY, SAVED_LOOKS_KEY, SAVED_LOOK_PRESETS, readSavedLooks, writeSavedLooks, writeSelectedLookSlot } from './savedLooks'
 
@@ -135,7 +136,7 @@ describe('Locker screen and player-facing copy', () => {
     expect(shopCardHtml).not.toContain('My Room')
   })
 
-  it('renders Locker room with two-compartment unit, plain mat, and required controls', () => {
+  it('renders Locker room with active Decorate mode, Names toggle, no zoom buttons, and required controls', () => {
     const html = renderToStaticMarkup(
       <MyRoomPanel
         student={sampleStudent}
@@ -147,12 +148,13 @@ describe('Locker screen and player-facing copy', () => {
       />,
     )
     expect(html).toContain('LOCKER')
+    expect(html).toContain('Names')
     expect(html).toContain('Open Dress Up')
     expect(html).toContain('Open Star Shop')
-    expect(html).toContain('Dress Up')
-    expect(html).toContain('Star Shop')
-    expect(html).toContain('Decorate ·')
-    expect(html).toContain('Coming Soon')
+    expect(html).toContain('Decorate')
+    expect(html).not.toContain('Decorate ·')
+    expect(html).not.toContain('Zoom in')
+    expect(html).not.toContain('Zoom out')
     expect(html).toContain('Stats')
     expect(html).toContain('Snapshot')
     expect(html).toContain('Lobby')
@@ -169,5 +171,30 @@ describe('Locker screen and player-facing copy', () => {
     expect(html).toContain('<span>Locker</span>')
     expect(html).toContain('Saved Looks')
     expect(html).toContain('Save my look')
+  })
+
+  it('renders full-screen Star Shop with Cream Rug Claim Free and all Coming Soon Room previews', () => {
+    const html = renderToStaticMarkup(<ShopWindow stars={45} ownedRoomItems={['stool', 'smallPlant', 'lowShelf']} onClose={() => {}} />)
+    expect(html).toContain('Star Shop')
+    expect(html).toContain('Back')
+    expect(html).toContain('Room')
+    expect(html).toContain('Looks')
+    expect(html).toContain('Emojis')
+    expect(html).toContain('45')
+    expect(html).toContain('Cream Rug')
+    expect(html).toContain('Claim Free')
+    expect(html).toContain('Beanbag')
+    expect(html).toContain('Bamboo Bench')
+    expect(html).toContain('Bookcase')
+    expect(html).toContain('Storage Chest')
+    expect(html).toContain('Desk Lamp')
+    expect(html).toContain('Hanging Plant')
+    expect(html).toContain('Banig Mat')
+    expect(html).toContain('Coming Soon')
+
+    const claimedHtml = renderToStaticMarkup(
+      <ShopWindow stars={45} ownedRoomItems={['stool', 'smallPlant', 'lowShelf', 'rug']} onClose={() => {}} />,
+    )
+    expect(claimedHtml).toContain('Claimed ✓')
   })
 })

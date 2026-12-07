@@ -10,6 +10,8 @@ import type { CastMember, LobbyCast } from './game/LobbyGame'
 
 /** The logged-in Student, as the Lobby needs them. */
 export interface LobbyStudent {
+  /** Stable per-student id (schoolId or dev preset key) used for room layout persistence. */
+  id?: string
   /** The character's name ('' before the boat ticket). */
   name: string
   /** Classmates see the name in the Lobby (off at first). */

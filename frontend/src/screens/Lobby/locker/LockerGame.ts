@@ -1,18 +1,49 @@
 /**
  * PixiJS angled 2D controller for the KIDDEX Locker room.
- * Keeps the room, character(s), and React HUD on separate layers,
- * delegating pathfinding, facing, rerouting, arrival, and reduced motion
- * to LockerWalkController.
+ * Coordinates:
+ * - Multi-touch two-finger pinch zoom (canvas-only; HUD keeps its size; pinch never triggers taps/drags)
+ * - Color-matched Dress Up & Star Shop lockers with open/closed doors & Names toggle
+ * - Decorate mode: free floor placement, drag, turn, return to inventory, overlap checks
+ * - Dynamic A* walking around open doors & solid furniture while keeping rugs walkable
  */
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js'
 import type { CharacterPicture } from '../characterTexture'
-import { sortDepth } from '../game/depth'
+import { sortDepth, type DepthItem } from '../game/depth'
 import { makeProjection, type Projection } from '../game/projection'
 import { OUTLINE, makeLayers, makeScene, type Scene } from '../game/scene'
 import type { LimbArt, LimbPiece } from '../game/walker'
-import { drawLockerFloor, drawLockerUnit, drawLockerWalls, type LockerViews } from './drawLockerRoom'
-import { LOCKER_RD, LOCKER_RW, LOCKER_WALL, insideLockerFloor, type LockerId } from './lockerRoom'
+import {
+  drawFurnitureGraphic,
+  drawLockerFloor,
+  drawLockerUnit,
+  drawLockerWalls,
+  drawPlacementFootprint,
+  furnitureHitPolygon,
+  type LockerViews,
+} from './drawLockerRoom'
+import {
+  FURNITURE_CATALOG,
+  canPlaceFurniture,
+  findFitSpot,
+  furnitureBounds,
+  nextTurn,
+  snapCoord,
+  solidFurnitureRects,
+  type FurnitureId,
+  type FurnitureTurn,
+  type PlacedFurniture,
+} from './lockerFurniture'
+import {
+  LOCKER_RD,
+  LOCKER_RW,
+  LOCKER_WALL,
+  insideLockerFloor,
+  type LockerDoorState,
+  type LockerId,
+  type LockerPoint,
+} from './lockerRoom'
 import { LockerWalkController, NORMAL_MARKER_LIFE_S } from './lockerWalker'
+import { PinchZoomController } from './pinchZoom'
 
 export type LockerActiveChar = 'buddy' | 'hero' | 'both'
 
@@ -23,10 +54,21 @@ export interface LockerCast {
   happyKid?: CharacterPicture
 }
 
+export interface DecorateSnapshot {
+  selectedId: FurnitureId | null
+  placingId: FurnitureId | null
+  placingTurn: FurnitureTurn
+  invalidReason: string | null
+}
+
 export interface LockerGameOptions {
   lessMotion: boolean
+  namesVisible: boolean
+  initialPlaced: readonly PlacedFurniture[]
   onArriveLocker: (id: LockerId) => void
   onTapCharacter: () => void
+  onLayoutChange?: (placed: PlacedFurniture[]) => void
+  onDecorateChange?: (state: DecorateSnapshot) => void
   onFailed?: () => void
 }
 
@@ -74,11 +116,22 @@ interface ActorFigure {
   blinkOff: boolean
 }
 
+interface DragState {
+  id: FurnitureId
+  origin: PlacedFurniture
+  startScreenX: number
+  startScreenY: number
+  active: boolean
+  preview: PlacedFurniture
+  valid: boolean
+}
+
 const MAX_DT = 0.05
 const KID_HEIGHT = 82
 const BUDDY_HEIGHT = 72
 const PAIR_KID_HEIGHT = 80
 const PAIR_BUDDY_HEIGHT = 58
+const DRAG_START_PX = 6
 
 const fontsReady: Promise<unknown> =
   typeof document !== 'undefined' && document.fonts?.load
@@ -219,6 +272,7 @@ export class LockerGame {
   private cast: LockerCast
   private options: LockerGameOptions
   private walk: LockerWalkController
+  private pinch = new PinchZoomController()
 
   private app: Application | null = null
   private world = new Container()
@@ -232,22 +286,43 @@ export class LockerGame {
   private textures: Texture[] = []
   private primaryActor: ActorFigure | null = null
   private buddyActor: ActorFigure | null = null
-  private actorItem: { view: Container; x0: number; y0: number; x1: number; y1: number } | null = null
-  private buddyItem: { view: Container; x0: number; y0: number; x1: number; y1: number } | null = null
+  private actorItem: DepthItem | null = null
+  private buddyItem: DepthItem | null = null
+
+  private rugLayer = new Container()
+  private furnitureViews = new Map<FurnitureId, { view: Container; depth: DepthItem | null }>()
+  private previewContainer = new Container()
+
+  private doors: LockerDoorState = { dressUp: true, starShop: true }
+  private namesVisible: boolean
+  private placed: PlacedFurniture[]
+  private decorateMode = false
+  private selectedId: FurnitureId | null = null
+  private placingId: FurnitureId | null = null
+  private placingTurn: FurnitureTurn = 0
+  private hoverPos: LockerPoint | null = null
+  private invalidReason: string | null = null
+  private drag: DragState | null = null
 
   private marker: Graphics | null = null
   private inputEnabled = true
   private dead = false
-  private scale = 1
+  private baseScale = 1
+  private effectiveScale = 1
+  private insets = { top: 44, right: 0, bottom: 0, left: 0 }
 
   constructor(host: HTMLElement, cast: LockerCast, options: LockerGameOptions) {
     this.host = host
     this.cast = cast
     this.options = options
+    this.namesVisible = options.namesVisible
+    this.placed = options.initialPlaced.map((p) => ({ ...p }))
     this.osReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     this.bounds = this.computeRoomBounds()
     this.walk = new LockerWalkController({
       reducedMotion: this.still,
+      solids: solidFurnitureRects(this.placed),
+      doors: this.doors,
       onArriveLocker: (id) => {
         this.lockerViews?.setHover(null)
         this.options.onArriveLocker(id)
@@ -264,7 +339,7 @@ export class LockerGame {
     const corners = [
       P(0, LOCKER_RD, -16),
       P(LOCKER_RW, 0, -16),
-      P(0, 0, LOCKER_WALL),
+      P(0, 0, LOCKER_WALL + 28),
       P(LOCKER_RW, LOCKER_RD, -16),
       P(-0.25, LOCKER_RD, LOCKER_WALL),
       P(LOCKER_RW, -0.25, LOCKER_WALL),
@@ -274,7 +349,7 @@ export class LockerGame {
     return {
       x0: Math.min(...xs) - 18,
       x1: Math.max(...xs) + 18,
-      y0: Math.min(...ys) - 14,
+      y0: Math.min(...ys) - 16,
       y1: Math.max(...ys) + 14,
     }
   }
@@ -327,25 +402,40 @@ export class LockerGame {
     this.scene = scene
 
     drawLockerFloor(scene)
+    layers.floor.addChild(this.rugLayer)
     drawLockerWalls(scene)
-    this.lockerViews = drawLockerUnit(scene, (id) => {
-      if (this.inputEnabled) this.walkToLocker(id)
+    this.lockerViews = drawLockerUnit(scene, {
+      onToggleDoor: (id) => this.handleDoorToggle(id),
+      onEnterLocker: (id) => this.handleLockerEnter(id),
     })
+    this.lockerViews.setDoors(this.doors)
+    this.lockerViews.setNamesVisible(this.namesVisible)
+    this.lockerViews.setLabelsInteractive(!this.decorateMode)
 
     const marker = new Graphics()
     marker.visible = false
     layers.fx.addChild(marker)
     this.marker = marker
+    layers.fx.addChild(this.previewContainer)
 
+    this.rebuildFurniture()
     this.rebuildActors()
+
+    // DOM Pointer Events for two-finger pinch zoom & reliable gesture gating
+    canvas.addEventListener('pointerdown', this.onCanvasPointerDown, true)
+    window.addEventListener('pointermove', this.onCanvasPointerMove, true)
+    window.addEventListener('pointerup', this.onCanvasPointerUp, true)
+    window.addEventListener('pointercancel', this.onCanvasPointerUp, true)
 
     app.stage.eventMode = 'static'
     app.stage.hitArea = app.screen
     app.stage.on('pointertap', (e) => {
-      if (!this.inputEnabled) return
-      const wx = (e.global.x - this.world.x) / this.scale
-      const wy = (e.global.y - this.world.y) / this.scale
-      const floor = this.proj.toFloor(wx, wy)
+      if (!this.inputEnabled || this.pinch.shouldSuppressTap) return
+      const floor = this.screenToFloor(e.global.x, e.global.y)
+      if (this.decorateMode) {
+        this.handleDecorateStageTap(floor)
+        return
+      }
       if (!insideLockerFloor(floor.x, floor.y)) return
       this.walkToFloor(floor.x, floor.y)
     })
@@ -364,11 +454,258 @@ export class LockerGame {
     this.onVisibility()
   }
 
+  private canvasCoords(clientX: number, clientY: number): LockerPoint {
+    const rect = this.app?.canvas.getBoundingClientRect()
+    if (!rect) return { x: clientX, y: clientY }
+    return { x: clientX - rect.left, y: clientY - rect.top }
+  }
+
+  private screenToFloor(sx: number, sy: number): LockerPoint {
+    const wx = (sx - this.world.x) / this.effectiveScale
+    const wy = (sy - this.world.y) / this.effectiveScale
+    return this.proj.toFloor(wx, wy)
+  }
+
+  private onCanvasPointerDown = (e: PointerEvent) => {
+    if (!this.inputEnabled) return
+    const pt = this.canvasCoords(e.clientX, e.clientY)
+    const { startedPinch } = this.pinch.onPointerDown(e.pointerId, pt.x, pt.y)
+    if (startedPinch) {
+      // Cancel any furniture drag or preview immediately when a 2nd finger lands
+      this.cancelActiveDrag()
+      return
+    }
+
+    // In Decorate mode, begin a potential drag directly if pressing on an already-placed item
+    if (this.decorateMode && !this.placingId && this.pinch.activeCount === 1) {
+      const hitItem = this.findPlacedAtScreen(pt.x, pt.y)
+      if (hitItem) {
+        this.placingId = null
+        this.hoverPos = null
+        this.selectedId = hitItem.id
+        this.invalidReason = null
+        this.drag = {
+          id: hitItem.id,
+          origin: { ...hitItem },
+          startScreenX: pt.x,
+          startScreenY: pt.y,
+          active: false,
+          preview: { ...hitItem },
+          valid: true,
+        }
+        this.renderDecoratePreview()
+        this.emitDecorateState()
+      }
+    }
+  }
+
+  private onCanvasPointerMove = (e: PointerEvent) => {
+    if (!this.app) return
+    const pt = this.canvasCoords(e.clientX, e.clientY)
+    const W = Math.max(1, this.host.clientWidth)
+    const H = Math.max(1, this.host.clientHeight)
+    const { cameraChanged } = this.pinch.onPointerMove(
+      e.pointerId,
+      pt.x,
+      pt.y,
+      W / 2,
+      H / 2,
+      !this.drag && !this.placingId,
+    )
+    if (cameraChanged) {
+      this.applyCamera()
+      return
+    }
+
+    if (!this.decorateMode || !this.inputEnabled || this.pinch.isPinching) return
+
+    if (this.drag) {
+      const moved = Math.hypot(pt.x - this.drag.startScreenX, pt.y - this.drag.startScreenY)
+      if (!this.drag.active && moved >= DRAG_START_PX) {
+        this.drag.active = true
+      }
+      if (this.drag.active) {
+        const fl = this.screenToFloor(pt.x, pt.y)
+        const next: PlacedFurniture = {
+          id: this.drag.id,
+          x: snapCoord(fl.x),
+          y: snapCoord(fl.y),
+          turn: this.drag.origin.turn,
+        }
+        const valid = canPlaceFurniture(next, this.placed, { companionPos: this.walk.pos, doors: this.doors })
+        this.drag.preview = next
+        this.drag.valid = valid
+        this.invalidReason = valid ? null : 'Blocked by wall, locker, door, or path'
+        this.renderDecoratePreview()
+        this.emitDecorateState()
+      }
+    } else if (this.placingId && e.pointerType !== 'touch') {
+      const fl = this.screenToFloor(pt.x, pt.y)
+      if (insideLockerFloor(fl.x, fl.y)) {
+        this.hoverPos = { x: snapCoord(fl.x), y: snapCoord(fl.y) }
+        this.renderDecoratePreview()
+      }
+    }
+  }
+
+  private onCanvasPointerUp = (e: PointerEvent) => {
+    const wasSuppressed = this.pinch.shouldSuppressTap
+    const { endedAllPointers } = this.pinch.onPointerUp(e.pointerId)
+
+    if (this.drag) {
+      const drag = this.drag
+      this.drag = null
+      if (drag.active && !wasSuppressed) {
+        if (drag.valid) {
+          this.commitItemPosition(drag.preview)
+          this.invalidReason = null
+        } else {
+          this.invalidReason = 'Cannot place over walls, lockers, or solid furniture'
+        }
+      }
+      this.rebuildFurniture()
+      this.renderDecoratePreview()
+      this.emitDecorateState()
+    }
+
+    if (endedAllPointers) {
+      window.setTimeout(() => this.pinch.consumeTapSuppression(), 0)
+    }
+  }
+
+  private cancelActiveDrag() {
+    if (this.drag) {
+      this.drag = null
+      this.invalidReason = null
+      this.rebuildFurniture()
+      this.renderDecoratePreview()
+      this.emitDecorateState()
+    }
+  }
+
+  private handleDoorToggle(id: LockerId) {
+    if (!this.inputEnabled || this.decorateMode || this.pinch.shouldSuppressTap) return
+    this.doors = { ...this.doors, [id]: !this.doors[id] }
+    this.lockerViews?.setDoors(this.doors)
+    this.walk.setObstacles(solidFurnitureRects(this.placed), this.doors)
+    if (this.scene) sortDepth(this.scene.items, true)
+  }
+
+  private handleLockerEnter(id: LockerId) {
+    if (!this.inputEnabled || this.decorateMode || this.pinch.shouldSuppressTap) return
+    if (!this.doors[id]) {
+      this.doors = { ...this.doors, [id]: true }
+      this.lockerViews?.setDoors(this.doors)
+      this.walk.setObstacles(solidFurnitureRects(this.placed), this.doors)
+      if (this.scene) sortDepth(this.scene.items, true)
+    }
+    this.walkToLocker(id)
+  }
+
+  private handleDecorateStageTap(floor: LockerPoint) {
+    if (!this.decorateMode) return
+    if (this.placingId) {
+      if (!insideLockerFloor(floor.x, floor.y)) return
+      const candidate: PlacedFurniture = {
+        id: this.placingId,
+        x: snapCoord(floor.x),
+        y: snapCoord(floor.y),
+        turn: this.placingTurn,
+      }
+      if (canPlaceFurniture(candidate, this.placed, { companionPos: this.walk.pos, doors: this.doors })) {
+        this.placed = [...this.placed.filter((p) => p.id !== candidate.id), candidate]
+        this.selectedId = candidate.id
+        this.placingId = null
+        this.hoverPos = null
+        this.invalidReason = null
+        this.syncFurnitureAndSave()
+      } else {
+        this.hoverPos = { x: candidate.x, y: candidate.y }
+        this.invalidReason = 'Cannot place over walls, lockers, doors, or path'
+        this.renderDecoratePreview()
+        this.emitDecorateState()
+      }
+      return
+    }
+
+    // Moving a selected already-placed item by tapping any open spot on the floor!
+    if (this.selectedId && insideLockerFloor(floor.x, floor.y)) {
+      const current = this.placed.find((p) => p.id === this.selectedId)
+      if (!current) {
+        this.selectedId = null
+        this.renderDecoratePreview()
+        this.emitDecorateState()
+        return
+      }
+      const candidate: PlacedFurniture = {
+        id: current.id,
+        x: snapCoord(floor.x),
+        y: snapCoord(floor.y),
+        turn: current.turn,
+      }
+      if (canPlaceFurniture(candidate, this.placed, { companionPos: this.walk.pos, doors: this.doors })) {
+        this.invalidReason = null
+        this.commitItemPosition(candidate)
+      } else {
+        this.invalidReason = 'Cannot place over walls, lockers, doors, or path'
+        this.renderDecoratePreview()
+        this.emitDecorateState()
+      }
+    }
+  }
+
+  private findPlacedAtScreen(sx: number, sy: number): PlacedFurniture | null {
+    const probes = [
+      this.screenToFloor(sx, sy),
+      this.screenToFloor(sx, sy + 20 * this.effectiveScale),
+    ]
+    const ordered = [
+      ...this.placed.filter((p) => FURNITURE_CATALOG[p.id].kind === 'solid'),
+      ...this.placed.filter((p) => FURNITURE_CATALOG[p.id].kind === 'rug'),
+    ]
+    for (const item of ordered) {
+      const b = furnitureBounds(item)
+      const pad = 0.24
+      for (const fl of probes) {
+        if (fl.x >= b.x0 - pad && fl.x <= b.x1 + pad && fl.y >= b.y0 - pad && fl.y <= b.y1 + pad) {
+          return item
+        }
+      }
+    }
+    return null
+  }
+
+  private commitItemPosition(next: PlacedFurniture) {
+    this.placed = [...this.placed.filter((p) => p.id !== next.id), next]
+    this.selectedId = next.id
+    this.syncFurnitureAndSave()
+  }
+
+  private syncFurnitureAndSave() {
+    this.walk.setObstacles(solidFurnitureRects(this.placed), this.doors)
+    this.rebuildFurniture()
+    this.syncActorTransforms(0, this.still, false)
+    if (this.scene) sortDepth(this.scene.items, true)
+    this.renderDecoratePreview()
+    this.emitDecorateState()
+    this.options.onLayoutChange?.(this.placed.map((p) => ({ ...p })))
+  }
+
   private onVisibility = () => {
     const ticker = this.app?.ticker
     if (!ticker) return
     if (document.hidden) ticker.stop()
     else ticker.start()
+  }
+
+  setViewportInsets(next: { top?: number; right?: number; bottom?: number; left?: number }) {
+    this.insets = {
+      top: next.top ?? 0,
+      right: next.right ?? 0,
+      bottom: next.bottom ?? 0,
+      left: next.left ?? 0,
+    }
+    this.fit()
   }
 
   fit() {
@@ -381,17 +718,33 @@ export class LockerGame {
     const H = Math.max(1, this.host.clientHeight)
     const bw = this.bounds.x1 - this.bounds.x0
     const bh = this.bounds.y1 - this.bounds.y0
-    const cx = (this.bounds.x0 + this.bounds.x1) / 2
-    const cy = (this.bounds.y0 + this.bounds.y1) / 2
 
     const isPortrait = H > W * 1.1
-    const scaleX = (W * (isPortrait ? 0.96 : 0.94)) / bw
-    const scaleY = (H * (isPortrait ? 0.66 : 0.86)) / bh
-    this.scale = Math.max(0.18, Math.min(scaleX, scaleY))
+    const availW = Math.max(140, W - this.insets.left - this.insets.right)
+    const availH = Math.max(120, H - this.insets.top - this.insets.bottom)
+    const scaleX = (availW * (isPortrait ? 0.96 : 0.94)) / bw
+    const scaleY = (availH * (isPortrait ? 0.88 : 0.92)) / bh
+    this.baseScale = Math.max(0.16, Math.min(scaleX, scaleY))
+    this.pinch.clampPan(W / 2, H / 2)
+    this.applyCamera()
+  }
 
-    const yOffset = isPortrait ? 0 : H * 0.03
-    this.world.scale.set(this.scale)
-    this.world.position.set(W / 2 - cx * this.scale, H / 2 + yOffset - cy * this.scale)
+  private applyCamera() {
+    const W = Math.max(1, this.host.clientWidth)
+    const H = Math.max(1, this.host.clientHeight)
+    const cx = (this.bounds.x0 + this.bounds.x1) / 2
+    const cy = (this.bounds.y0 + this.bounds.y1) / 2
+    const availW = Math.max(140, W - this.insets.left - this.insets.right)
+    const availH = Math.max(120, H - this.insets.top - this.insets.bottom)
+    const centerX = this.insets.left + availW / 2
+    const centerY = this.insets.top + availH / 2
+
+    this.effectiveScale = this.baseScale * this.pinch.zoom
+    this.world.scale.set(this.effectiveScale)
+    this.world.position.set(
+      centerX + this.pinch.panX - cx * this.effectiveScale,
+      centerY + this.pinch.panY - cy * this.effectiveScale,
+    )
   }
 
   setLessMotion(lessMotion: boolean) {
@@ -399,9 +752,153 @@ export class LockerGame {
     this.walk.reducedMotion = this.still
   }
 
+  setNamesVisible(visible: boolean) {
+    this.namesVisible = visible
+    this.lockerViews?.setNamesVisible(visible)
+  }
+
   setInputEnabled(enabled: boolean) {
     this.inputEnabled = enabled
-    if (!enabled) this.lockerViews?.setHover(null)
+    if (!enabled) {
+      this.lockerViews?.setHover(null)
+      this.cancelActiveDrag()
+    }
+  }
+
+  setDecorateMode(enabled: boolean) {
+    this.decorateMode = enabled
+    this.lockerViews?.setLabelsInteractive(!enabled)
+    if (!enabled) {
+      this.selectedId = null
+      this.placingId = null
+      this.hoverPos = null
+      this.invalidReason = null
+      this.drag = null
+    } else {
+      this.walk.cancelDestination()
+    }
+    this.rebuildFurniture()
+    this.renderDecoratePreview()
+    this.emitDecorateState()
+  }
+
+  startPlacingItem(id: FurnitureId | null) {
+    this.placingId = id
+    this.placingTurn = 0
+    this.selectedId = null
+    this.hoverPos = id ? findFitSpot(id, 0, this.placed, { x: 5.0, y: 5.0 }) ?? { x: 5.0, y: 5.0 } : null
+    this.invalidReason = null
+    this.renderDecoratePreview()
+    this.emitDecorateState()
+  }
+
+  confirmPlacement() {
+    if (!this.decorateMode || !this.placingId || !this.hoverPos) return
+    const candidate: PlacedFurniture = {
+      id: this.placingId,
+      x: snapCoord(this.hoverPos.x),
+      y: snapCoord(this.hoverPos.y),
+      turn: this.placingTurn,
+    }
+    if (canPlaceFurniture(candidate, this.placed, { companionPos: this.walk.pos, doors: this.doors })) {
+      this.placed = [...this.placed.filter((p) => p.id !== candidate.id), candidate]
+      this.selectedId = candidate.id
+      this.placingId = null
+      this.hoverPos = null
+      this.invalidReason = null
+      this.syncFurnitureAndSave()
+    } else {
+      this.invalidReason = 'Cannot place over walls, lockers, doors, or path'
+      this.renderDecoratePreview()
+      this.emitDecorateState()
+    }
+  }
+
+  selectPlacedItem(id: FurnitureId | null) {
+    this.placingId = null
+    this.hoverPos = null
+    this.selectedId = id
+    this.invalidReason = null
+    this.renderDecoratePreview()
+    this.emitDecorateState()
+  }
+
+  cancelSelectionOrPlacement() {
+    this.placingId = null
+    this.hoverPos = null
+    this.selectedId = null
+    this.invalidReason = null
+    this.cancelActiveDrag()
+    this.renderDecoratePreview()
+    this.emitDecorateState()
+  }
+
+  rotateActiveItem() {
+    if (this.placingId) {
+      this.placingTurn = nextTurn(this.placingTurn)
+      this.invalidReason = null
+      this.renderDecoratePreview()
+      this.emitDecorateState()
+      return
+    }
+    if (!this.selectedId) return
+    const existing = this.placed.find((p) => p.id === this.selectedId)
+    if (!existing) return
+    const nextT = nextTurn(existing.turn)
+    const direct: PlacedFurniture = { ...existing, turn: nextT }
+    const guard = { companionPos: this.walk.pos, doors: this.doors }
+    if (canPlaceFurniture(direct, this.placed, guard)) {
+      this.invalidReason = null
+      this.commitItemPosition(direct)
+      return
+    }
+    // Try tiny wall nudge so rectangular shelves near walls can rotate cleanly
+    for (const [dx, dy] of [
+      [0.25, 0],
+      [-0.25, 0],
+      [0, 0.25],
+      [0, -0.25],
+      [0.5, 0],
+      [-0.5, 0],
+      [0, 0.5],
+      [0, -0.5],
+    ]) {
+      const nudged: PlacedFurniture = { ...direct, x: snapCoord(direct.x + dx), y: snapCoord(direct.y + dy) }
+      if (canPlaceFurniture(nudged, this.placed, guard)) {
+        this.invalidReason = null
+        this.commitItemPosition(nudged)
+        return
+      }
+    }
+    this.invalidReason = 'No room to turn here — move away from wall or furniture'
+    this.emitDecorateState()
+  }
+
+  removeSelectedItem() {
+    if (!this.selectedId) return
+    const removed = this.selectedId
+    this.placed = this.placed.filter((p) => p.id !== removed)
+    this.selectedId = null
+    this.invalidReason = null
+    this.syncFurnitureAndSave()
+  }
+
+  setLayout(placed: readonly PlacedFurniture[]) {
+    this.placed = placed.map((p) => ({ ...p }))
+    this.walk.setObstacles(solidFurnitureRects(this.placed), this.doors)
+    this.rebuildFurniture()
+    this.syncActorTransforms(0, this.still, false)
+    if (this.scene) sortDepth(this.scene.items, true)
+    this.renderDecoratePreview()
+  }
+
+  private emitDecorateState() {
+    this.options.onDecorateChange?.({
+      selectedId: this.selectedId,
+      placingId: this.placingId,
+      placingTurn: this.placingTurn,
+      invalidReason: this.invalidReason,
+    })
   }
 
   updateCast(cast: LockerCast) {
@@ -433,6 +930,11 @@ export class LockerGame {
   walkToLocker(id: LockerId) {
     if (this.dead) return
     this.walk.reducedMotion = this.still
+    if (!this.doors[id]) {
+      this.doors = { ...this.doors, [id]: true }
+      this.lockerViews?.setDoors(this.doors)
+      this.walk.setObstacles(solidFurnitureRects(this.placed), this.doors)
+    }
     if (this.walk.tapLocker(id)) {
       this.paintMarker()
       if (this.still) {
@@ -450,6 +952,10 @@ export class LockerGame {
       walking: this.walk.walking,
       pendingLocker: this.walk.pendingLocker,
       activeChar: this.cast.activeChar,
+      zoom: this.pinch.zoom,
+      doors: { ...this.doors },
+      namesVisible: this.namesVisible,
+      placed: this.placed.map((p) => ({ ...p })),
     }
   }
 
@@ -469,6 +975,89 @@ export class LockerGame {
     marker.alpha = m.isStatic ? 0.9 : 1
     marker.scale.set(1)
     marker.visible = true
+  }
+
+  private rebuildFurniture() {
+    const scene = this.scene
+    if (!scene) return
+
+    for (const entry of this.furnitureViews.values()) {
+      if (entry.depth) {
+        const idx = scene.items.indexOf(entry.depth)
+        if (idx >= 0) scene.items.splice(idx, 1)
+      }
+      entry.view.destroy({ children: true })
+    }
+    this.furnitureViews.clear()
+    this.rugLayer.removeChildren()
+
+    for (const item of this.placed) {
+      const def = FURNITURE_CATALOG[item.id]
+      const isDragged = this.drag?.active && this.drag.id === item.id
+      const view = drawFurnitureGraphic(this.proj, item, { alpha: isDragged ? 0.32 : 1 })
+
+      if (this.decorateMode) {
+        view.hitArea = furnitureHitPolygon(this.proj, item)
+        view.eventMode = 'static'
+        view.cursor = 'grab'
+        view.on('pointertap', (e) => {
+          if (!this.decorateMode || this.pinch.shouldSuppressTap) return
+          e.stopPropagation()
+          this.placingId = null
+          this.hoverPos = null
+          this.selectedId = item.id
+          this.invalidReason = null
+          this.renderDecoratePreview()
+          this.emitDecorateState()
+        })
+      }
+
+      if (def.kind === 'rug') {
+        this.rugLayer.addChild(view)
+        this.furnitureViews.set(item.id, { view, depth: null })
+      } else {
+        const b = furnitureBounds(item)
+        const depth = scene.add(view, b.x0, b.y0, b.x1, b.y1)
+        this.furnitureViews.set(item.id, { view, depth })
+      }
+    }
+  }
+
+  private renderDecoratePreview() {
+    this.previewContainer.removeChildren()
+    if (!this.decorateMode) return
+
+    const g = new Graphics()
+    this.previewContainer.addChild(g)
+
+    if (this.drag?.active) {
+      const { preview, valid } = this.drag
+      drawPlacementFootprint(g, this.proj, furnitureBounds(preview), valid ? 'valid' : 'invalid')
+      const ghost = drawFurnitureGraphic(this.proj, preview, { alpha: 0.72 })
+      this.previewContainer.addChild(ghost)
+      return
+    }
+
+    if (this.placingId && this.hoverPos) {
+      const candidate: PlacedFurniture = {
+        id: this.placingId,
+        x: this.hoverPos.x,
+        y: this.hoverPos.y,
+        turn: this.placingTurn,
+      }
+      const valid = canPlaceFurniture(candidate, this.placed, { companionPos: this.walk.pos, doors: this.doors })
+      drawPlacementFootprint(g, this.proj, furnitureBounds(candidate), valid ? 'valid' : 'invalid')
+      const ghost = drawFurnitureGraphic(this.proj, candidate, { alpha: 0.68 })
+      this.previewContainer.addChild(ghost)
+      return
+    }
+
+    if (this.selectedId) {
+      const item = this.placed.find((p) => p.id === this.selectedId)
+      if (item) {
+        drawPlacementFootprint(g, this.proj, furnitureBounds(item), 'selected')
+      }
+    }
   }
 
   private mkTex = (canvas: HTMLCanvasElement): Texture => {
@@ -505,7 +1094,7 @@ export class LockerGame {
     if (!scene) return
     const { activeChar, kid, buddy } = this.cast
     const onTap = () => {
-      if (!this.inputEnabled) return
+      if (!this.inputEnabled || this.decorateMode || this.pinch.shouldSuppressTap) return
       this.hop()
       this.options.onTapCharacter()
     }
@@ -683,6 +1272,12 @@ export class LockerGame {
     this.dead = true
     this.walk.cancelDestination()
     document.removeEventListener('visibilitychange', this.onVisibility)
+    window.removeEventListener('pointermove', this.onCanvasPointerMove, true)
+    window.removeEventListener('pointerup', this.onCanvasPointerUp, true)
+    window.removeEventListener('pointercancel', this.onCanvasPointerUp, true)
+    if (this.app) {
+      this.app.canvas.removeEventListener('pointerdown', this.onCanvasPointerDown, true)
+    }
     this.resizeObserver?.disconnect()
     this.resizeObserver = null
     this.clearActors()

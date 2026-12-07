@@ -47,6 +47,14 @@ export type RoomIconName =
   | 'beanbag'
   | 'fishbowl'
   | 'lights'
+  | 'rug'
+  | 'stool'
+  | 'bambooBench'
+  | 'bookcase'
+  | 'storageChest'
+  | 'deskLamp'
+  | 'hangingPlant'
+  | 'banigMat'
 
 const INK = 'var(--color-card-border)'
 const line = { fill: 'none', stroke: INK, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -348,6 +356,59 @@ const ROOM_ICONS: Record<RoomIconName, ReactNode> = {
       <path d="M6 8.3l-.8 2.5a1.4 1.4 0 102.7.4z" fill="var(--color-story-gold)" />
       <path d="M12 10l-.6 2.6a1.4 1.4 0 102.7.1z" fill="var(--color-tint-pink)" />
       <path d="M18 8.3l-.4 2.7a1.4 1.4 0 102.7-.4z" fill="var(--color-sky-light)" />
+    </g>
+  ),
+  rug: (
+    <g {...line}>
+      <path d="M5 7h14l2 10H3z" fill="var(--color-card-bg)" />
+      <path d="M7 9.5h10l1 5H6z" fill="var(--color-tint-peach)" />
+      <path d="M12 10.5l2 1.5-2 1.5-2-1.5z" fill="var(--color-story-gold)" />
+    </g>
+  ),
+  stool: (
+    <g {...line}>
+      <ellipse cx="12" cy="8" rx="7" ry="3" fill="var(--color-tint-peach)" />
+      <path d="M7.5 10.5L6 20M16.5 10.5L18 20M7 15h10" />
+    </g>
+  ),
+  bambooBench: (
+    <g {...line}>
+      <rect x="3.5" y="10" width="17" height="3.5" rx="1.5" fill="var(--color-tint-peach)" />
+      <path d="M6 13.5v6M18 13.5v6M6 16.5h12M9 10v3.5M15 10v3.5" />
+    </g>
+  ),
+  bookcase: (
+    <g {...line}>
+      <rect x="4.5" y="4" width="15" height="16" rx="1.5" fill="var(--color-tint-peach)" />
+      <path d="M4.5 9.5h15M4.5 14.5h15" />
+      <rect x="7" y="5.5" width="2.5" height="4" fill="var(--color-sky-light)" />
+      <rect x="10" y="6" width="2.5" height="3.5" fill="var(--color-story-gold)" />
+      <rect x="13" y="11" width="3.5" height="3.5" fill="var(--color-game-match)" />
+    </g>
+  ),
+  storageChest: (
+    <g {...line}>
+      <path d="M4 9.5A2.5 2.5 0 016.5 7h11A2.5 2.5 0 0120 9.5V19H4z" fill="var(--color-tint-peach)" />
+      <path d="M4 11h16M10.5 11h3v2.5h-3z" fill="var(--color-story-gold)" />
+    </g>
+  ),
+  deskLamp: (
+    <g {...line}>
+      <path d="M12 5.5l4.5 4.5-3 2.5L9 8z" fill="var(--color-story-gold)" />
+      <path d="M10.5 9.5L7.5 14l2.5 4.5M6.5 19h8" />
+    </g>
+  ),
+  hangingPlant: (
+    <g {...line}>
+      <path d="M12 3v3M8 10l4-4 4 4" />
+      <path d="M7.5 10.5h9l-1.5 6h-6z" fill="var(--color-tint-peach)" />
+      <path d="M9 10.5c-2.5 1-3.5 3-3 5M15 10.5c2.5 1 3.5 3 3 5M12 10.5V7.5" stroke="var(--color-game-match)" />
+    </g>
+  ),
+  banigMat: (
+    <g {...line}>
+      <rect x="3" y="6.5" width="18" height="11" rx="2" fill="var(--color-story-gold)" />
+      <path d="M6.5 6.5v11M12 6.5v11M17.5 6.5v11M3 10.2h18M3 13.8h18" />
     </g>
   ),
 }

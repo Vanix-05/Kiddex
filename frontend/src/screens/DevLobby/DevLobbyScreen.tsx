@@ -49,7 +49,8 @@ export function DevLobbyScreen() {
   const withLevel = lv > 0 ? { ...sample.student, level: lv } : sample.student
   const data = { ...sample, student: withLevel, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
   const navigate = useNavigate()
-  const base = PRESETS[params.get('p') ?? 'a'] ?? PRESETS.a
+  const presetKey = params.get('p') ?? 'a'
+  const base = PRESETS[presetKey] ?? PRESETS.a
   const buddyParam = params.get('buddy')
   const preset = isBuddyId(buddyParam) ? { ...base, buddy: buddyParam, buddyName: companionRegistry[buddyParam].name } : base
   // Dress Up's saves stay on this page (no backend here).
@@ -57,7 +58,7 @@ export function DevLobbyScreen() {
   const [nameShown, setNameShown] = useState(params.has('shown'))
   // &hc: the Health Center is finished (Dress Up unlocks the doctor coat and the stethoscope).
   const badges = params.has('hc') ? ['health'] : []
-  const student = { ...preset, nameShown, look: savedLook ?? preset.look, badges }
+  const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? preset.look, badges }
   const at = params.get('at')
   // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
   const open = params.get('open')

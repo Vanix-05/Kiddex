@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Companion, type Emotion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { Icon } from '../../../components/Icon/Icon'
 import { kidLook, lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
 import type { CharacterPicture } from '../characterTexture'
 import type { StudentProgress } from '../lobbyData'
-import { LockerGame, type LockerActiveChar } from '../locker/LockerGame'
+import { LockerGame, type DecorateSnapshot, type LockerActiveChar } from '../locker/LockerGame'
+import {
+  FURNITURE_CATALOG,
+  FURNITURE_ORDER,
+  lockerStudentKey,
+  readLockerRoomState,
+  writeLockerRoomState,
+  type FurnitureId,
+  type LockerRoomSavedState,
+  type PlacedFurniture,
+} from '../locker/lockerFurniture'
 import type { LockerId } from '../locker/lockerRoom'
 import { buddyPicture, kidPicture, type LobbyStudent } from '../useLobbyCast'
 import { DressUp } from './DressUp'
@@ -27,10 +37,16 @@ interface LoadedPictures {
   happyKid?: CharacterPicture
 }
 
+function measureViewport() {
+  if (typeof window === 'undefined') return { w: 1280, h: 720 }
+  return { w: window.innerWidth || 1280, h: window.innerHeight || 720 }
+}
+
 /**
  * Locker Hub: layered angled 2D PixiJS room (warm wood floor, cream walls,
- * frosted arched left window, central cream mat, shared-frame Dress Up &
- * Star Shop lockers, walkable companion) + KIDDEX HUD overlays.
+ * frosted arched left window, color-matched Dress Up & Star Shop lockers with
+ * open/closed doors & Names toggle, two-finger pinch zoom, walkable companion,
+ * separate Decorate My Furniture mode saved per student) + full-screen Star Shop.
  */
 export function MyRoomPanel({
   student,
@@ -59,20 +75,28 @@ export function MyRoomPanel({
   onShowName?: (shown: boolean) => void
   /** The dev Lobby's sample Stats. */
   sampleStats?: StudentStats
-  /** Open straight into Star Shop preview. */
+  /** Open straight into Star Shop catalog. */
   startInShop?: boolean
   /** Open straight into Dress Up (the Health Center's Try it on). */
   startInDressUp?: boolean
   /** Opened from a building's "Try it on": Dress Up's back button goes back there instead of to the Locker. */
   dressUpBack?: { label: string; go: () => void }
 }) {
+  const storageKey = useMemo(() => lockerStudentKey(student), [student])
+  const [roomState, setRoomState] = useState<LockerRoomSavedState>(() => readLockerRoomState(storageKey))
   const [activeChar, setActiveChar] = useState<LockerActiveChar>('buddy')
   const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [snapshotMode, setSnapshotMode] = useState(false)
   const [dressUp, setDressUp] = useState(startInDressUp)
   const dressUpBackRef = useRef(dressUpBack)
-  useEffect(() => {
-    dressUpBackRef.current = dressUpBack
+  const [decorateMode, setDecorateMode] = useState(false)
+  const [trayExpanded, setTrayExpanded] = useState(true)
+  const [viewport, setViewport] = useState(measureViewport)
+  const [decorateUi, setDecorateUi] = useState<DecorateSnapshot>({
+    selectedId: null,
+    placingId: null,
+    placingTurn: 0,
+    invalidReason: null,
   })
   const [canvasFailed, setCanvasFailed] = useState(false)
 
@@ -88,10 +112,20 @@ export function MyRoomPanel({
   const timers = useRef<number[]>([])
   const activeCharRef = useRef<LockerActiveChar>(activeChar)
   const lessMotionRef = useRef(lessMotion)
+  const roomStateRef = useRef(roomState)
+  const storageKeyRef = useRef(storageKey)
   const triggerReactionRef = useRef<(text: string, nextMood: string, nextEmotion?: Emotion) => void>(() => {})
   const openLockerRef = useRef<(id: LockerId) => void>(() => {})
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+
+  useEffect(() => {
+    const onResize = () => setViewport(measureViewport())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const isCompactPhone = viewport.w <= 800 || viewport.h > viewport.w * 1.05
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(window.setTimeout(fn, ms))
@@ -119,12 +153,30 @@ export function MyRoomPanel({
     else setSubModal('shop')
   }, [])
 
+  const updateRoomState = useCallback((updater: (prev: LockerRoomSavedState) => LockerRoomSavedState) => {
+    setRoomState((prev) => {
+      const next = updater(prev)
+      writeLockerRoomState(storageKeyRef.current, next)
+      return next
+    })
+  }, [])
+
+  const handleLayoutChange = useCallback(
+    (placed: PlacedFurniture[]) => {
+      updateRoomState((prev) => ({ ...prev, placed }))
+    },
+    [updateRoomState],
+  )
+
   useEffect(() => {
+    dressUpBackRef.current = dressUpBack
     activeCharRef.current = activeChar
     lessMotionRef.current = lessMotion
+    roomStateRef.current = roomState
+    storageKeyRef.current = storageKey
     triggerReactionRef.current = triggerReaction
     openLockerRef.current = openLocker
-  }, [activeChar, lessMotion, triggerReaction, openLocker])
+  }, [dressUpBack, activeChar, lessMotion, roomState, storageKey, triggerReaction, openLocker])
 
   // Load official KIDDEX character pictures whenever student look/avatar/buddy updates.
   const lookKey = JSON.stringify(student.look)
@@ -153,6 +205,7 @@ export function MyRoomPanel({
     const host = canvasHostRef.current
     if (!host || !pictures || gameRef.current) return
 
+    const initial = roomStateRef.current
     const game = new LockerGame(
       host,
       {
@@ -163,6 +216,8 @@ export function MyRoomPanel({
       },
       {
         lessMotion: lessMotionRef.current,
+        namesVisible: initial.namesVisible,
+        initialPlaced: initial.placed,
         onArriveLocker: (id) => openLockerRef.current(id),
         onTapCharacter: () => {
           const name =
@@ -173,12 +228,14 @@ export function MyRoomPanel({
                 : student.buddyName
           triggerReactionRef.current(`Hi, ${name}!`, 'Super Happy!', 'happy')
         },
+        onLayoutChange: (nextPlaced) => handleLayoutChange(nextPlaced),
+        onDecorateChange: (nextDecorate) => setDecorateUi(nextDecorate),
         onFailed: () => setCanvasFailed(true),
       },
     )
     gameRef.current = game
     void game.start()
-  }, [pictures, student.name, student.buddyName])
+  }, [pictures, student.name, student.buddyName, handleLayoutChange])
 
   // Cleanup PixiJS scene only when leaving Locker back to Classroom Lobby.
   useEffect(() => {
@@ -203,12 +260,47 @@ export function MyRoomPanel({
     gameRef.current?.setLessMotion(lessMotion)
   }, [lessMotion])
 
+  useEffect(() => {
+    gameRef.current?.setNamesVisible(roomState.namesVisible)
+  }, [roomState.namesVisible])
+
+  useEffect(() => {
+    gameRef.current?.setDecorateMode(decorateMode)
+  }, [decorateMode])
+
+  const hasFloatingBar = decorateMode && Boolean(decorateUi.selectedId || decorateUi.placingId)
+
+  // Adjust Pixi viewport insets so the angled room, lockers, and companion stay 100% visible around My Furniture.
+  useEffect(() => {
+    const game = gameRef.current
+    if (!game) return
+    if (decorateMode) {
+      if (isCompactPhone) {
+        game.setViewportInsets({
+          top: 44,
+          right: 8,
+          bottom: (trayExpanded ? 116 : 44) + (hasFloatingBar ? 42 : 0),
+          left: 8,
+        })
+      } else {
+        game.setViewportInsets({
+          top: 48,
+          right: viewport.w >= 1024 ? 276 : 230,
+          bottom: hasFloatingBar ? 54 : 12,
+          left: 10,
+        })
+      }
+    } else {
+      game.setViewportInsets({ top: 46, right: 0, bottom: 0, left: 0 })
+    }
+  }, [decorateMode, isCompactPhone, trayExpanded, hasFloatingBar, viewport.w, viewport.h, pictures])
+
   // Pause floor/locker input while overlays (Dress Up, Shop, Stats, Wardrobe, Snapshot) are active.
   useEffect(() => {
     gameRef.current?.setInputEnabled(!(dressUp || subModal !== null || snapshotMode))
   }, [dressUp, subModal, snapshotMode])
 
-  // Close sub-modals, Snapshot, or Dress Up on Escape before letting MainLobby close Locker.
+  // Close sub-modals, Snapshot, Dress Up, or Decorate mode on Escape before letting MainLobby close Locker.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -222,11 +314,14 @@ export function MyRoomPanel({
         e.stopPropagation()
         if (dressUpBackRef.current) dressUpBackRef.current.go()
         else setDressUp(false)
+      } else if (decorateMode) {
+        e.stopPropagation()
+        setDecorateMode(false)
       }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [subModal, snapshotMode, dressUp])
+  }, [subModal, snapshotMode, dressUp, decorateMode])
 
   const xpPercent = Math.min(100, Math.round((progress.xp / progress.xpGoal) * 100))
 
@@ -255,6 +350,7 @@ export function MyRoomPanel({
   }
 
   const triggerLocker = (id: LockerId) => {
+    if (decorateMode) return
     if (gameRef.current && !canvasFailed) {
       gameRef.current.walkToLocker(id)
     } else {
@@ -262,9 +358,35 @@ export function MyRoomPanel({
     }
   }
 
+  const toggleNames = () => {
+    updateRoomState((prev) => ({ ...prev, namesVisible: !prev.namesVisible }))
+  }
+
+  const handleClaimFreeItem = (id: FurnitureId) => {
+    // Claiming once adds the item to My Furniture inventory without auto-placing it.
+    updateRoomState((prev) => {
+      if (prev.owned.includes(id)) return prev
+      return { ...prev, owned: [...prev.owned, id] }
+    })
+  }
+
   const handlePlayGames = () => {
     onClose()
     onPlay()
+  }
+
+  const ownedOrdered = useMemo(
+    () => FURNITURE_ORDER.filter((id) => roomState.owned.includes(id)),
+    [roomState.owned],
+  )
+  const placedIds = useMemo(() => new Set(roomState.placed.map((p) => p.id)), [roomState.placed])
+
+  const handleTrayItemClick = (id: FurnitureId) => {
+    if (placedIds.has(id)) {
+      gameRef.current?.selectPlacedItem(decorateUi.selectedId === id ? null : id)
+    } else {
+      gameRef.current?.startPlacingItem(decorateUi.placingId === id ? null : id)
+    }
   }
 
   const renderBuddy = (still: boolean) => (
@@ -313,7 +435,7 @@ export function MyRoomPanel({
   return (
     <div className={styles.roomOverlay} role="dialog" aria-modal="true" aria-label="Locker">
       <div className={styles.stage} ref={stageRef}>
-        {/* ---------- Layer 1: Angled 2D PixiJS Room & Walkable Companion ---------- */}
+        {/* ---------- Layer 1: Angled 2D PixiJS Room, Furniture & Walkable Companion ---------- */}
         <div ref={canvasHostRef} className={styles.roomCanvas} />
 
         {/* Accessible locker triggers (plus fallback bar if WebGL fails to initialize) */}
@@ -328,7 +450,9 @@ export function MyRoomPanel({
 
         {/* ---------- Layer 2: Top HUD ---------- */}
         {!snapshotMode && !dressUp && (
-          <header className={styles.topHud}>
+          <header
+            className={decorateMode && !isCompactPhone ? `${styles.topHud} ${styles.topHudDecorateWide}` : styles.topHud}
+          >
             <div className={styles.brandRow}>
               <div className={styles.brandBadge}>
                 <span className={styles.brandHouse} aria-hidden="true">
@@ -338,47 +462,74 @@ export function MyRoomPanel({
                 <span className={styles.brandDivider}>|</span>
                 <span className={styles.brandRoom}>LOCKER</span>
               </div>
-            </div>
 
-            <div className={styles.hudStatsRow}>
-              <div className={styles.xpCard} aria-label={`Level ${progress.level}, ${progress.xp} of ${progress.xpGoal} XP`}>
-                <span className={styles.avaCircle}>
-                  <img src={headUrl} alt="" draggable={false} />
-                </span>
-                <div className={styles.xpDetails}>
-                  <div className={styles.lvRow}>
-                    <span className={styles.lvText}>Lv. {progress.level}</span>
-                  </div>
-                  <div className={styles.xpTrack}>
-                    <i style={{ width: `${xpPercent}%` }} />
-                    <span>
-                      {progress.xp} / {progress.xpGoal} XP
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.currencies}>
-                <div className={styles.statPill} aria-label={`${progress.stars} stars`}>
-                  <LobbyIcon name="star" size={17} />
-                  <span>{progress.stars}</span>
-                </div>
+              {!decorateMode && (
                 <button
                   type="button"
-                  className={`${styles.statPill} ${styles.streakPill}`}
-                  aria-label={`${progress.streakDays} day streak, view achievements`}
-                  onClick={() => setSubModal('stats')}
+                  className={styles.namesToggleBtn}
+                  aria-pressed={roomState.namesVisible}
+                  onClick={toggleNames}
                 >
-                  <LobbyIcon name="flame" size={17} />
-                  <span>{progress.streakDays}d</span>
+                  <span>Names</span>
+                  <span className={styles.namesState}>{roomState.namesVisible ? 'On' : 'Off'}</span>
+                </button>
+              )}
+            </div>
+
+            {decorateMode ? (
+              <div className={styles.decorateTopActions}>
+                <button type="button" className={styles.decorateDoneBtn} onClick={() => setDecorateMode(false)}>
+                  Done
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className={styles.hudStatsRow}>
+                <div className={styles.xpCard} aria-label={`Level ${progress.level}, ${progress.xp} of ${progress.xpGoal} XP`}>
+                  <span className={styles.avaCircle}>
+                    <img src={headUrl} alt="" draggable={false} />
+                  </span>
+                  <div className={styles.xpDetails}>
+                    <div className={styles.lvRow}>
+                      <span className={styles.lvText}>Lv. {progress.level}</span>
+                    </div>
+                    <div className={styles.xpTrack}>
+                      <i style={{ width: `${xpPercent}%` }} />
+                      <span>
+                        {progress.xp} / {progress.xpGoal} XP
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.currencies}>
+                  <div className={styles.statPill} aria-label={`${progress.stars} stars`}>
+                    <LobbyIcon name="star" size={17} />
+                    <span>{progress.stars}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`${styles.statPill} ${styles.streakPill}`}
+                    aria-label={`${progress.streakDays} day streak, view achievements`}
+                    onClick={() => setSubModal('stats')}
+                  >
+                    <LobbyIcon name="flame" size={17} />
+                    <span>{progress.streakDays}d</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </header>
         )}
 
-        {/* ---------- Reaction Speech Pill (appears briefly when character reacts or Snapshot says cheese) ---------- */}
-        {speech && !dressUp && (
+        {/* ---------- Invalid Placement Feedback Pill ---------- */}
+        {decorateMode && decorateUi.invalidReason && !dressUp && !snapshotMode && (
+          <div className={styles.decorateErrorToast} role="status">
+            {decorateUi.invalidReason}
+          </div>
+        )}
+
+        {/* ---------- Reaction Speech Pill ---------- */}
+        {speech && !dressUp && !decorateMode && (
           <div className={styles.reactionBar} aria-live="polite" data-no-photo>
             <div className={styles.speechBubble}>
               <span>{speech}</span>
@@ -386,8 +537,8 @@ export function MyRoomPanel({
           </div>
         )}
 
-        {/* ---------- Layer 2b: Middle Edge HUD Panels (center floor stays click-through) ---------- */}
-        {!dressUp && (
+        {/* ---------- Layer 2b: Normal Locker Middle HUD Panels ---------- */}
+        {!dressUp && !decorateMode && (
           <div className={styles.mainArea}>
             {!snapshotMode && (
               <aside className={styles.leftNav} aria-label="Locker menu">
@@ -419,14 +570,15 @@ export function MyRoomPanel({
                   type="button"
                   className={styles.sideNavBtn}
                   style={{ '--nav-bg': 'var(--color-tint-peach)' } as CSSProperties}
-                  disabled
+                  onClick={() => {
+                    setTrayExpanded(true)
+                    setDecorateMode(true)
+                  }}
                 >
                   <span className={styles.sideNavIcon}>
                     <RoomIcon name="sparkle" size={22} />
                   </span>
-                  <span className={styles.sideNavLabel}>
-                    Decorate · <small className={styles.soonSub}>Coming Soon</small>
-                  </span>
+                  <span className={styles.sideNavLabel}>Decorate</span>
                 </button>
               </aside>
             )}
@@ -494,8 +646,158 @@ export function MyRoomPanel({
           </div>
         )}
 
+        {/* ---------- Floating Decorate Action Bar (Rotate / Place or Store / Cancel) ---------- */}
+        {hasFloatingBar && !dressUp && !snapshotMode && (
+          <div
+            className={
+              isCompactPhone
+                ? `${styles.floatingControls} ${styles.floatingControlsCompact}`
+                : `${styles.floatingControls} ${styles.floatingControlsWide}`
+            }
+            data-collapsed={!trayExpanded || undefined}
+          >
+            <button
+              type="button"
+              className={styles.floatingBtn}
+              onClick={() => gameRef.current?.rotateActiveItem()}
+            >
+              <span>↻</span>
+              <span>Rotate</span>
+            </button>
+
+            {decorateUi.placingId ? (
+              <button
+                type="button"
+                className={`${styles.floatingBtn} ${styles.floatingBtnPrimary}`}
+                onClick={() => gameRef.current?.confirmPlacement()}
+              >
+                <span>✓</span>
+                <span>Place</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`${styles.floatingBtn} ${styles.floatingBtnStore}`}
+                onClick={() => gameRef.current?.removeSelectedItem()}
+              >
+                <span>Store</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={styles.floatingBtn}
+              onClick={() => gameRef.current?.cancelSelectionOrPlacement()}
+            >
+              <span>✕</span>
+              <span>Cancel</span>
+            </button>
+          </div>
+        )}
+
+        {/* ---------- Decorate Mode: My Furniture (Collapsible Bottom Tray vs Right Side Panel) ---------- */}
+        {decorateMode && !dressUp && !snapshotMode && (
+          isCompactPhone ? (
+            <aside
+              className={styles.furnitureTray}
+              data-collapsed={!trayExpanded ? 'true' : undefined}
+              aria-label="My Furniture"
+            >
+              <div className={styles.trayLeftCol}>
+                <h2 className={styles.furnitureTitle}>My Furniture</h2>
+                <button
+                  type="button"
+                  className={styles.chevronBtn}
+                  aria-expanded={trayExpanded}
+                  aria-label={trayExpanded ? 'Collapse My Furniture' : 'Expand My Furniture'}
+                  onClick={() => setTrayExpanded((v) => !v)}
+                >
+                  {trayExpanded ? '⌄' : '⌃'}
+                </button>
+              </div>
+
+              {trayExpanded && (
+                <>
+                  <div className={styles.trayDivider} aria-hidden="true" />
+                  <div className={styles.trayCards} role="list">
+                    {ownedOrdered.map((id) => {
+                      const def = FURNITURE_CATALOG[id]
+                      const isPlaced = placedIds.has(id)
+                      const isSelected = decorateUi.selectedId === id
+                      const isPlacing = decorateUi.placingId === id
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="listitem"
+                          className={styles.traySquareCard}
+                          data-active={isSelected || isPlacing || undefined}
+                          data-placed={isPlaced || undefined}
+                          onClick={() => handleTrayItemClick(id)}
+                        >
+                          <span className={styles.traySquareIcon}>
+                            <RoomIcon name={def.icon} size={30} />
+                          </span>
+                          <span className={styles.traySquareLabel}>{def.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+
+              <div className={styles.trayDivider} aria-hidden="true" />
+              <div className={styles.trayRightCol}>
+                <button type="button" className={styles.shopShortcutPill} onClick={() => setSubModal('shop')}>
+                  <span className={styles.shortcutStar} aria-hidden="true">★</span>
+                  <span>Star Shop</span>
+                </button>
+              </div>
+            </aside>
+          ) : (
+            <aside className={styles.furnitureSidePanel} aria-label="My Furniture">
+              <div className={styles.sidePanelHeader}>
+                <h2 className={styles.furnitureTitle}>My Furniture</h2>
+              </div>
+
+              <div className={styles.sidePanelList} role="list">
+                {ownedOrdered.map((id) => {
+                  const def = FURNITURE_CATALOG[id]
+                  const isPlaced = placedIds.has(id)
+                  const isSelected = decorateUi.selectedId === id
+                  const isPlacing = decorateUi.placingId === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="listitem"
+                      className={styles.sidePanelCard}
+                      data-active={isSelected || isPlacing || undefined}
+                      data-placed={isPlaced || undefined}
+                      onClick={() => handleTrayItemClick(id)}
+                    >
+                      <span className={styles.sidePanelIcon}>
+                        <RoomIcon name={def.icon} size={30} />
+                      </span>
+                      <span className={styles.sidePanelText}>
+                        <strong>{def.label}</strong>
+                        <small>{isPlacing ? 'Placing' : isSelected ? 'Selected' : isPlaced ? 'Owned' : 'In bag'}</small>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <button type="button" className={styles.shopShortcutPillWide} onClick={() => setSubModal('shop')}>
+                <span className={styles.shortcutStar} aria-hidden="true">★</span>
+                <span>Star Shop</span>
+              </button>
+            </aside>
+          )
+        )}
+
         {/* ---------- Bottom Bar (Desktop Lobby Pill + Mobile Bottom Nav) ---------- */}
-        {!snapshotMode && !dressUp && (
+        {!snapshotMode && !dressUp && !decorateMode && (
           <>
             <footer className={styles.desktopBottom}>
               <button type="button" className={styles.bottomPill} onClick={onClose}>
@@ -517,11 +819,16 @@ export function MyRoomPanel({
                 <RoomIcon name="camera" size={18} />
                 <span>Snapshot</span>
               </button>
-              <button type="button" className={styles.mobileNavItem} disabled>
+              <button
+                type="button"
+                className={styles.mobileNavItem}
+                onClick={() => {
+                  setTrayExpanded(true)
+                  setDecorateMode(true)
+                }}
+              >
                 <RoomIcon name="sparkle" size={18} />
-                <span className={styles.mobileSoonLabel}>
-                  Decorate · <small>Coming Soon</small>
-                </span>
+                <span>Decorate</span>
               </button>
               <button type="button" className={styles.mobileNavItem} onClick={() => setSubModal('wardrobe')}>
                 <span className={styles.avaTiny}>
@@ -562,9 +869,18 @@ export function MyRoomPanel({
           />
         )}
 
-        {/* ---------- Sub-modals (Stats; Preview-only Star Shop; Character Switcher) ---------- */}
+        {/* ---------- Full-screen Star Shop (opened from Star Shop locker OR Decorate shortcut) ---------- */}
+        {subModal === 'shop' && (
+          <ShopWindow
+            stars={progress.stars}
+            ownedRoomItems={roomState.owned}
+            onClaimFreeRoomItem={handleClaimFreeItem}
+            onClose={() => setSubModal(null)}
+          />
+        )}
+
+        {/* ---------- Stats & Wardrobe Sub-modals ---------- */}
         {subModal === 'stats' && <StatsWindow buddyName={student.buddyName} sample={sampleStats} onClose={() => setSubModal(null)} />}
-        {subModal === 'shop' && <ShopWindow stars={progress.stars} onClose={() => setSubModal(null)} />}
         {subModal === 'wardrobe' && (
           <div
             className={styles.subBackdrop}

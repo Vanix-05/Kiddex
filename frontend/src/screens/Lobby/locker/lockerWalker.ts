@@ -1,18 +1,21 @@
 /**
  * Pure walkable-room state machine for Locker:
- * starts centered on the floor mat, walks open wooden floor via A* paths,
- * turns companion facing screen direction of travel, routes to front of tapped
- * lockers then opens once, reroutes mid-walk while canceling prior destination,
- * and handles reduced motion by skipping animated walk and using a static cue.
+ * starts centered on the floor, walks around solid furniture & open doors
+ * while keeping rugs walkable, turns companion facing screen direction of
+ * travel, routes to front of tapped lockers then opens once, reroutes
+ * mid-walk, and handles reduced motion with a static destination cue.
  */
-import { findLockerPath } from './lockerPathfind'
+import { findLockerPath, nearestWalkableLockerPoint } from './lockerPathfind'
 import {
   LOCKER_RD,
   LOCKER_START,
   LOCKER_TARGETS,
   insideLockerFloor,
+  isLockerFree,
+  type LockerDoorState,
   type LockerId,
   type LockerPoint,
+  type LockerRect,
 } from './lockerRoom'
 
 export const LOCKER_WALK_SPEED = 3.55
@@ -44,13 +47,23 @@ export class LockerWalkController {
   pendingLocker: LockerId | null = null
   pendingCueLeft = 0
   reducedMotion: boolean
+  solids: LockerRect[] = []
+  doors: LockerDoorState = { dressUp: true, starShop: true }
   marker: WalkMarker = { x: LOCKER_START.x, y: LOCKER_START.y, isStatic: false, age: 0, visible: false }
 
   private onArriveLocker: (id: LockerId) => void
 
-  constructor(options: LockerWalkCallbacks & { reducedMotion?: boolean }) {
+  constructor(
+    options: LockerWalkCallbacks & {
+      reducedMotion?: boolean
+      solids?: readonly LockerRect[]
+      doors?: LockerDoorState
+    },
+  ) {
     this.onArriveLocker = options.onArriveLocker
     this.reducedMotion = options.reducedMotion === true
+    if (options.solids) this.solids = [...options.solids]
+    if (options.doors) this.doors = { ...options.doors }
     this.trail = [
       { x: this.buddyPos.x, y: this.buddyPos.y },
       { x: this.pos.x, y: this.pos.y },
@@ -59,6 +72,23 @@ export class LockerWalkController {
 
   get walking(): boolean {
     return this.path.length > 0
+  }
+
+  /** Updates dynamic solid furniture & open door obstacles without resetting position unless trapped. */
+  setObstacles(solids: readonly LockerRect[], doors: LockerDoorState) {
+    this.solids = [...solids]
+    this.doors = { ...doors }
+    if (!isLockerFree(this.pos.x, this.pos.y, this.solids, this.doors)) {
+      const safe = nearestWalkableLockerPoint(this.pos.x, this.pos.y, this.solids, this.doors)
+      if (safe) {
+        this.placeImmediate(safe.x, safe.y)
+      }
+    }
+    if (this.path.length > 0) {
+      const dest = this.path[this.path.length - 1]
+      const updated = findLockerPath(this.pos.x, this.pos.y, dest.x, dest.y, this.solids, this.doors)
+      this.path = updated ?? []
+    }
   }
 
   cancelDestination() {
@@ -72,7 +102,7 @@ export class LockerWalkController {
     if (!insideLockerFloor(tx, ty)) return false
     this.cancelDestination()
 
-    const route = findLockerPath(this.pos.x, this.pos.y, tx, ty)
+    const route = findLockerPath(this.pos.x, this.pos.y, tx, ty, this.solids, this.doors)
     if (!route || route.length === 0) return false
 
     const dest = route[route.length - 1]
@@ -110,7 +140,7 @@ export class LockerWalkController {
       return true
     }
 
-    const route = findLockerPath(this.pos.x, this.pos.y, target.x, target.y)
+    const route = findLockerPath(this.pos.x, this.pos.y, target.x, target.y, this.solids, this.doors)
     if (!route || route.length === 0) {
       this.onArriveLocker(id)
       return true

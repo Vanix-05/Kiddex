@@ -1,20 +1,33 @@
 import { useState } from 'react'
+import { Icon } from '../../../components/Icon/Icon'
+import type { FurnitureId } from '../locker/lockerFurniture'
 import { RoomIcon, type RoomIconName } from '../ui/roomIcons'
 import styles from './ShopWindow.module.css'
 
-type Tab = 'looks' | 'room' | 'emojis'
+type Tab = 'room' | 'looks' | 'emojis'
 
 interface ShopItem {
   id: string
   label: string
-  /** A line icon, or (Emojis page) the emoji itself. */
   icon?: RoomIconName
   emoji?: string
-  /** FAKE: placeholder star prices until buying is built. */
   price: number
+  free?: boolean
 }
 
-/** Looks for you and your buddy that only the shop has (levels unlock the rest in Dress Up). */
+/** Room tab: Cream Rug claimable for free + Coming Soon furniture previews. */
+const ROOM: readonly ShopItem[] = [
+  { id: 'rug', label: 'Cream Rug', icon: 'rug', price: 0, free: true },
+  { id: 'beanbag', label: 'Beanbag', icon: 'beanbag', price: 30 },
+  { id: 'bambooBench', label: 'Bamboo Bench', icon: 'bambooBench', price: 35 },
+  { id: 'bookcase', label: 'Bookcase', icon: 'bookcase', price: 45 },
+  { id: 'storageChest', label: 'Storage Chest', icon: 'storageChest', price: 40 },
+  { id: 'deskLamp', label: 'Desk Lamp', icon: 'deskLamp', price: 25 },
+  { id: 'hangingPlant', label: 'Hanging Plant', icon: 'hangingPlant', price: 25 },
+  { id: 'banigMat', label: 'Banig Mat', icon: 'banigMat', price: 35 },
+]
+
+/** Looks tab: Coming Soon previews. */
 const LOOKS: readonly ShopItem[] = [
   { id: 'bigBow', label: 'Big bow', icon: 'bow', price: 20 },
   { id: 'scarf', label: 'Cozy scarf', icon: 'scarf', price: 25 },
@@ -26,19 +39,7 @@ const LOOKS: readonly ShopItem[] = [
   { id: 'sparkles', label: 'Sparkle trail', icon: 'sparkle', price: 80 },
 ]
 
-/** Things to put in My Room. */
-const ROOM: readonly ShopItem[] = [
-  { id: 'plant', label: 'Plant', icon: 'plant', price: 15 },
-  { id: 'lamp', label: 'Lamp', icon: 'lamp', price: 20 },
-  { id: 'picture', label: 'Wall picture', icon: 'frame', price: 20 },
-  { id: 'teddy', label: 'Teddy', icon: 'plush', price: 25 },
-  { id: 'beanbag', label: 'Bean bag', icon: 'beanbag', price: 30 },
-  { id: 'lights', label: 'Fairy lights', icon: 'lights', price: 35 },
-  { id: 'fishbowl', label: 'Fish bowl', icon: 'fishbowl', price: 45 },
-  { id: 'sofa', label: 'Sofa', icon: 'sofa', price: 60 },
-]
-
-/** More emotes for the Lobby's emote bar (it has 👋 🎉 💖 now). */
+/** Emojis tab: Coming Soon previews. */
 const EMOJIS: readonly ShopItem[] = [
   { id: 'happy', label: 'Happy', emoji: '😄', price: 10 },
   { id: 'cool', label: 'Cool', emoji: '😎', price: 15 },
@@ -50,78 +51,115 @@ const EMOJIS: readonly ShopItem[] = [
   { id: 'yay', label: 'Yay', emoji: '🥳', price: 40 },
 ]
 
-const NOTES: Record<Tab, string> = {
-  looks: 'Special looks for you and your buddy.',
-  room: 'Make Locker yours!',
-  emojis: 'New emojis to send in the Lobby.',
-}
-
 /**
- * My Room's Star Shop: looks (you + buddy), room decorations and Lobby emojis bought with stars.
- * Buying isn't built yet: every item is locked and the shop says Coming soon.
- * `stars`: the same number as the top bar.
+ * Separate full-screen Star Shop catalog opened from the Star Shop locker
+ * or Decorate's Star Shop shortcut. Back returns cleanly without losing edits.
  */
-export function ShopWindow({ stars, onClose }: { stars: number; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>('looks')
-  const items = tab === 'looks' ? LOOKS : tab === 'room' ? ROOM : EMOJIS
+export function ShopWindow({
+  stars,
+  ownedRoomItems = [],
+  onClaimFreeRoomItem,
+  onClose,
+}: {
+  stars: number
+  ownedRoomItems?: readonly string[]
+  onClaimFreeRoomItem?: (id: FurnitureId) => void
+  onClose: () => void
+}) {
+  const [tab, setTab] = useState<Tab>('room')
+  const items = tab === 'room' ? ROOM : tab === 'looks' ? LOOKS : EMOJIS
+
   return (
-    <div className={styles.backdrop} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section className={styles.card} role="dialog" aria-modal="true" aria-label="Star Shop">
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
-          ✕
-        </button>
+    <div className={styles.screen} role="dialog" aria-modal="true" aria-label="Star Shop">
+      <div className={styles.shell}>
         <header className={styles.head}>
-          <span className={styles.headIcon}>
-            <RoomIcon name="store" size={26} />
-          </span>
+          <button type="button" className={styles.backBtn} onClick={onClose}>
+            <Icon name="arrowLeft" size={18} />
+            <span>Back</span>
+          </button>
+
           <h2 className={styles.title}>Star Shop</h2>
-          <span className={styles.soon}>Coming soon</span>
+
           <span className={styles.have} aria-label={`You have ${stars} stars`}>
-            <span aria-hidden="true">★</span> {stars}
+            <span aria-hidden="true">★</span>
+            <b>{stars}</b>
           </span>
         </header>
-        <div className={styles.tabs} role="group" aria-label="Shop pages">
-          <button type="button" className={styles.tab} aria-pressed={tab === 'looks'} onClick={() => setTab('looks')}>
-            <RoomIcon name="shirt" size={20} />
-            Looks
+
+        <div className={styles.tabs} role="tablist" aria-label="Shop categories">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'room'}
+            className={styles.tab}
+            aria-pressed={tab === 'room'}
+            onClick={() => setTab('room')}
+          >
+            <span>Room</span>
           </button>
-          <button type="button" className={styles.tab} aria-pressed={tab === 'room'} onClick={() => setTab('room')}>
-            <RoomIcon name="sofa" size={20} />
-            Room
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'looks'}
+            className={styles.tab}
+            aria-pressed={tab === 'looks'}
+            onClick={() => setTab('looks')}
+          >
+            <span>Looks</span>
           </button>
-          <button type="button" className={styles.tab} aria-pressed={tab === 'emojis'} onClick={() => setTab('emojis')}>
-            <span className={styles.tabEmoji} aria-hidden="true">
-              😄
-            </span>
-            Emojis
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'emojis'}
+            className={styles.tab}
+            aria-pressed={tab === 'emojis'}
+            onClick={() => setTab('emojis')}
+          >
+            <span>Emojis</span>
           </button>
-          <p className={styles.note}>
-            {NOTES[tab]} Trade the stars you win in games.
-          </p>
         </div>
-        <ul className={styles.items}>
-          {items.map((item) => (
-            <li key={item.id} className={styles.item} aria-label={`${item.label}, ${item.price} stars, coming soon`}>
-              <span className={styles.pic}>
-                {item.emoji ? (
-                  <span className={styles.emoji} aria-hidden="true">
-                    {item.emoji}
+
+        <section className={styles.catalogFrame}>
+          <ul className={styles.items}>
+            {items.map((item) => {
+              if (item.free && tab === 'room') {
+                const owned = ownedRoomItems.includes(item.id)
+                return (
+                  <li key={item.id} className={`${styles.item} ${styles.itemFree}`}>
+                    <span className={styles.pic}>
+                      {item.icon && <RoomIcon name={item.icon} size={56} />}
+                    </span>
+                    <span className={styles.name}>{item.label}</span>
+                    <button
+                      type="button"
+                      className={owned ? `${styles.claimBtn} ${styles.claimDone}` : styles.claimBtn}
+                      disabled={owned}
+                      onClick={() => onClaimFreeRoomItem?.(item.id as FurnitureId)}
+                    >
+                      {owned ? 'Claimed ✓' : 'Claim Free'}
+                    </button>
+                  </li>
+                )
+              }
+              return (
+                <li key={item.id} className={styles.item} aria-label={`${item.label}, Coming Soon`}>
+                  <span className={styles.pic}>
+                    {item.emoji ? (
+                      <span className={styles.emoji} aria-hidden="true">
+                        {item.emoji}
+                      </span>
+                    ) : (
+                      item.icon && <RoomIcon name={item.icon} size={52} />
+                    )}
                   </span>
-                ) : (
-                  item.icon && <RoomIcon name={item.icon} size={40} />
-                )}
-                <span className={styles.lock}>
-                  <RoomIcon name="lock" size={14} />
-                </span>
-              </span>
-              <span className={styles.name}>{item.label}</span>
-              <span className={styles.price} aria-hidden="true">
-                ★ {item.price}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+                  <span className={styles.name}>{item.label}</span>
+                  <span className={styles.soonPill}>Coming Soon</span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      </div>
     </div>
   )
 }

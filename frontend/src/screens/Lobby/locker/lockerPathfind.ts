@@ -1,21 +1,23 @@
 /**
  * A* + line-of-sight pathfinding on Locker's walkable wooden floor grid.
- * Keeps movement on the wood floor while steering cleanly around the
- * locker frame and both open vented doors.
+ * Dynamically accounts for open/closed locker doors and placed solid furniture
+ * while keeping rugs walkable.
  */
-import { LOCKER_RD, LOCKER_RW, isLockerFree, type LockerPoint } from './lockerRoom'
+import {
+  LOCKER_RD,
+  LOCKER_RW,
+  isLockerFree,
+  type LockerDoorState,
+  type LockerPoint,
+  type LockerRect,
+} from './lockerRoom'
 
 const CELL = 0.25
 const COLS = Math.round(LOCKER_RW / CELL)
 const ROWS = Math.round(LOCKER_RD / CELL)
 const SQRT2 = Math.SQRT2
 
-const grid = new Uint8Array(COLS * ROWS)
-for (let j = 0; j < ROWS; j++) {
-  for (let i = 0; i < COLS; i++) {
-    grid[j * COLS + i] = isLockerFree((i + 0.5) * CELL, (j + 0.5) * CELL) ? 0 : 1
-  }
-}
+const DEFAULT_DOORS: LockerDoorState = { dressUp: true, starShop: true }
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
 const cellOf = (x: number, y: number): [number, number] => [
@@ -27,9 +29,19 @@ const centerOf = (n: number): LockerPoint => ({
   y: (Math.floor(n / COLS) + 0.5) * CELL,
 })
 
-function nearestFreeCell(i: number, j: number): number | null {
+function buildGrid(extraSolids: readonly LockerRect[], doors: LockerDoorState): Uint8Array {
+  const grid = new Uint8Array(COLS * ROWS)
+  for (let j = 0; j < ROWS; j++) {
+    for (let i = 0; i < COLS; i++) {
+      grid[j * COLS + i] = isLockerFree((i + 0.5) * CELL, (j + 0.5) * CELL, extraSolids, doors) ? 0 : 1
+    }
+  }
+  return grid
+}
+
+function nearestFreeCell(grid: Uint8Array, i: number, j: number): number | null {
   if (!grid[j * COLS + i]) return j * COLS + i
-  for (let r = 1; r < 28; r++) {
+  for (let r = 1; r < 32; r++) {
     for (let dj = -r; dj <= r; dj++) {
       for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue
@@ -44,12 +56,32 @@ function nearestFreeCell(i: number, j: number): number | null {
   return null
 }
 
+/** Finds the nearest walkable floor point to `(x, y)` given current obstacles. */
+export function nearestWalkableLockerPoint(
+  x: number,
+  y: number,
+  extraSolids: readonly LockerRect[] = [],
+  doors: LockerDoorState = DEFAULT_DOORS,
+): LockerPoint | null {
+  if (isLockerFree(x, y, extraSolids, doors)) return { x, y }
+  const grid = buildGrid(extraSolids, doors)
+  const cell = nearestFreeCell(grid, ...cellOf(x, y))
+  return cell === null ? null : centerOf(cell)
+}
+
 /** True when a straight line between `a` and `b` stays entirely walkable. */
-export function lineLockerFree(ax: number, ay: number, bx: number, by: number): boolean {
+export function lineLockerFree(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  extraSolids: readonly LockerRect[] = [],
+  doors: LockerDoorState = DEFAULT_DOORS,
+): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.08))
   for (let k = 1; k <= steps; k++) {
     const t = k / steps
-    if (!isLockerFree(ax + (bx - ax) * t, ay + (by - ay) * t)) return false
+    if (!isLockerFree(ax + (bx - ax) * t, ay + (by - ay) * t, extraSolids, doors)) return false
   }
   return true
 }
@@ -105,15 +137,26 @@ const STEPS = [
 
 /**
  * Finds a walkable path of tile points from `(sx, sy)` toward `(tx, ty)`.
- * If `(tx, ty)` lands inside a wall or locker solid, targets the nearest free floor spot.
+ * If `(tx, ty)` lands inside a wall, locker, or solid furniture piece, targets
+ * the nearest free floor spot. Rugs remain completely walkable.
  */
-export function findLockerPath(sx: number, sy: number, tx: number, ty: number): LockerPoint[] | null {
-  const start = nearestFreeCell(...cellOf(sx, sy))
-  const goal = nearestFreeCell(...cellOf(tx, ty))
+export function findLockerPath(
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  extraSolids: readonly LockerRect[] = [],
+  doors: LockerDoorState = DEFAULT_DOORS,
+): LockerPoint[] | null {
+  const grid = buildGrid(extraSolids, doors)
+  const start = nearestFreeCell(grid, ...cellOf(sx, sy))
+  const goal = nearestFreeCell(grid, ...cellOf(tx, ty))
   if (start === null || goal === null) return null
 
-  const end = isLockerFree(tx, ty) ? { x: tx, y: ty } : centerOf(goal)
-  if (isLockerFree(sx, sy) && lineLockerFree(sx, sy, end.x, end.y)) return [end]
+  const end = isLockerFree(tx, ty, extraSolids, doors) ? { x: tx, y: ty } : centerOf(goal)
+  if (isLockerFree(sx, sy, extraSolids, doors) && lineLockerFree(sx, sy, end.x, end.y, extraSolids, doors)) {
+    return [end]
+  }
   if (start === goal) return [end]
 
   const n = COLS * ROWS
@@ -162,7 +205,7 @@ export function findLockerPath(sx: number, sy: number, tx: number, ty: number): 
   let i = 0
   while (i < raw.length - 1) {
     let j = raw.length - 1
-    while (j > i + 1 && !lineLockerFree(raw[i].x, raw[i].y, raw[j].x, raw[j].y)) j--
+    while (j > i + 1 && !lineLockerFree(raw[i].x, raw[i].y, raw[j].x, raw[j].y, extraSolids, doors)) j--
     smooth.push(raw[j])
     i = j
   }

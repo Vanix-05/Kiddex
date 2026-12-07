@@ -25,7 +25,7 @@ const STUDENT_LIVE = { role: 'student' } as const
 
 export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const navigate = useNavigate()
-  const { avatar, companionId, buddyName, name, nameShown, section, look, badges, saveLook, saveName, setNameShown, logOut } = useSession()
+  const { user, avatar, companionId, buddyName, name, nameShown, section, look, badges, saveLook, saveName, setNameShown, logOut } = useSession()
   // No name yet (an account from before names, or the Teacher's Reset name): the boat ticket first.
   // It stays until saved; once closed, it doesn't come back in this visit.
   const [ticketDone, setTicketDone] = useState(false)
@@ -64,6 +64,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
     )}
     <MainLobby
       student={{
+        id: user?.username,
         name: name ?? '',
         nameShown,
         avatar,

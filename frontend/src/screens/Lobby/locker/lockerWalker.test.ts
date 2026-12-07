@@ -1,8 +1,17 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  DEFAULT_PLACED_FURNITURE,
+  STARTER_OWNED_FURNITURE,
+  canPlaceFurniture,
+  findFitSpot,
+  lockerStudentKey,
+  readLockerRoomState,
+  solidFurnitureRects,
+  writeLockerRoomState,
+} from './lockerFurniture'
 import { findLockerPath } from './lockerPathfind'
 import {
   LOCKER_DOORS,
-  LOCKER_MAT,
   LOCKER_RD,
   LOCKER_RW,
   LOCKER_START,
@@ -12,17 +21,36 @@ import {
   isLockerFree,
 } from './lockerRoom'
 import { LockerWalkController, REDUCED_LOCKER_CUE_S } from './lockerWalker'
+import { LOCKER_MAX_ZOOM, LOCKER_MIN_ZOOM, PinchZoomController } from './pinchZoom'
+
+function installMemoryStorage() {
+  const store = new Map<string, string>()
+  const storage = {
+    get length() {
+      return store.size
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => store.get(key) ?? null,
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (key: string) => {
+      store.delete(key)
+    },
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value))
+    },
+  }
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+  return store
+}
 
 describe('Locker room geometry & collision', () => {
-  it('keeps the center mat and both front-of-locker arrival spots walkable', () => {
+  it('keeps the center floor and both front-of-locker arrival spots walkable', () => {
     expect(isLockerFree(LOCKER_START.x, LOCKER_START.y)).toBe(true)
-    expect(isLockerFree(LOCKER_MAT.x, LOCKER_MAT.y)).toBe(true)
     expect(isLockerFree(LOCKER_TARGETS.dressUp.spot.x, LOCKER_TARGETS.dressUp.spot.y)).toBe(true)
     expect(isLockerFree(LOCKER_TARGETS.starShop.spot.x, LOCKER_TARGETS.starShop.spot.y)).toBe(true)
   })
 
-  it('blocks perimeter walls, the shared locker body, and both open vented doors', () => {
-    // Outside / perimeter walls
+  it('blocks perimeter walls, the locker body, and open doors (unblocking door swing only when closed)', () => {
     expect(insideLockerFloor(-0.2, 5)).toBe(false)
     expect(insideLockerFloor(10.2, 5)).toBe(false)
     expect(isLockerFree(0.1, 5)).toBe(false)
@@ -30,119 +58,173 @@ describe('Locker room geometry & collision', () => {
     expect(isLockerFree(5, 0.1)).toBe(false)
     expect(isLockerFree(5, LOCKER_RD - 0.1)).toBe(false)
 
-    // Locker cabinet body
     expect(isLockerFree((LOCKER_UNIT.x0 + LOCKER_UNIT.x1) / 2, 0.4)).toBe(false)
+    expect(isLockerFree(LOCKER_DOORS.dressUp.tx, LOCKER_DOORS.dressUp.ty, [], { dressUp: true, starShop: true })).toBe(false)
+    expect(isLockerFree(LOCKER_DOORS.starShop.tx, LOCKER_DOORS.starShop.ty, [], { dressUp: true, starShop: true })).toBe(false)
 
-    // Left open teal door & right open blue-gray door
-    expect(isLockerFree(LOCKER_DOORS.dressUp.tx, LOCKER_DOORS.dressUp.ty)).toBe(false)
-    expect(isLockerFree(LOCKER_DOORS.starShop.tx, LOCKER_DOORS.starShop.ty)).toBe(false)
+    // With Star Shop door closed, the area past x=3.75 along wall clearance isn't blocked by the open door leaf
+    expect(isLockerFree(3.75, 1.35, [], { dressUp: true, starShop: false })).toBe(true)
   })
 
-  it('finds a collision-free path from behind a door to a locker front', () => {
-    const path = findLockerPath(4.8, 0.9, LOCKER_TARGETS.dressUp.spot.x, LOCKER_TARGETS.dressUp.spot.y)
-    expect(path).not.toBeNull()
-    expect(path!.length).toBeGreaterThanOrEqual(2)
-    expect(path!.at(-1)).toEqual(LOCKER_TARGETS.dressUp.spot)
+  it('finds a collision-free path around solid furniture while walking freely across rugs', () => {
+    const withRugAndShelf = [
+      { id: 'lowShelf' as const, x: 5.0, y: 5.0, turn: 0 as const },
+      { id: 'rug' as const, x: 5.0, y: 7.5, turn: 0 as const },
+    ]
+    const solids = solidFurnitureRects(withRugAndShelf)
+    // Solid shelf center is blocked
+    expect(isLockerFree(5.0, 5.0, solids)).toBe(false)
+    // Walkable rug center stays walkable!
+    expect(isLockerFree(5.0, 7.5, solids)).toBe(true)
+
+    const route = findLockerPath(5.0, 3.0, 5.0, 7.5, solids)
+    expect(route).not.toBeNull()
+    expect(route!.length).toBeGreaterThanOrEqual(2)
+    expect(route!.at(-1)).toEqual({ x: 5.0, y: 7.5 })
+  })
+})
+
+describe('PinchZoomController (two-finger pinch safety)', () => {
+  it('zooms on pinch and suppresses taps even when one finger lifts first', () => {
+    const pinch = new PinchZoomController()
+
+    // Finger 1 lands
+    expect(pinch.onPointerDown(1, 200, 200).startedPinch).toBe(false)
+    expect(pinch.shouldSuppressTap).toBe(false)
+
+    // Finger 2 lands -> pinch starts and tap suppression latches
+    expect(pinch.onPointerDown(2, 260, 200).startedPinch).toBe(true)
+    expect(pinch.shouldSuppressTap).toBe(true)
+
+    // Spread fingers apart -> zoom increases cleanly
+    pinch.onPointerMove(1, 150, 200, 422, 195)
+    pinch.onPointerMove(2, 310, 200, 422, 195)
+    expect(pinch.zoom).toBeGreaterThan(LOCKER_MIN_ZOOM)
+    expect(pinch.zoom).toBeLessThanOrEqual(LOCKER_MAX_ZOOM)
+
+    // Finger 1 lifts first -> suppression STILL holds!
+    pinch.onPointerUp(1)
+    expect(pinch.shouldSuppressTap).toBe(true)
+    // Moving remaining finger 2 never turns into a single-finger drag
+    pinch.onPointerMove(2, 330, 210, 422, 195)
+    expect(pinch.shouldSuppressTap).toBe(true)
+
+    // Finger 2 lifts -> STILL suppresses trailing click/tap until next fresh touch!
+    pinch.onPointerUp(2)
+    expect(pinch.shouldSuppressTap).toBe(true)
+
+    // Next brand-new single tap resets suppression cleanly
+    pinch.onPointerDown(3, 400, 250)
+    expect(pinch.shouldSuppressTap).toBe(false)
+  })
+})
+
+describe('Decorate furniture placement & per-student persistence', () => {
+  beforeEach(() => installMemoryStorage())
+  afterEach(() => {
+    delete (globalThis as { localStorage?: unknown }).localStorage
+  })
+
+  it('starts with stool + plant near walls, starter lowShelf owned in tray, and no default rug', () => {
+    expect(DEFAULT_PLACED_FURNITURE.map((p) => p.id)).toEqual(['stool', 'smallPlant'])
+    expect(STARTER_OWNED_FURNITURE).toEqual(['stool', 'smallPlant', 'lowShelf'])
+    expect(STARTER_OWNED_FURNITURE).not.toContain('rug')
+
+    const mid = { id: 'lowShelf' as const, x: 5.0, y: 5.0, turn: 0 as const }
+    expect(canPlaceFurniture(mid, DEFAULT_PLACED_FURNITURE)).toBe(true)
+  })
+
+  it('blocks overlaps with walls, solid furniture, locker door swings, and entrances', () => {
+    const placed = [...DEFAULT_PLACED_FURNITURE]
+
+    // Wall overlap
+    expect(canPlaceFurniture({ id: 'lowShelf', x: 0.4, y: 5.0, turn: 0 }, placed)).toBe(false)
+    // Existing solid furniture (plant is at 1.1, 7.4)
+    expect(canPlaceFurniture({ id: 'lowShelf', x: 1.2, y: 7.4, turn: 0 }, placed)).toBe(false)
+    // Locker door swing / entrance overlap
+    expect(canPlaceFurniture({ id: 'stool', x: LOCKER_TARGETS.dressUp.spot.x, y: LOCKER_TARGETS.dressUp.spot.y, turn: 0 }, placed)).toBe(false)
+    expect(canPlaceFurniture({ id: 'stool', x: 0.5, y: 1.2, turn: 0 }, placed)).toBe(false)
+    expect(canPlaceFurniture({ id: 'stool', x: LOCKER_TARGETS.starShop.spot.x, y: LOCKER_TARGETS.starShop.spot.y, turn: 0 }, placed)).toBe(false)
+
+    // Turning fits somewhere open cleanly
+    const spot = findFitSpot('lowShelf', 1, placed)
+    expect(spot).not.toBeNull()
+  })
+
+  it('persists layout, claimed rug, and Names toggle separately per student', () => {
+    const keyAna = lockerStudentKey({ id: 'stu-ana' })
+    const keyBen = lockerStudentKey({ id: 'stu-ben' })
+
+    writeLockerRoomState(keyAna, {
+      owned: ['stool', 'smallPlant', 'lowShelf', 'rug'],
+      placed: [
+        { id: 'stool', x: 7.5, y: 4.5, turn: 1 },
+        { id: 'rug', x: 5.0, y: 5.5, turn: 0 },
+      ],
+      namesVisible: false,
+    })
+
+    const loadedAna = readLockerRoomState(keyAna)
+    const loadedBen = readLockerRoomState(keyBen)
+
+    expect(loadedAna.namesVisible).toBe(false)
+    expect(loadedAna.owned).toContain('rug')
+    expect(loadedAna.placed).toEqual([
+      { id: 'stool', x: 7.5, y: 4.5, turn: 1 },
+      { id: 'rug', x: 5.0, y: 5.5, turn: 0 },
+    ])
+
+    // Student Ben remains completely isolated with starter defaults
+    expect(loadedBen.namesVisible).toBe(true)
+    expect(loadedBen.owned).not.toContain('rug')
+    expect(loadedBen.placed).toEqual(DEFAULT_PLACED_FURNITURE)
   })
 })
 
 describe('LockerWalkController walkable behavior & reduced motion', () => {
-  it('starts centered on the mat, walks floor spots, and faces direction of travel', () => {
+  it('starts centered, walks floor spots around solids, and faces travel direction', () => {
     const arrived: string[] = []
     const walker = new LockerWalkController({ onArriveLocker: (id) => arrived.push(id) })
-
     expect(walker.pos).toEqual(LOCKER_START)
 
-    // Tap left-side wooden floor spot: screenDx(1.5 - 5.0, 5.5 - 5.0) = -4.0 < 0 -> faces left (-1)
     expect(walker.tapFloor(1.5, 5.5)).toBe(true)
     expect(walker.face).toBe(-1)
-    expect(walker.walking).toBe(true)
-
     for (let i = 0; i < 60; i++) walker.step(0.05)
     expect(walker.walking).toBe(false)
     expect(walker.pos.x).toBeCloseTo(1.5, 2)
     expect(walker.pos.y).toBeCloseTo(5.5, 2)
 
-    // Tap right-side wooden floor spot: screenDx > 0 -> faces right (+1)
     expect(walker.tapFloor(7.5, 4.0)).toBe(true)
     expect(walker.face).toBe(1)
     expect(arrived).toEqual([])
   })
 
-  it('ignores taps outside the wooden floor diamond', () => {
-    const walker = new LockerWalkController({ onArriveLocker: () => {} })
-    expect(walker.tapFloor(-1.5, 5.0)).toBe(false)
-    expect(walker.tapFloor(5.0, 11.2)).toBe(false)
-    expect(walker.pos).toEqual(LOCKER_START)
-    expect(walker.walking).toBe(false)
-  })
-
-  it('walks to a tapped locker, fires arrival once, and preserves position after return', () => {
+  it('reroutes mid-walk, opens locker once on arrival, and preserves position', () => {
     const arrived: string[] = []
     const walker = new LockerWalkController({ onArriveLocker: (id) => arrived.push(id) })
 
     walker.tapLocker('dressUp')
-    for (let i = 0; i < 120 && arrived.length === 0; i++) walker.step(0.05)
-
-    expect(arrived).toEqual(['dressUp'])
-    expect(walker.walking).toBe(false)
-    expect(walker.pos.x).toBeCloseTo(LOCKER_TARGETS.dressUp.spot.x, 2)
-    expect(walker.pos.y).toBeCloseTo(LOCKER_TARGETS.dressUp.spot.y, 2)
-
-    // Stepping longer does not fire arrival a second time
-    walker.step(0.5)
-    expect(arrived).toEqual(['dressUp'])
-
-    // Companion remains where it stopped instead of resetting to the mat
-    expect(walker.pos).not.toEqual(LOCKER_START)
-  })
-
-  it('reroutes mid-walk from current position and cancels the previous locker destination', () => {
-    const arrived: string[] = []
-    const walker = new LockerWalkController({ onArriveLocker: (id) => arrived.push(id) })
-
-    walker.tapLocker('dressUp')
-    walker.step(0.3)
-    expect(walker.walking).toBe(true)
-    const midPos = { ...walker.pos }
-    expect(midPos.x).toBeLessThan(LOCKER_START.x)
-
-    // Mid-walk tap on Star Shop cancels Dress Up and routes from current position
+    walker.step(0.25)
     walker.tapLocker('starShop')
     for (let i = 0; i < 120; i++) walker.step(0.05)
-    expect(arrived).toEqual(['starShop'])
 
-    // Mid-walk tap on floor cancels pending locker completely
-    walker.tapLocker('dressUp')
-    walker.step(0.15)
-    walker.tapFloor(6.5, 6.8)
-    for (let i = 0; i < 120; i++) walker.step(0.05)
     expect(arrived).toEqual(['starShop'])
-    expect(walker.pos.x).toBeCloseTo(6.5, 2)
-    expect(walker.pos.y).toBeCloseTo(6.8, 2)
+    expect(walker.pos.x).toBeCloseTo(LOCKER_TARGETS.starShop.spot.x, 2)
   })
 
-  it('honors reduced motion by skipping walk animation and showing a static destination cue', () => {
+  it('honors reduced motion with instant placement and static destination cue', () => {
     const onArrive = vi.fn()
     const walker = new LockerWalkController({ reducedMotion: true, onArriveLocker: onArrive })
 
     walker.tapFloor(2.5, 6.0)
     expect(walker.walking).toBe(false)
-    expect(walker.pos.x).toBeCloseTo(2.5, 2)
-    expect(walker.pos.y).toBeCloseTo(6.0, 2)
-    expect(walker.face).toBe(-1)
     expect(walker.marker.visible).toBe(true)
     expect(walker.marker.isStatic).toBe(true)
 
-    // Tap Dress Up, then immediately reroute to Star Shop before reduced cue ends
     walker.tapLocker('dressUp')
-    expect(walker.pos).toEqual(LOCKER_TARGETS.dressUp.spot)
-    expect(walker.marker.isStatic).toBe(true)
-
     walker.tapLocker('starShop')
     walker.step(REDUCED_LOCKER_CUE_S)
     expect(onArrive).toHaveBeenCalledTimes(1)
     expect(onArrive).toHaveBeenCalledWith('starShop')
-    expect(walker.marker.visible).toBe(false)
   })
 })

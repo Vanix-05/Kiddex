@@ -1123,3 +1123,462 @@
   opacity: 0.62;
   cursor: default;
 }
+
+/* ---------- Names Toggle Button ---------- */
+
+.namesToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(32px, 2.75cqw);
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(12px, 0.95cqw);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.namesToggleBtn:hover {
+  transform: translateY(-1px);
+}
+
+.namesState {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-card-border);
+  background: #57b883;
+  color: #fff;
+  font-size: 0.85em;
+}
+
+.namesToggleBtn[aria-pressed='false'] .namesState {
+  background: #d8cfc2;
+  color: var(--color-text);
+}
+
+/* ---------- Decorate Mode Header, Floating Action Bar, Side Panel (wide) & Collapsible Tray (compact) ---------- */
+
+.topHudDecorateWide {
+  padding-right: 292px;
+}
+
+.decorateTopActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.decorateDoneBtn {
+  height: max(36px, 2.8cqw);
+  padding: 0 20px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--color-button-bg-hover) 0%, var(--color-button-bg) 100%);
+  color: var(--color-button-text);
+  font-family: var(--font-display);
+  font-size: max(14px, 1.05cqw);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-button-border);
+}
+
+.decorateErrorToast {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  z-index: 9;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border: 2.5px solid #c93f34;
+  border-radius: var(--radius-pill);
+  background: #ffe7e4;
+  color: #8f221b;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(143, 34, 27, 0.18);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Floating [Rotate] [Place / Store] [Cancel] pill bar centered in the room */
+.floatingControls {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.floatingControls > * {
+  pointer-events: auto;
+}
+
+.floatingControlsCompact {
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+}
+
+.floatingControlsCompact[data-collapsed='true'] {
+  bottom: 54px;
+}
+
+.floatingControlsWide {
+  left: calc((100% - 276px) / 2);
+  bottom: 18px;
+  transform: translateX(-50%);
+}
+
+.floatingBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: #fff9ed;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.floatingBtnPrimary {
+  background: linear-gradient(180deg, var(--color-button-bg-hover) 0%, var(--color-button-bg) 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--color-button-border);
+}
+
+.floatingBtnStore {
+  background: var(--color-tint-lavender);
+}
+
+/* Wide Right Side Panel: full height My Furniture panel */
+.furnitureSidePanel {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9;
+  width: 256px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border: 3px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: #fcf3e3;
+  box-shadow: 0 6px 0 var(--color-lobby-shadow);
+}
+
+.sidePanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.furnitureTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.sidePanelList {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.sidePanelCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 16px;
+  background: #fffdf8;
+  color: var(--color-text);
+  text-align: left;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+.sidePanelCard[data-active='true'] {
+  background: #ffe9c9;
+  border-color: var(--color-button-bg);
+}
+
+.sidePanelIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #faf0dd;
+  flex-shrink: 0;
+}
+
+.sidePanelText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.sidePanelText strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.sidePanelText small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.shopShortcutPillWide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: #fffdf8;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+}
+
+/* Compact Phone: Collapsible Bottom Tray below the room */
+.furnitureTray {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 auto 8px;
+  padding: 8px 12px;
+  width: min(96vw, 720px);
+  border: 3px solid var(--color-card-border);
+  border-radius: 20px;
+  background: #fcf3e3;
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+}
+
+.furnitureTray[data-collapsed='true'] {
+  padding: 6px 12px;
+}
+
+.trayLeftCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chevronBtn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-card-border);
+  border-radius: 50%;
+  background: #fffdf8;
+  color: var(--color-text);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.trayDivider {
+  width: 2px;
+  align-self: stretch;
+  background: #dfcaaa;
+  border-radius: 99px;
+}
+
+.trayCards {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+}
+
+.traySquareCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 88px;
+  min-height: 76px;
+  padding: 6px 5px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 15px;
+  background: #fffdf8;
+  color: var(--color-text);
+  box-shadow: 0 3px 0 rgba(107, 74, 51, 0.16);
+}
+
+.traySquareCard[data-active='true'] {
+  background: #ffe9c9;
+  border-color: var(--color-button-bg);
+  transform: translateY(-1px);
+}
+
+.traySquareIcon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+}
+
+.traySquareLabel {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.trayRightCol {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.shopShortcutPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: #fffdf8;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-lobby-shadow);
+  white-space: nowrap;
+}
+
+.shortcutStar {
+  color: #e9a417;
+  font-size: 16px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .namesToggleBtn {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .topHudDecorateWide {
+    padding-right: 226px;
+  }
+  .decorateDoneBtn {
+    height: 32px;
+    padding: 0 15px;
+    font-size: 12.5px;
+  }
+  .furnitureSidePanel {
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: 206px;
+    gap: 6px;
+    padding: 9px;
+  }
+  .furnitureTitle {
+    font-size: 14px;
+  }
+  .sidePanelCard {
+    padding: 6px 8px;
+    gap: 8px;
+  }
+  .sidePanelIcon {
+    width: 32px;
+    height: 32px;
+  }
+  .sidePanelText strong {
+    font-size: 12.5px;
+  }
+  .sidePanelText small {
+    font-size: 10.5px;
+  }
+  .shopShortcutPillWide {
+    height: 34px;
+    font-size: 12.5px;
+  }
+  .floatingControlsWide {
+    left: calc((100% - 226px) / 2);
+    bottom: 10px;
+  }
+  .floatingControlsCompact {
+    bottom: 98px;
+  }
+  .floatingBtn {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .furnitureTray {
+    margin-bottom: 5px;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .traySquareCard {
+    flex: 0 0 78px;
+    min-height: 66px;
+    padding: 4px;
+  }
+  .traySquareLabel {
+    font-size: 10.5px;
+  }
+  .shopShortcutPill {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+@media ((max-width: 767px) and (min-height: 501px)), ((max-width: 1024px) and (orientation: portrait)) {
+  .namesToggleBtn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .furnitureTray {
+    width: calc(100% - 14px);
+    margin-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    padding: 8px;
+  }
+  .floatingControlsCompact {
+    bottom: 122px;
+  }
+}
