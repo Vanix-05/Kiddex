@@ -13,6 +13,8 @@ export interface ServerSection {
   id: string
   grade: number
   name: string
+  /** The island its Students sail to: "Sampaguita Island". Older servers may not send it. */
+  islandName?: string
   color: string
   icon: string
   /** Active Students (removed ones are not counted). */
@@ -243,8 +245,8 @@ const enc = encodeURIComponent
 
 export const sectionsApi = {
   list: () => api<ServerSection[]>('/api/sections'),
-  create: (grade: number, name: string) =>
-    api<{ section: ServerSection }>('/api/sections', { method: 'POST', body: { grade, name } }).then((a) => a.section),
+  create: (grade: number, name: string, islandName: string) =>
+    api<{ section: ServerSection }>('/api/sections', { method: 'POST', body: { grade, name, islandName } }).then((a) => a.section),
   students: (sectionId: string) => api<ServerStudent[]>(`/api/sections/${enc(sectionId)}/students`),
   addStudents: (sectionId: string, schoolIds: string[]) =>
     api<AddStudentsAnswer>(`/api/sections/${enc(sectionId)}/students`, { method: 'POST', body: { schoolIds } }),

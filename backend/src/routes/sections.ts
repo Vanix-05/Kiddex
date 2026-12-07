@@ -1,6 +1,6 @@
 // Section and Student addresses for the Teacher screens (all need requireTeacher):
 //   GET  /api/sections                         my sections, oldest first, with Student counts
-//   POST /api/sections                         { grade, name } → 201 { section }
+//   POST /api/sections                         { grade, name, islandName? } → 201 { section }
 //   GET  /api/sections/:sectionId/students     the section's Students, School ID order
 //   POST /api/sections/:sectionId/students     { schoolIds } → 201 { added, skipped }
 //   GET  /api/sections/:sectionId/removed      the section's removed Students, newest removed first
@@ -16,7 +16,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { currentTeacherId } from "../auth/currentTeacher";
-import { MAX_GRADE, MAX_SECTION_NAME, MAX_STUDENTS_PER_SECTION, MIN_GRADE } from "../sections/limits";
+import { MAX_GRADE, MAX_ISLAND_NAME, MAX_SECTION_NAME, MAX_STUDENTS_PER_SECTION, MIN_GRADE } from "../sections/limits";
 import { sectionErrors } from "../sections/sectionErrors";
 import { studentLevels } from "../store/levelStore";
 import { sectionProgress } from "../store/reportStore";
@@ -45,6 +45,12 @@ const NewSectionSchema = z.object({
     .trim()
     .min(1, nameMessage)
     .max(MAX_SECTION_NAME, `The section’s name can be at most ${MAX_SECTION_NAME} characters.`),
+  // Empty or missing: the island is "<section name> Island".
+  islandName: z
+    .string({ error: "The island name must be text." })
+    .trim()
+    .max(MAX_ISLAND_NAME, `The island name can be at most ${MAX_ISLAND_NAME} characters.`)
+    .optional(),
 });
 
 const AddStudentsSchema = z.object({
@@ -74,8 +80,8 @@ sectionsRouter.get("/api/sections", async (req, res) => {
 });
 
 sectionsRouter.post("/api/sections", async (req, res) => {
-  const { grade, name } = parse(NewSectionSchema, req.body);
-  const section = await createSection(currentTeacherId(req), grade, name);
+  const { grade, name, islandName } = parse(NewSectionSchema, req.body);
+  const section = await createSection(currentTeacherId(req), grade, name, islandName || null);
   console.log("[sections] section made");
   res.status(201).json({ section });
 });

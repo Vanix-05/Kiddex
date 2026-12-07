@@ -14,13 +14,14 @@ import { IslandIcon } from './islandIcons'
 import styles from './ReneIslandPanel.module.css'
 
 /**
- * Expanded 16:9 Rene Island map view opened from the Classroom door.
+ * Expanded 16:9 island map view (the section's island name on top) opened from the Classroom door.
  * Starts the Student's saved companion at the Classroom doorstep, shows an
  * idle "You're here" marker, draws glowing path dots and walks along the
  * shared path network when any destination is tapped, pulses an arrival ring,
  * and opens the destination card once upon arrival.
  */
 export function ReneIslandPanel({
+  island,
   companion,
   lessMotion,
   onClose,
@@ -28,6 +29,8 @@ export function ReneIslandPanel({
   onMyRoom,
   onBuilding,
 }: {
+  /** The section's island: "Sampaguita Island". */
+  island: string
   companion: CompanionArt
   lessMotion: boolean
   onClose: () => void
@@ -130,7 +133,7 @@ export function ReneIslandPanel({
   }
 
   return (
-    <div ref={overlayRef} className={styles.overlay} role="dialog" aria-modal="true" aria-label="Rene Island map">
+    <div ref={overlayRef} className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${island} map`}>
       <div className={styles.stage}>
         <div ref={hostRef} className={styles.canvasHost} />
 
@@ -140,7 +143,7 @@ export function ReneIslandPanel({
           </button>
           <div className={styles.titleBadge}>
             <IslandIcon name="palm" size={24} />
-            <span>Rene Island</span>
+            <span>{island}</span>
           </div>
         </header>
 
@@ -185,7 +188,7 @@ export function ReneIslandPanel({
         {failed && (
           <div className={styles.dim}>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Rene Island</h2>
+              <h2 className={styles.cardTitle}>{island}</h2>
               <p>Graphics acceleration is needed to view the island map.</p>
               <div className={styles.acts}>
                 <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={onClose}>

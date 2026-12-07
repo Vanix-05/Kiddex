@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSession } from '../../session/session'
-import { SECTION, type Look } from '../../setup/customizeData'
+import { ISLAND, SECTION, type Look } from '../../setup/customizeData'
 import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
 import { ZONE_IDS } from './game/room'
 import type { LobbyData, WheelPrize } from './lobbyData'
@@ -100,12 +100,14 @@ export interface LobbyViewer {
   name: string
   /** The section's classroom: "Grade 4 – Sampaguita". */
   section: string
+  /** The section's island: "Sampaguita Island". */
+  island: string
   /** Back to planner. */
   onBack: () => void
 }
 
 /**
- * The Main Lobby: the Student's section classroom on Rene Island. The room is
+ * The Main Lobby: the Student's section classroom on its island. The room is
  * a Pixi canvas (game/LobbyGame.ts); everything on top of it is React.
  */
 /**
@@ -287,8 +289,9 @@ export function MainLobby({
   }, [viewOnly])
 
   // The words on the walls.
-  const { section: mySection } = useSession()
+  const { section: mySection, island: myIsland } = useSession()
   const section = viewer?.section ?? mySection ?? SECTION
+  const island = viewer?.island ?? myIsland ?? ISLAND
   const roomText = useMemo(
     () => ({
       hello: `Hello, ${section.split('–').pop()?.trim() ?? section}!`,
@@ -589,7 +592,7 @@ export function MainLobby({
 
           {fps && <output ref={(el) => game.setFpsElement(el)} className={styles.fps} />}
 
-          {card?.type === 'howto' && <HowToPlayCard buddyName={student?.buddyName ?? ''} onClose={close} />}
+          {card?.type === 'howto' && <HowToPlayCard buddyName={student?.buddyName ?? ''} island={island} onClose={close} />}
           {card?.type === 'settings' && (
             <SettingsCard
               settings={settings}
@@ -602,9 +605,10 @@ export function MainLobby({
           {card?.type === 'shop' && (
             <StarShopCard onGo={student && !viewer ? () => setCard({ type: 'myRoom', shop: true }) : undefined} onClose={close} />
           )}
-          {card?.type === 'door' && <DoorCard onGo={() => setCard({ type: 'island' })} onClose={close} />}
+          {card?.type === 'door' && <DoorCard island={island} onGo={() => setCard({ type: 'island' })} onClose={close} />}
           {card?.type === 'island' && (
             <ReneIslandPanel
+              island={island}
               companion={{ picture: cast.me?.buddy ?? null, ollie: cast.ollie }}
               lessMotion={settings.motion === 'less'}
               onClose={close}

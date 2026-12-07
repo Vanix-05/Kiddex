@@ -69,7 +69,7 @@ export function DevLobbyScreen() {
   const open = params.get('open')
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
-    return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', onBack: () => navigate('/dev/lobby') }} data={data} />
+    return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', island: 'Sampaguita Island', onBack: () => navigate('/dev/lobby') }} data={data} />
   }
   return (
     <MainLobby

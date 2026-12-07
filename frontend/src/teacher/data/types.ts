@@ -16,6 +16,8 @@ export interface Section {
   grade: number
   /** e.g. "Sampaguita". Shown as "4 – Sampaguita". */
   name: string
+  /** The island its Students sail to: "Sampaguita Island". */
+  islandName: string
   color: SectionColor
   icon: SectionIcon
   /** Students who made their PIN code (from GET /api/sections). */

@@ -28,5 +28,5 @@ function ComingSoonRight() {
   )
 }
 
-export const LobbyLeft = () => <ComingSoonLeft title="Lobby" line="Here you’ll see your class on Rene Island." />
+export const LobbyLeft = () => <ComingSoonLeft title="Lobby" line="Here you’ll see your class on its island." />
 export { ComingSoonRight }

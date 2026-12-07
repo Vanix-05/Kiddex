@@ -7,7 +7,7 @@ import { rememberLobbySpot } from '../../games/allGames/pageMemory'
 import { LoadProblem } from '../../games/LoadProblem'
 import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
-import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras, SECTION } from '../../setup/customizeData'
+import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras, ISLAND } from '../../setup/customizeData'
 import { isBuddyId } from '../../setup/quizData'
 import { MainLobby } from './MainLobby'
 import { OpeningClassroom } from './OpeningClassroom'
@@ -25,7 +25,7 @@ const STUDENT_LIVE = { role: 'student' } as const
 
 export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const navigate = useNavigate()
-  const { user, avatar, companionId, buddyName, name, nameShown, section, look, badges, owned, room, saveLook, saveName, setNameShown, buyItem, saveRoom, logOut } = useSession()
+  const { user, avatar, companionId, buddyName, name, nameShown, island, look, badges, owned, room, saveLook, saveName, setNameShown, buyItem, saveRoom, logOut } = useSession()
   // No name yet (an account from before names, or the Teacher's Reset name): the boat ticket first.
   // It stays until saved; once closed, it doesn't come back in this visit.
   const [ticketDone, setTicketDone] = useState(false)
@@ -54,7 +54,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
     {!name && !ticketDone && (
       <NameTicket
         mode="again"
-        section={section ?? SECTION}
+        island={island ?? ISLAND}
         buddyKind={buddy}
         kidHead={<KidRig kid={avatar} look={kidLook(look, avatar)} extras={lookYouExtras(look)} still />}
         buddyHead={<Companion id={companionId} still buddyColor={lookBuddyColor(look)} extras={lookBuddyExtras(look)} />}

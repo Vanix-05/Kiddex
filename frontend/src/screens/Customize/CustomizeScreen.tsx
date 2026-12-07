@@ -21,6 +21,7 @@ import {
   lookColors,
   lookBuddyColor,
   lookYouExtras,
+  ISLAND,
   SECTION,
   TABS,
   type CustomizeItem,
@@ -101,11 +102,11 @@ const colorDistance = (a: string, b: string) => {
 
 /**
  * The Customize Bridge (/customize), after the first-time setup. The Student
- * and their buddy stand on a pier; Rene Island (the class Lobby) is across the
+ * and their buddy stand on a pier; their section's island (the class Lobby) is across the
  * water. The tray dresses up "You" (skin, hair, shirt, extra) or the buddy
  * (color, extra). Buddies keep their kind's name (Fox, Kitty...). "Go to Lobby"
  * first opens the boat ticket if the Student has no name yet, then plays the
- * Rene Island cutscene the first time (not with reduce motion), then opens /lobby.
+ * island cutscene the first time (not with reduce motion), then opens /lobby.
  */
 export function CustomizeScreen() {
   const navigate = useNavigate()
@@ -194,7 +195,7 @@ export function Bridge({
   /** The boat ticket on top of the Bridge, while it is open. */
   nameTicket?: { onSave: (name: string, shown: boolean) => Promise<void>; onDone: () => void } | null
 }) {
-  const { section } = useSession()
+  const { section, island } = useSession()
   // Buddies keep their kind's name: Fox, Kitty, Ram...
   const name = buddyKindName(buddy)
 
@@ -320,8 +321,9 @@ export function Bridge({
         <Scene className={styles.scene} />
 
         <p className={styles.island}>
-          <span aria-hidden="true">🌴 </span>Rene Island
-          <small>Lobby · {section ?? SECTION}</small>
+          <span aria-hidden="true">🌴 </span>
+          {island ?? ISLAND}
+          <small>{section ?? SECTION}</small>
         </p>
 
         {/* ---------- The boat ---------- */}
@@ -510,7 +512,7 @@ export function Bridge({
       {nameTicket && (
         <NameTicket
           mode="first"
-          section={section ?? SECTION}
+          island={island ?? ISLAND}
           buddyKind={name}
           kidHead={
             <KidRig

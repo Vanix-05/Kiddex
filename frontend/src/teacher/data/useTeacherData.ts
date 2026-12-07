@@ -70,6 +70,7 @@ const toSection = (s: ServerSection): Section => ({
   id: s.id,
   grade: s.grade,
   name: s.name,
+  islandName: s.islandName || `${s.name} Island`,
   color: SECTION_COLORS.includes(s.color as SectionColor) ? (s.color as SectionColor) : 'yellow',
   icon: SECTION_ICONS.includes(s.icon as SectionIcon) ? (s.icon as SectionIcon) : 'flower',
   registeredCount: s.registeredCount,
@@ -112,12 +113,13 @@ export function useSection() {
   const setActive = useCallback((id: string) => update((d) => ({ ...d, activeSectionId: id })), [update])
 
   /**
-   * Saves a section (e.g. Grade 4, "Sampaguita") and opens its tab. Throws an
+   * Saves a section (e.g. Grade 4, "Sampaguita", "Sampaguita Island") and opens its tab. An empty island name
+   * means "<name> Island". Throws an
    * ApiError with the server's friendly message (e.g. 409 SECTION_TAKEN).
    */
   const addSection = useCallback(
-    async (grade: number, name: string) => {
-      const section = await sectionsApi.create(grade, name.trim())
+    async (grade: number, name: string, islandName = '') => {
+      const section = await sectionsApi.create(grade, name.trim(), islandName.trim())
       queryClient.setQueryData<ServerSection[]>(sectionKeys.list, (old) => [...(old ?? []).filter((s) => s.id !== section.id), section])
       void queryClient.invalidateQueries({ queryKey: sectionKeys.list })
       update((d) => ({ ...d, activeSectionId: section.id }))

@@ -9,7 +9,8 @@ import { api } from '../teacher/api/client'
 export interface StudentProfile {
   /** "2026-0144" */
   schoolId: string
-  section: { grade: number; name: string }
+  /** islandName: the island the Student sails to, e.g. "Sampaguita Island". Older servers may not send it. */
+  section: { grade: number; name: string; islandName?: string }
   avatar: string | null
   buddy: string | null
   buddyName: string | null

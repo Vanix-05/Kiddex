@@ -27,7 +27,7 @@ export function NameTicket({
   kidHead,
   buddyHead,
   buddyKind,
-  section,
+  island,
   startName = '',
   startShown = false,
   onSave,
@@ -40,8 +40,8 @@ export function NameTicket({
   buddyHead: ReactNode
   /** "Fox" */
   buddyKind: string
-  /** "Grade 4 – Sampaguita" */
-  section: string
+  /** Where the boat goes: "Sampaguita Island" */
+  island: string
   startName?: string
   startShown?: boolean
   /** Saves on the server. Throws an ApiError (400 NAME_NOT_KIND / BAD_NAME, or no internet). */
@@ -124,7 +124,7 @@ export function NameTicket({
               <span id={titleId}>
                 <span aria-hidden="true">⛵ </span>Boat ticket
               </span>
-              <small>To Rene Island · {section}</small>
+              <small>To {island}</small>
             </p>
             <label className={styles.label} htmlFor={`${titleId}-name`}>
               Passenger name
@@ -198,7 +198,7 @@ export function NameTicket({
             {stamped && (
               <span className={styles.stamp}>
                 <span>OK!</span>
-                <small>RENE ISLAND</small>
+                <small>{island.toUpperCase()}</small>
               </span>
             )}
           </div>

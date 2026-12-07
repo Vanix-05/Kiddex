@@ -14,6 +14,12 @@
  */
 export const SECTION = 'Grade 4 – Sampaguita'
 
+/**
+ * The same fallback for the island name. A Student's real island comes from the
+ * backend (useSession().island): the Teacher's island name, or "<section name> Island".
+ */
+export const ISLAND = 'Sampaguita Island'
+
 import type { Avatar } from './avatar'
 import type { EyeStyle, KidLook } from '../companions/wardrobe/items'
 

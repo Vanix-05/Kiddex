@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { CompanionId } from '../../../companions/registry'
 import { useSession } from '../../../session/session'
-import { SECTION, type Look } from '../../../setup/customizeData'
+import { ISLAND, SECTION, type Look } from '../../../setup/customizeData'
 import { petById } from '../../../setup/petData'
 import { isBuddyId } from '../../../setup/quizData'
 import { Pier, Scene } from '../Scene'
@@ -30,7 +30,7 @@ import styles from './BridgeCutscene.module.css'
 import { onViewportChange } from '../../../hooks/viewportChange'
 
 /*
- * Customize Bridge -> Rene Island cutscene (about 13 s). Played live with the
+ * Customize Bridge -> island cutscene (about 13 s). Played live with the
  * traced rigs, so it always shows the Student's own look. One clock (t, in
  * seconds) drives everything: each frame writes transforms and opacities
  * straight onto the elements, with no React state per frame.
@@ -40,7 +40,7 @@ import { onViewportChange } from '../../../hooks/viewportChange'
  *     the kid, hop into the moored boat, which dips on each landing.
  *   Shot C, sailing (5.6 - 9.6 s): open sea, parallax layers, then the boat
  *     sails toward the camera.
- *   Shot D, arrival (9.6 - 13.2 s): Rene Island close up, the title card, then
+ *   Shot D, arrival (9.6 - 13.2 s): the island close up, the title card, then
  *     a fade to cream.
  */
 
@@ -208,7 +208,7 @@ export interface BridgeCutsceneProps {
 export function BridgeCutscene({ avatar, buddy, look, buddyName, onDone, freezeAt }: BridgeCutsceneProps) {
   const cast: Cast = { avatar, buddy, look }
   const name = buddyName || (isBuddyId(buddy) ? petById(buddy)?.name : undefined) || 'your buddy'
-  const { section } = useSession()
+  const { section, island } = useSession()
   const startAt = freezeAt ?? 0
 
   const [{ scale, left, top }, setLayout] = useState(fit)
@@ -400,7 +400,7 @@ export function BridgeCutscene({ avatar, buddy, look, buddyName, onDone, freezeA
   return (
     <div className={styles.root}>
       <p className="visually-hidden" role="status">
-        Sailing to Rene Island…
+        Sailing to {island ?? ISLAND}…
       </p>
       <div
         className={styles.stage}
@@ -463,7 +463,7 @@ export function BridgeCutscene({ avatar, buddy, look, buddyName, onDone, freezeA
                 <ShoreFront />
               </div>
               <div ref={bind('title')} className={styles.title}>
-                <p className={styles.titleMain}>Welcome to Rene Island!</p>
+                <p className={styles.titleMain}>Welcome to {island ?? ISLAND}!</p>
                 <p className={styles.titleSub}>
                   You and {name} made it to {section ?? SECTION}
                 </p>

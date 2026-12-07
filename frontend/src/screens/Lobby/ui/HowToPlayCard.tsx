@@ -15,7 +15,7 @@ const Keys = ({ keys }: { keys: string }) => (
 )
 
 /** Opens once per session, and from Settings. A walking key also closes it. */
-export function HowToPlayCard({ buddyName, onClose }: { buddyName: string; onClose: () => void }) {
+export function HowToPlayCard({ buddyName, island, onClose }: { buddyName: string; island: string; onClose: () => void }) {
   // A phone held sideways has no Zoom button (the camera is in Settings).
   const phone = usePhoneSideways()
   const rows: [ReactNode, string][] = IS_TOUCH
@@ -47,7 +47,7 @@ export function HowToPlayCard({ buddyName, onClose }: { buddyName: string; onClo
   return (
     <LobbyCard label="How to play" onClose={onClose}>
       <h2 className={styles.cardTitle}>How to play</h2>
-      <p className={styles.sub}>This is your classroom on Rene Island.</p>
+      <p className={styles.sub}>This is your classroom on {island}.</p>
       <div className={styles.howto}>
         {rows.map(([keys, text]) => (
           <div key={text}>

@@ -9,7 +9,7 @@ import { needsHelp, overallMastery } from "../games/mastery";
 import { phDay, shownStreak } from "../games/streak";
 import { kickStudent, nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
-import { MAX_STUDENTS_PER_SECTION } from "../sections/limits";
+import { islandOf, MAX_STUDENTS_PER_SECTION } from "../sections/limits";
 import { newCodeChanges } from "../sections/newCode";
 import { makeUniqueCodes, showOneTimeCode } from "../sections/oneTimeCode";
 import { planAdd, type Skipped } from "../sections/planAdd";
@@ -28,6 +28,8 @@ export interface SectionView {
   id: string;
   grade: number;
   name: string;
+  /** The island its Students sail to, e.g. "Sampaguita Island" (never empty). */
+  islandName: string;
   color: string;
   icon: string;
   /** Active Students (removed ones are not counted). */
@@ -150,6 +152,7 @@ export function listSections(teacherId: string): Promise<SectionView[]> {
       id: s.id,
       grade: s.grade,
       name: s.name,
+      islandName: islandOf(s),
       color: s.color,
       icon: s.icon,
       studentCount: s._count.students,
@@ -160,7 +163,7 @@ export function listSections(teacherId: string): Promise<SectionView[]> {
 }
 
 /** Makes a section with the next tab look. Same grade + name (any capitals) → 409 SECTION_TAKEN. */
-export async function createSection(teacherId: string, grade: number, name: string): Promise<SectionView> {
+export async function createSection(teacherId: string, grade: number, name: string, islandName: string | null = null): Promise<SectionView> {
   const nameKey = name.toLowerCase();
   try {
     return await db(async () => {
@@ -168,8 +171,8 @@ export async function createSection(teacherId: string, grade: number, name: stri
       if (taken) throw sectionErrors.sectionTaken(grade, taken.name);
       const count = await prisma.section.count({ where: { teacherId } });
       const look = SECTION_LOOKS[count % SECTION_LOOKS.length];
-      const s = await prisma.section.create({ data: { teacherId, grade, name, nameKey, ...look } });
-      return { id: s.id, grade, name, color: s.color, icon: s.icon, studentCount: 0, registeredCount: 0, removedCount: 0 };
+      const s = await prisma.section.create({ data: { teacherId, grade, name, nameKey, islandName, ...look } });
+      return { id: s.id, grade, name, islandName: islandOf(s), color: s.color, icon: s.icon, studentCount: 0, registeredCount: 0, removedCount: 0 };
     });
   } catch (err) {
     // Two quick clicks: the database's unique rule catches the second one.

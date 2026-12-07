@@ -150,6 +150,7 @@ model Section {
   teacher     Teacher      @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   grade       Int // 3 to 6
   name        String // 1 to 30 characters, trimmed, e.g. "Sampaguita"
+  islandName  String? // the island the section's Students sail to (1 to 20 characters), null = "<name> Island"
   nameKey     String // the name in lowercase: one Teacher can't have "Sampaguita" and "sampaguita" in the same grade
   color       String // yellow | pink | coral (the tab color)
   icon        String // flower | tulip | rose (the tab icon)

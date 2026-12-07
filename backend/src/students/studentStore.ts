@@ -5,6 +5,7 @@ import { fromDb } from "../auth/authErrors";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { showSchoolId } from "../sections/schoolId";
+import { islandOf } from "../sections/limits";
 import type { StudentLoginStore } from "./studentLogin";
 
 const LOGIN_FIELDS = {
@@ -43,7 +44,8 @@ export const findStudentForCheck = (id: string) =>
 export interface StudentProfile {
   /** "2026-0144" (their own; never a classmate's). */
   schoolId: string;
-  section: { grade: number; name: string };
+  /** islandName: the island the Student sails to, e.g. "Sampaguita Island" (never empty). */
+  section: { grade: number; name: string; islandName: string };
   avatar: string | null;
   buddy: string | null;
   buddyName: string | null;
@@ -64,7 +66,7 @@ export interface StudentProfile {
 
 const PROFILE_FIELDS = {
   schoolId: true,
-  section: { select: { grade: true, name: true } },
+  section: { select: { grade: true, name: true, islandName: true } },
   avatar: true,
   buddy: true,
   buddyName: true,
@@ -80,7 +82,11 @@ const PROFILE_FIELDS = {
 
 type ProfileRow = Prisma.StudentGetPayload<{ select: typeof PROFILE_FIELDS }>;
 
-const toProfile = (row: ProfileRow): StudentProfile => ({ ...row, schoolId: showSchoolId(row.schoolId) });
+const toProfile = (row: ProfileRow): StudentProfile => ({
+  ...row,
+  schoolId: showSchoolId(row.schoolId),
+  section: { grade: row.section.grade, name: row.section.name, islandName: islandOf(row.section) },
+});
 
 export async function studentProfile(id: string): Promise<StudentProfile | null> {
   const row = await fromDb(() => prisma.student.findUnique({ where: { id }, select: PROFILE_FIELDS }));

@@ -37,6 +37,6 @@ export const SPREADS: Record<PageKey, Spread> = {
   lobby: needsSection(
     { Left: LobbyLeft, Right: ComingSoonRight },
     'Lobby',
-    'Your sections become the tabs on top of this planner. Then you can visit their classroom on Rene Island.',
+    'Your sections become the tabs on top of this planner. Then you can visit their classroom on their island.',
   ),
 }

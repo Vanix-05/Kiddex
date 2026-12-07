@@ -59,7 +59,8 @@ export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherNa
   const data = useMemo(() => lobbyDataFrom(NO_PROGRESS, mission), [mission])
   // The section's Students who have the Lobby open right now (the live Lobby, view only).
   const live = useMemo(() => (sectionId ? { role: 'teacher' as const, sectionId } : undefined), [sectionId])
-  const viewer = useMemo(() => ({ name: teacherName, section, onBack }), [teacherName, section, onBack])
+  const island = active?.islandName ?? 'Rene Island'
+  const viewer = useMemo(() => ({ name: teacherName, section, island, onBack }), [teacherName, section, island, onBack])
 
   // Wait for the mission, so the room's chalkboard is written once.
   if ((sectionId && assignments.isPending) || (pick && loading)) return <OpeningClassroom />

@@ -37,7 +37,7 @@ export interface SessionState {
   nameShown: boolean
   /** The Customize Bridge picks (skin, hair, shirt, extras, buddy color). Empty = the art as drawn. */
   look: Look
-  /** The Customize Bridge -> Rene Island cutscene has played (it plays once). */
+  /** The Customize Bridge -> island cutscene has played (it plays once). */
   seenBridgeCutscene: boolean
   /** The bedroom intro clip before the setup storybook has played (it plays once). */
   seenIntroClip: boolean
@@ -45,6 +45,8 @@ export interface SessionState {
   seenLoadingVideo: boolean
   /** A Student's class section, e.g. "Grade 4 – Sampaguita" (null for a Teacher). */
   section: string | null
+  /** The island a Student's section sails to, e.g. "Sampaguita Island" (null for a Teacher). */
+  island: string | null
   /** Island buildings the Student finished ("health", ...): their Dress Up items are unlocked. */
   badges: string[]
   /** Star Shop items bought (shop/shopItems.ts ids). */

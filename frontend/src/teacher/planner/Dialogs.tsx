@@ -118,18 +118,33 @@ export function LogOutDialog({ onStay, onLogOut }: { onStay: () => void; onLogOu
   )
 }
 
-/** New section: Grade 3 to 6 and the section's name. Saving adds its tab and opens it (saved on the server). */
+/** An island name: 1 to 20 characters (the backend's MAX_ISLAND_NAME). */
+const MAX_ISLAND_NAME = 20
+
+/**
+ * New section: Grade 3 to 6, the section's name and its island's name. Saving adds its tab and opens it
+ * (saved on the server). The island name fills itself in as "<name> Island" until the Teacher types her own.
+ */
 export function NewSectionDialog({ onClose }: { onClose: () => void }) {
   const { addSection, sections } = useSection()
   const [grade, setGrade] = useState(4)
   const [name, setName] = useState('')
+  // null: not typed by the Teacher, so it follows the section's name.
+  const [typedIsland, setTypedIsland] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
+  const islandRef = useRef<HTMLInputElement>(null)
   const nameId = useId()
   const errorId = useId()
+  const islandId = useId()
+  const islandHintId = useId()
   const clean = name.trim()
+  const island = typedIsland ?? (clean ? `${clean} Island` : '')
+  const islandClean = island.trim()
+  const islandError =
+    islandClean.length > MAX_ISLAND_NAME ? `Make the island name shorter (${MAX_ISLAND_NAME} letters at most).` : null
   const taken = sections.some((s) => s.grade === grade && s.name.toLowerCase() === clean.toLowerCase())
   const error = !clean
     ? 'Type the section’s name.'
@@ -145,9 +160,13 @@ export function NewSectionDialog({ onClose }: { onClose: () => void }) {
       nameRef.current?.focus()
       return
     }
+    if (islandError) {
+      islandRef.current?.focus()
+      return
+    }
     setSaving(true)
     try {
-      await addSection(grade, clean)
+      await addSection(grade, clean, islandClean)
       onClose()
     } catch (err) {
       setServerError(errorMessage(err))
@@ -157,8 +176,14 @@ export function NewSectionDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Popup title="New section" icon={<Plus size={34} strokeWidth={2.6} />} onClose={onClose} initialFocus={nameRef}>
-      <p className={styles.text}>It becomes a tab on top of your planner.</p>
+    <Popup
+      title="New section"
+      icon={<Plus size={34} strokeWidth={2.6} />}
+      split
+      intro="It becomes a tab on top of your planner."
+      onClose={onClose}
+      initialFocus={nameRef}
+    >
       <form className={styles.form} onSubmit={save} noValidate>
         <fieldset className={styles.field}>
           <legend className={styles.label}>Grade</legend>
@@ -202,6 +227,40 @@ export function NewSectionDialog({ onClose }: { onClose: () => void }) {
           {tried && error && (
             <p id={errorId} className={styles.error}>
               {error}
+            </p>
+          )}
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={islandId}>
+            Island name
+          </label>
+          <div className={styles.islandBox}>
+            <span className={styles.islandPalm} aria-hidden="true">
+              🌴
+            </span>
+            <input
+              ref={islandRef}
+              id={islandId}
+              className={`${styles.input} ${styles.islandInput}`}
+              value={island}
+              maxLength={MAX_ISLAND_NAME + 10}
+              placeholder="Sampaguita Island"
+              autoComplete="off"
+              aria-invalid={tried && !!islandError}
+              aria-describedby={islandHintId}
+              onChange={(e) => setTypedIsland(e.target.value)}
+            />
+            <span className={islandClean.length > MAX_ISLAND_NAME ? `${styles.islandCount} ${styles.islandOver}` : styles.islandCount} aria-hidden="true">
+              {islandClean.length}/{MAX_ISLAND_NAME}
+            </span>
+          </div>
+          {islandError ? (
+            <p id={islandHintId} className={styles.error}>
+              {islandError}
+            </p>
+          ) : (
+            <p id={islandHintId} className={styles.hint}>
+              Students sail here. You can change it.
             </p>
           )}
         </div>
