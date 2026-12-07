@@ -49,7 +49,7 @@ export interface LimbArt {
 }
 
 /** The moving layers of a cut kid. */
-interface LimbSprites {
+export interface LimbSprites {
   legLeft: Sprite
   legRight: Sprite
   head: Sprite
@@ -726,6 +726,104 @@ function patchBlink(f: Figure, shut: Sprite, dt: number) {
   }
 }
 
+/** What a walking figure needs for its walk (the Lobby's Figure, or My Room's). */
+export interface WalkBody {
+  limbs: LimbSprites | null
+  phase: number
+  /** 1 = going right, -1 = left. Nobody flips: this only sets the lean and the kid's look. */
+  face: 1 | -1
+  jump: number
+  jumpLen: number
+  jumpPx: number
+}
+
+/**
+ * The kid's walk and the buddy's move, shared by the Classroom Lobby and My Room.
+ * A cut kid: the legs take turns stepping, the arms swing, the head looks where it goes,
+ * a small bob. A flat picture (a buddy, or a kid whose layers couldn't be cut): a bob and a lean.
+ * Never flips (a flipped outfit looks wrong). Returns the body's lift (px), squash and tilt.
+ */
+export function walkPose(
+  f: WalkBody,
+  bodyPx: number,
+  moving: boolean,
+  dt: number,
+  still: boolean,
+  seated = false,
+): { lift: number; squash: number; tilt: number } {
+  let lift = 0
+  let squash = 1
+  let tilt = 0
+  if (f.limbs) {
+    const limbs = f.limbs
+    f.phase += dt * (moving ? STEP_RATE : 2.2)
+    const target = moving && !still ? 1 : 0
+    limbs.walk += (target - limbs.walk) * Math.min(1, dt * 12)
+    const w = limbs.walk
+    const s = moving ? Math.sin(f.phase) : 0
+    const liftPx = STEP_LIFT * bodyPx
+    const left = Math.max(0, s) * w
+    const right = Math.max(0, -s) * w
+    limbs.legLeft.y = limbs.legLeftY - left * liftPx
+    limbs.legRight.y = limbs.legRightY - right * liftPx
+    limbs.legLeft.angle = left * STEP_TIP
+    limbs.legRight.angle = -right * STEP_TIP
+    // The lifted leg comes toward us (a knee up), so it looks a little shorter.
+    limbs.legLeft.scale.y = 1 - 0.12 * left
+    limbs.legRight.scale.y = 1 - 0.12 * right
+    // Each arm swings with the other side's leg.
+    limbs.armLeft.angle = -s * ARM_SWING * w
+    limbs.armRight.angle = -s * ARM_SWING * w
+    // The head turns to look where the kid goes, a lot while walking and a little once stopped.
+    limbs.look += (f.face - limbs.look) * Math.min(1, dt * (still ? 60 : LOOK_RATE))
+    const looking = limbs.look * (0.35 + 0.65 * w)
+    limbs.head.x = limbs.headX + HEAD_PEEK * bodyPx * looking
+    limbs.head.angle = HEAD_TIP * looking
+    // Breathing while standing or sitting: the head and shoulders rise a little on each breath in.
+    const breath = still ? 0 : (0.5 + 0.5 * Math.sin(f.phase)) * (1 - w) * BREATH_RISE * bodyPx
+    limbs.head.y = limbs.headY - breath
+    limbs.armLeft.y = limbs.armLeftY - breath * 0.8
+    limbs.armRight.y = limbs.armRightY - breath * 0.8
+    if (limbs.blink) {
+      limbs.blink.position.copyFrom(limbs.head.position)
+      limbs.blink.angle = limbs.head.angle
+    }
+    if (!still) {
+      if (w > 0.01) {
+        lift = Math.abs(Math.cos(f.phase)) * STEP_BOB * w
+        tilt = s * 0.025 * w + f.face * WALK_LEAN * w
+      } else if (seated) {
+        squash = 0.93 + Math.sin(f.phase) * 0.006
+      } else {
+        squash = 1 + Math.sin(f.phase) * KID_BREATH_SQUASH
+      }
+    } else if (seated) {
+      squash = 0.93
+    }
+  } else {
+    f.phase += dt * (moving ? 11 : 2.2)
+    if (!still) {
+      if (moving) {
+        const up = Math.abs(Math.sin(f.phase))
+        lift = up * 7
+        squash = 1 - (1 - up) * 0.05
+        tilt = Math.sin(f.phase) * 0.04 + f.face * BUDDY_LEAN
+      } else if (seated) {
+        squash = 0.93 + Math.sin(f.phase) * 0.006
+      } else {
+        squash = 1 + Math.sin(f.phase) * 0.012
+      }
+    } else if (seated) {
+      squash = 0.93
+    }
+  }
+  if (f.jump > 0) {
+    f.jump = Math.max(0, f.jump - dt)
+    if (!still) lift += Math.sin((1 - f.jump / f.jumpLen) * Math.PI) * f.jumpPx
+  }
+  return { lift, squash, tilt }
+}
+
 /** Places one figure and applies its motion: bob (or hops) when moving, breathing when idle. */
 function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, seat: Seat | null, plan: FloorPlan) {
   const floor = seat ? seat.z : plan.floorHeight(f.x, f.y)
@@ -777,80 +875,13 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
       squash = 0.95
     }
     blink(f, dt)
-  } else if (f.limbs) {
-    const limbs = f.limbs
-    blink(f, dt)
-    // A cut kid walks: the legs take turns stepping, the arms swing, a small bob.
-    f.phase += dt * (f.moving ? STEP_RATE : 2.2)
-    const target = f.moving && !still ? 1 : 0
-    limbs.walk += (target - limbs.walk) * Math.min(1, dt * 12)
-    const w = limbs.walk
-    const s = f.moving ? Math.sin(f.phase) : 0
-    const liftPx = STEP_LIFT * f.art.bodyPx
-    const left = Math.max(0, s) * w
-    const right = Math.max(0, -s) * w
-    limbs.legLeft.y = limbs.legLeftY - left * liftPx
-    limbs.legRight.y = limbs.legRightY - right * liftPx
-    limbs.legLeft.angle = left * STEP_TIP
-    limbs.legRight.angle = -right * STEP_TIP
-    // The lifted leg comes toward us (a knee up), so it looks a little shorter.
-    limbs.legLeft.scale.y = 1 - 0.12 * left
-    limbs.legRight.scale.y = 1 - 0.12 * right
-    // Each arm swings with the other side's leg.
-    limbs.armLeft.angle = -s * ARM_SWING * w
-    limbs.armRight.angle = -s * ARM_SWING * w
-    // A cut kid never flips (the outfit would mirror): the head turns to look where it goes,
-    // a lot while walking and a little once stopped.
-    limbs.look += (f.face - limbs.look) * Math.min(1, dt * (still ? 60 : LOOK_RATE))
-    const looking = limbs.look * (0.35 + 0.65 * w)
-    limbs.head.x = limbs.headX + HEAD_PEEK * f.art.bodyPx * looking
-    limbs.head.angle = HEAD_TIP * looking
-    // Breathing while standing or sitting: the head and shoulders rise a little on each breath in.
-    const breath = still ? 0 : (0.5 + 0.5 * Math.sin(f.phase)) * (1 - w) * BREATH_RISE * f.art.bodyPx
-    limbs.head.y = limbs.headY - breath
-    limbs.armLeft.y = limbs.armLeftY - breath * 0.8
-    limbs.armRight.y = limbs.armRightY - breath * 0.8
-    if (limbs.blink) {
-      limbs.blink.position.copyFrom(limbs.head.position)
-      limbs.blink.angle = limbs.head.angle
-    }
-    if (!still) {
-      if (w > 0.01) {
-        lift = Math.abs(Math.cos(f.phase)) * STEP_BOB * w
-        tilt = s * 0.025 * w + f.face * WALK_LEAN * w
-      } else if (seat) {
-        squash = 0.93 + Math.sin(f.phase) * 0.006
-      } else {
-        squash = 1 + Math.sin(f.phase) * KID_BREATH_SQUASH
-      }
-    } else if (seat) {
-      squash = 0.93
-    }
-    if (f.jump > 0) {
-      f.jump = Math.max(0, f.jump - dt)
-      if (!still) lift += Math.sin((1 - f.jump / f.jumpLen) * Math.PI) * f.jumpPx
-    }
   } else {
     blink(f, dt)
-    f.phase += dt * (f.moving ? 11 : 2.2)
-    if (!still) {
-      if (f.moving) {
-        const up = Math.abs(Math.sin(f.phase))
-        lift = up * 7
-        squash = 1 - (1 - up) * 0.05
-        tilt = Math.sin(f.phase) * 0.04 + f.face * BUDDY_LEAN
-      } else if (seat) {
-        squash = 0.93 + Math.sin(f.phase) * 0.006
-      } else {
-        squash = 1 + Math.sin(f.phase) * 0.012
-      }
-    } else if (seat) {
-      squash = 0.93
-    }
-    if (f.jump > 0) {
-      f.jump = Math.max(0, f.jump - dt)
-      if (!still) lift += Math.sin((1 - f.jump / f.jumpLen) * Math.PI) * f.jumpPx
-    }
+    // The same walk as in My Room (walkPose).
+    const pose = walkPose(f, f.art.bodyPx, f.moving, dt, still, !!seat)
+    lift = pose.lift
+    squash = pose.squash
+    tilt = pose.tilt
   }
 
   // Straight view: the back of the room is a little smaller.

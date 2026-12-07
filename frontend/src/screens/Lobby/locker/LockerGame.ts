@@ -9,9 +9,10 @@
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js'
 import type { CharacterPicture } from '../characterTexture'
 import { sortDepth, type DepthItem } from '../game/depth'
+import { WALK_KEYS } from '../game/walkKeys'
 import { makeProjection, type Projection } from '../game/projection'
 import { OUTLINE, makeLayers, makeScene, type Scene } from '../game/scene'
-import type { LimbArt, LimbPiece } from '../game/walker'
+import { walkPose, type LimbArt, type LimbPiece, type LimbSprites } from '../game/walker'
 import {
   drawFurnitureGraphic,
   drawLockerFloor,
@@ -79,23 +80,6 @@ interface RoomBounds {
   y1: number
 }
 
-interface LimbSprites {
-  legLeft: Sprite
-  legRight: Sprite
-  head: Sprite
-  armLeft: Sprite
-  armRight: Sprite
-  blink: Sprite | null
-  headX: number
-  headY: number
-  armLeftY: number
-  armRightY: number
-  legLeftY: number
-  legRightY: number
-  look: number
-  walk: number
-}
-
 interface ActorFigure {
   view: Container
   rig: Container
@@ -107,9 +91,9 @@ interface ActorFigure {
   bodyPx: number
   phase: number
   face: 1 | -1
-  turn: number
   jump: number
   jumpLen: number
+  jumpPx: number
   blinkIn: number
   blinkT: number
   blinkTwice: boolean
@@ -257,9 +241,9 @@ function buildActor(
     bodyPx: picture.bodyPx,
     phase: 0,
     face: 1,
-    turn: 1,
     jump: 0,
     jumpLen: 0.45,
+    jumpPx: 18,
     blinkIn: 1.5 + Math.random() * 2.5,
     blinkT: -1,
     blinkTwice: false,
@@ -306,6 +290,8 @@ export class LockerGame {
 
   private marker: Graphics | null = null
   private inputEnabled = true
+  /** Walking keys held (W A S D, arrows), like the Classroom Lobby. */
+  private keys = new Set<string>()
   private dead = false
   private baseScale = 1
   private effectiveScale = 1
@@ -393,7 +379,10 @@ export class LockerGame {
 
     this.app = app
     const canvas = app.canvas
-    canvas.setAttribute('aria-label', 'Locker room. Tap the floor to walk or tap a locker to open Dress Up or Star Shop.')
+    canvas.setAttribute(
+      'aria-label',
+      'Locker room. Walk with W, A, S, D or the arrow keys, or tap the floor. Tap a locker, or press E or Space next to it, to open Dress Up or Star Shop.',
+    )
     this.host.appendChild(canvas)
     app.stage.addChild(this.world)
 
@@ -451,6 +440,9 @@ export class LockerGame {
 
     app.ticker.add((ticker) => this.frame(Math.min(MAX_DT, ticker.deltaMS / 1000)))
     document.addEventListener('visibilitychange', this.onVisibility)
+    window.addEventListener('keydown', this.onKeyDown)
+    window.addEventListener('keyup', this.onKeyUp)
+    window.addEventListener('blur', this.clearKeys)
     this.onVisibility()
   }
 
@@ -694,8 +686,61 @@ export class LockerGame {
   private onVisibility = () => {
     const ticker = this.app?.ticker
     if (!ticker) return
-    if (document.hidden) ticker.stop()
-    else ticker.start()
+    if (document.hidden) {
+      this.keys.clear()
+      ticker.stop()
+    } else ticker.start()
+  }
+
+  // ---------- Keyboard (same keys as the Classroom Lobby) ----------
+
+  private onKeyDown = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const target = e.target instanceof HTMLElement ? e.target : null
+    if (target?.closest('input, textarea, select, [contenteditable]')) return
+    const key = e.key.toLowerCase()
+    if (key in WALK_KEYS) {
+      // Tracked even while Dress Up or a window is open, so walking goes on once it closes.
+      this.keys.add(key)
+      if (this.canWalkByKeys()) e.preventDefault()
+      return
+    }
+    if (!this.canWalkByKeys() || e.repeat) return
+    // Space on a focused button presses that button, as usual.
+    const onButton = !!target?.closest('button, a, [role="button"]')
+    if (key === 'e' || (key === ' ' && !onButton)) {
+      const id = this.walk.nearLocker()
+      if (!id) return
+      e.preventDefault()
+      this.handleLockerEnter(id)
+    }
+  }
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    this.keys.delete(e.key.toLowerCase())
+  }
+
+  private clearKeys = () => this.keys.clear()
+
+  private canWalkByKeys() {
+    return this.inputEnabled && !this.decorateMode && !this.dead
+  }
+
+  /** The walking keys as a direction on the floor: W walks straight up the screen. */
+  private keyDirection(): LockerPoint | null {
+    if (!this.canWalkByKeys()) return null
+    let sx = 0
+    let sy = 0
+    for (const key of this.keys) {
+      const dir = WALK_KEYS[key]
+      if (!dir) continue
+      sx += dir[0]
+      sy += dir[1]
+    }
+    sx = Math.sign(sx)
+    sy = Math.sign(sy)
+    if (!sx && !sy) return null
+    return this.proj.floorDir(sx, sy)
   }
 
   setViewportInsets(next: { top?: number; right?: number; bottom?: number; left?: number }) {
@@ -1102,25 +1147,21 @@ export class LockerGame {
     if (activeChar === 'buddy') {
       const actor = buildActor(buddy, BUDDY_HEIGHT, 24, 9, this.mkTex, onTap)
       actor.face = this.walk.face
-      actor.turn = this.walk.face
       this.primaryActor = actor
       this.actorItem = scene.add(actor.view, this.walk.pos.x, this.walk.pos.y)
     } else if (activeChar === 'hero') {
       const actor = buildActor(kid, KID_HEIGHT, 22, 8, this.mkTex, onTap)
       actor.face = this.walk.face
-      actor.turn = kid.limbs ? 1 : this.walk.face
       this.primaryActor = actor
       this.actorItem = scene.add(actor.view, this.walk.pos.x, this.walk.pos.y)
     } else {
       const kidActor = buildActor(kid, PAIR_KID_HEIGHT, 21, 8, this.mkTex, onTap)
       kidActor.face = this.walk.face
-      kidActor.turn = kid.limbs ? 1 : this.walk.face
       this.primaryActor = kidActor
       this.actorItem = scene.add(kidActor.view, this.walk.pos.x, this.walk.pos.y)
 
       const petActor = buildActor(buddy, PAIR_BUDDY_HEIGHT, 18, 7, this.mkTex, onTap)
       petActor.face = this.walk.buddyFace
-      petActor.turn = this.walk.buddyFace
       this.buddyActor = petActor
       this.buddyItem = scene.add(petActor.view, this.walk.buddyPos.x, this.walk.buddyPos.y)
     }
@@ -1130,7 +1171,7 @@ export class LockerGame {
     if (this.dead || !this.scene) return
     const still = this.still
     this.walk.reducedMotion = still
-    const { moving } = this.walk.step(dt)
+    const { moving } = this.walk.step(dt, this.keyDirection())
 
     this.syncActorTransforms(dt, still, moving)
 
@@ -1157,7 +1198,7 @@ export class LockerGame {
   private syncActorTransforms(dt: number, still: boolean, moving: boolean) {
     if (this.primaryActor && this.actorItem) {
       this.primaryActor.face = this.walk.face
-      this.updateFigure(this.primaryActor, this.walk.pos.x, this.walk.pos.y, moving, dt, still, !this.primaryActor.limbs)
+      this.updateFigure(this.primaryActor, this.walk.pos.x, this.walk.pos.y, moving, dt, still)
       this.actorItem.x0 = this.actorItem.x1 = this.walk.pos.x
       this.actorItem.y0 = this.actorItem.y1 = this.walk.pos.y
     }
@@ -1165,13 +1206,13 @@ export class LockerGame {
       const buddyMoving =
         moving && Math.hypot(this.walk.pos.x - this.walk.buddyPos.x, this.walk.pos.y - this.walk.buddyPos.y) > 0.35
       this.buddyActor.face = this.walk.buddyFace
-      this.updateFigure(this.buddyActor, this.walk.buddyPos.x, this.walk.buddyPos.y, buddyMoving, dt, still, true)
+      this.updateFigure(this.buddyActor, this.walk.buddyPos.x, this.walk.buddyPos.y, buddyMoving, dt, still)
       this.buddyItem.x0 = this.buddyItem.x1 = this.walk.buddyPos.x
       this.buddyItem.y0 = this.buddyItem.y1 = this.walk.buddyPos.y
     }
   }
 
-  private updateFigure(f: ActorFigure, x: number, y: number, moving: boolean, dt: number, still: boolean, canFlip: boolean) {
+  private updateFigure(f: ActorFigure, x: number, y: number, moving: boolean, dt: number, still: boolean) {
     const [X, Y] = this.proj.P(x, y)
     f.view.position.set(X, Y)
 
@@ -1199,79 +1240,22 @@ export class LockerGame {
       }
     }
 
-    let lift = 0
-    let squash = 1
-    let tilt = 0
-
-    if (f.limbs) {
-      const limbs = f.limbs
-      f.phase += dt * (moving ? 10.5 : 2.2)
-      const target = moving && !still ? 1 : 0
-      limbs.walk += (target - limbs.walk) * Math.min(1, dt * 12)
-      const w = limbs.walk
-      const s = moving ? Math.sin(f.phase) : 0
-      const liftPx = 0.085 * f.bodyPx
-      const left = Math.max(0, s) * w
-      const right = Math.max(0, -s) * w
-      limbs.legLeft.y = limbs.legLeftY - left * liftPx
-      limbs.legRight.y = limbs.legRightY - right * liftPx
-      limbs.legLeft.angle = left * 6
-      limbs.legRight.angle = -right * 6
-      limbs.legLeft.scale.y = 1 - 0.12 * left
-      limbs.legRight.scale.y = 1 - 0.12 * right
-      limbs.armLeft.angle = -s * 22 * w
-      limbs.armRight.angle = -s * 22 * w
-
-      limbs.look += (f.face - limbs.look) * Math.min(1, dt * (still ? 60 : 8))
-      const looking = limbs.look * (0.55 + 0.45 * w)
-      limbs.head.x = limbs.headX + 0.045 * f.bodyPx * looking
-      limbs.head.angle = 7 * looking
-      const breath = still ? 0 : (0.5 + 0.5 * Math.sin(f.phase)) * (1 - w) * 0.01 * f.bodyPx
-      limbs.head.y = limbs.headY - breath
-      limbs.armLeft.y = limbs.armLeftY - breath * 0.8
-      limbs.armRight.y = limbs.armRightY - breath * 0.8
-      if (limbs.blink) {
-        limbs.blink.position.copyFrom(limbs.head.position)
-        limbs.blink.angle = limbs.head.angle
-      }
-      if (!still) {
-        if (w > 0.01) {
-          lift = Math.abs(Math.cos(f.phase)) * 2.5 * w
-          tilt = s * 0.025 * w + f.face * 0.06 * w
-        } else {
-          squash = 1 + Math.sin(f.phase) * 0.016
-        }
-      }
-    } else {
-      f.phase += dt * (moving ? 11 : 2.2)
-      if (!still) {
-        if (moving) {
-          const up = Math.abs(Math.sin(f.phase))
-          lift = up * 7
-          squash = 1 - (1 - up) * 0.05
-          tilt = Math.sin(f.phase) * 0.04 + f.face * 0.07
-        } else {
-          squash = 1 + Math.sin(f.phase) * 0.012
-        }
-      }
-    }
-
-    if (f.jump > 0) {
-      f.jump = Math.max(0, f.jump - dt)
-      if (!still) lift += Math.sin((1 - f.jump / f.jumpLen) * Math.PI) * 18
-    }
-
-    const targetTurn = canFlip ? f.face : 1
-    f.turn = still ? targetTurn : f.turn + (targetTurn - f.turn) * Math.min(1, dt * 16)
+    // The same walk as the Classroom Lobby (game/walker.ts): the kid steps and swings their arms,
+    // the head looks where they go, the buddy bobs and leans. Nobody flips.
+    const { lift, squash, tilt } = walkPose(f, f.bodyPx, moving, dt, still)
     f.rig.position.set(0, -lift)
     f.rig.rotation = tilt
-    f.rig.scale.set(f.base * f.turn * Math.sqrt(2 - squash), f.base * squash)
+    f.rig.scale.set(f.base * Math.sqrt(2 - squash), f.base * squash)
   }
 
   destroy() {
     this.dead = true
     this.walk.cancelDestination()
     document.removeEventListener('visibilitychange', this.onVisibility)
+    window.removeEventListener('keydown', this.onKeyDown)
+    window.removeEventListener('keyup', this.onKeyUp)
+    window.removeEventListener('blur', this.clearKeys)
+    this.keys.clear()
     window.removeEventListener('pointermove', this.onCanvasPointerMove, true)
     window.removeEventListener('pointerup', this.onCanvasPointerUp, true)
     window.removeEventListener('pointercancel', this.onCanvasPointerUp, true)

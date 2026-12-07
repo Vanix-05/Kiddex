@@ -14,6 +14,7 @@
  *   React hands over with setAnchor(key, element). The game moves them every
  *   frame by writing `transform`, so there is no React state per frame.
  */
+import { WALK_KEYS } from './walkKeys'
 import { Application, Container, Graphics, ImageSource, Polygon, Sprite, Texture } from 'pixi.js'
 import type { CharacterPicture } from '../characterTexture'
 import { Camera, type Zoom } from './camera'
@@ -146,17 +147,7 @@ export interface OllieSpot {
   desk: boolean
 }
 
-const WALK_KEYS: Record<string, readonly [number, number]> = {
-  w: [0, -1],
-  arrowup: [0, -1],
-  s: [0, 1],
-  arrowdown: [0, 1],
-  a: [-1, 0],
-  arrowleft: [-1, 0],
-  d: [1, 0],
-  arrowright: [1, 0],
-}
-export const isWalkKey = (key: string) => key.toLowerCase() in WALK_KEYS
+export { isWalkKey } from './walkKeys'
 
 const SPOT_LABELS: Record<SpotId, string> = {
   ollie: 'Talk to Ollie',

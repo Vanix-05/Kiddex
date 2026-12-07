@@ -165,9 +165,48 @@ export class LockerWalkController {
     return true
   }
 
-  /** Advances walking, trailing buddy, destination marker, and locker arrival triggers. */
-  step(dt: number): { moving: boolean } {
-    let moving = false
+  /**
+   * Walking keys (W A S D, arrows), like the Classroom Lobby: `keyDir` is a direction on the
+   * floor (length 1). Cancels any tapped walk; each axis moves on its own so the kid slides
+   * along walls and furniture. Returns true if the kid moved.
+   */
+  steer(keyDir: LockerPoint, dt: number): boolean {
+    this.cancelDestination()
+    this.marker.visible = false
+    const step = LOCKER_WALK_SPEED * dt
+    const startX = this.pos.x
+    const startY = this.pos.y
+    const nx = this.pos.x + keyDir.x * step
+    if (isLockerFree(nx, this.pos.y, this.solids, this.doors)) this.pos.x = nx
+    const ny = this.pos.y + keyDir.y * step
+    if (isLockerFree(this.pos.x, ny, this.solids, this.doors)) this.pos.y = ny
+    const dx = this.pos.x - startX
+    const dy = this.pos.y - startY
+    if (Math.hypot(dx, dy) < 1e-6) return false
+    const sdx = diagScreenDx(dx, dy)
+    if (Math.abs(sdx) > 1e-4) this.face = sdx >= 0 ? 1 : -1
+    this.pushTrail(this.pos.x, this.pos.y)
+    return true
+  }
+
+  /** The locker whose front spot the kid stands near (for E / Space), or null. */
+  nearLocker(): LockerId | null {
+    let best: LockerId | null = null
+    let bestD = 0.75
+    for (const id of Object.keys(LOCKER_TARGETS) as LockerId[]) {
+      const spot = LOCKER_TARGETS[id].spot
+      const d = Math.hypot(this.pos.x - spot.x, this.pos.y - spot.y)
+      if (d < bestD) {
+        best = id
+        bestD = d
+      }
+    }
+    return best
+  }
+
+  /** Advances walking, trailing buddy, destination marker, and locker arrival triggers. `keyDir`: walking keys held. */
+  step(dt: number, keyDir: LockerPoint | null = null): { moving: boolean } {
+    let moving = keyDir ? this.steer(keyDir, dt) : false
 
     if (this.pendingCueLeft > 0) {
       this.pendingCueLeft = Math.max(0, this.pendingCueLeft - dt)
