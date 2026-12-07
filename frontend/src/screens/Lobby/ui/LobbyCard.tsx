@@ -7,7 +7,18 @@ import styles from './ui.module.css'
  * (LobbyScreen listens for the key). Scrolls if it is taller than the screen
  * (a sideways phone): it always opens scrolled to the top, so the title and ✕ show.
  */
-export function LobbyCard({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+/** `behind`: drawn under the card, over the dimmed classroom (e.g. the Prize Wheel's confetti). */
+export function LobbyCard({
+  label,
+  onClose,
+  children,
+  behind,
+}: {
+  label: string
+  onClose: () => void
+  children: ReactNode
+  behind?: ReactNode
+}) {
   const cardRef = useRef<HTMLDivElement>(null)
   // Runs after the primary button has taken focus (child effects run first).
   useEffect(() => {
@@ -20,6 +31,7 @@ export function LobbyCard({ label, onClose, children }: { label: string; onClose
         if (e.target === e.currentTarget) onClose()
       }}
     >
+      {behind}
       <div ref={cardRef} className={styles.card} role="dialog" aria-modal="true" aria-label={label}>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
           ✕

@@ -90,7 +90,7 @@ export function MyRoomPanel({
   onBuy?: (id: string) => Promise<void>
   /** Decorate: the furniture layout changed (saved on the server). Unset = kept in this browser only. */
   onSaveRoom?: (placed: PlacedFurniture[]) => void
-  /** The stars the Star Shop can spend (the server's). Unset = progress.stars. The Prize Wheel's are shown only. */
+  /** The stars the Star Shop can spend (the server's: game + Prize Wheel stars − spent). Unset = progress.stars. */
   shopStars?: number
 }) {
   const storageKey = useMemo(() => lockerStudentKey(student), [student])

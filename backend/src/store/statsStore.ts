@@ -27,7 +27,7 @@ export async function studentStats(studentId: string, now = new Date()): Promise
     Promise.all([
       prisma.student.findUnique({
         where: { id: studentId },
-        select: { xp: true, stars: true, starsSpent: true, streakDays: true, lastPlayDay: true, stickers: true },
+        select: { xp: true, stars: true, wheelStars: true, starsSpent: true, streakDays: true, lastPlayDay: true, stickers: true },
       }),
       prisma.gameRound.aggregate({ where: mine, _count: { _all: true }, _sum: { right: true } }),
       prisma.gameRound.groupBy({ by: ["game"], where: mine, _max: { stars: true } }),

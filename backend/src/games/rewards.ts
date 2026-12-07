@@ -43,3 +43,7 @@ export function levelFromXp(xp: number) {
 export function missionMaxXp(games: readonly { game: TemplateId; cards: number }[]): number {
   return games.reduce((sum, { game, cards }) => sum + xpFor(Math.min(ROUND_SIZE[game], cards)), 0);
 }
+
+/** Stars the Student can spend: game stars + Prize Wheel stars − what they spent. */
+export const starsLeft = (s: { stars: number; wheelStars: number; starsSpent: number }) =>
+  Math.max(0, s.stars + s.wheelStars - s.starsSpent);

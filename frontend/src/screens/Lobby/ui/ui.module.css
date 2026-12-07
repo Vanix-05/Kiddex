@@ -801,9 +801,14 @@
 
 .wheelBox {
   position: relative;
-  width: min(220px, 46vh);
+  width: min(320px, 44vh);
   aspect-ratio: 1;
-  margin: 6px auto 4px;
+  margin: 10px auto 6px;
+}
+
+/* The Prize Wheel card is wider, for the big wheel. */
+.card:has(.wheelLayout) {
+  width: min(460px, 100%);
 }
 
 .wheelSvg {
@@ -1072,9 +1077,21 @@
     padding: 4px 10px;
   }
 
+  /* Phone sideways: the big wheel on the left, the words and button on the right. */
+  .card:has(.wheelLayout) {
+    width: min(640px, 100%);
+  }
+
+  .wheelLayout {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 18px;
+  }
+
   .wheelBox {
-    width: min(170px, 40vh);
-    margin: 0 auto 2px;
+    width: min(250px, 62vh);
+    margin: 12px 0 4px;
   }
 
   .card:has(.set) {

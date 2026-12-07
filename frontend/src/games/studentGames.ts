@@ -2,6 +2,7 @@
  * The Student's games on the backend (backend/README.md, "Game rounds and progress"):
  *   GET  /api/student/games   everything the game screens need
  *   POST /api/student/rounds  saves one finished round
+ *   POST /api/student/wheel   today's Prize Wheel spin
  * The backend works out XP, stars, the streak and the level (rule-based, not AI);
  * the browser only says which answers were right.
  * Screens don't call these directly: they use useStudentGames.
@@ -78,6 +79,15 @@ export interface StudentGames {
   /** Newest first. */
   lessons: ServerLesson[]
   mission: ServerMission | null
+  /** The Prize Wheel: the slice today's spin landed on, or null. Missing on an older server: not spun. */
+  wheel?: { spunToday: number | null }
+}
+
+/** What POST /api/student/wheel answers: the slice the server picked and its stars. */
+export interface WheelSpin {
+  slice: number
+  stars: number
+  progress: Progress
 }
 
 /** What POST /api/student/rounds takes. */
@@ -111,6 +121,9 @@ export const getGames = () => api<StudentGames>('/api/student/games', { timeoutM
 
 export const saveRound = (body: RoundBody) =>
   api<SavedRound>('/api/student/rounds', { method: 'POST', body, timeoutMs: WAKE_TIMEOUT_MS })
+
+/** Today's Prize Wheel spin (once a day, after the mission). The server picks the slice. */
+export const spinWheel = () => api<WheelSpin>('/api/student/wheel', { method: 'POST', timeoutMs: WAKE_TIMEOUT_MS })
 
 /** A topic as the backend keys the levels: trimmed and lowercase. */
 export const topicKey = (topic: string) => topic.trim().toLowerCase()

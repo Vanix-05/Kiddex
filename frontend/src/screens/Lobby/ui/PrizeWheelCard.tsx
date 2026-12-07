@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Confetti } from '../../../games/Confetti'
 import { WHEEL_COLORS } from '../game/drawRoom'
 import type { Mission, WheelPrize } from '../lobbyData'
+import { starsText } from '../prizeWheel'
 import { BigIcon, CardButton, LobbyCard } from './LobbyCard'
 import styles from './ui.module.css'
 
@@ -10,10 +12,14 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 const SPIN_MS = 3600
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** How long the confetti falls after a win (ms). */
+const CONFETTI_MS = 4500
+
 /**
  * The Prize Wheel on the Quiz Stage. One spin a day, earned by finishing
- * Ollie's mission. Every slice is a prize: no blanks, no "so close", and
- * spins are never bought.
+ * Ollie's mission. The server picks the slice (0 to 3 stars) and saves the
+ * stars; the wheel only turns to it. Spins are never bought. Stars won get
+ * confetti; the one 0 slice gets a kind word instead.
  */
 export function PrizeWheelCard({
   state,
@@ -21,6 +27,7 @@ export function PrizeWheelCard({
   mission,
   lastPrize,
   lessMotion,
+  onSpin,
   onSpinStart,
   onWin,
   onMission,
@@ -32,33 +39,66 @@ export function PrizeWheelCard({
   /** What today's spin gave (state 'used'). */
   lastPrize: WheelPrize | null
   lessMotion: boolean
+  /** Asks the server for today's spin: the slice, and show() to put the new stars on screen. Throws on failure. */
+  onSpin: () => Promise<{ slice: number; show: () => void }>
   onSpinStart: () => void
   onWin: (prize: WheelPrize) => void
   onMission: () => void
   onClose: () => void
 }) {
   const [turn, setTurn] = useState(0)
-  const [phase, setPhase] = useState<'idle' | 'spinning' | 'won'>('idle')
+  const [phase, setPhase] = useState<'idle' | 'asking' | 'spinning' | 'won'>('idle')
   const [won, setWon] = useState<WheelPrize | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [confetti, setConfetti] = useState(false)
   const timer = useRef(0)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const confettiTimer = useRef(0)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      window.clearTimeout(timer.current)
+      window.clearTimeout(confettiTimer.current)
+    }
+  }, [])
 
   const n = prizes.length
   const slice = 360 / n
   const fast = lessMotion || reducedMotion()
   const ms = fast ? 600 : SPIN_MS
 
-  const spin = () => {
+  const spin = async () => {
     if (phase !== 'idle') return
-    const i = Math.floor(Math.random() * n)
+    setPhase('asking')
+    setFailed(false)
+    let answer: { slice: number; show: () => void }
+    try {
+      answer = await onSpin()
+    } catch {
+      // Nothing was spun: the spin is still waiting.
+      if (alive.current) {
+        setFailed(true)
+        setPhase('idle')
+      }
+      return
+    }
+    if (!alive.current) return
+    const i = answer.slice
+    const prize = prizes[i] ?? { icon: '⭐', stars: 0 }
     // Bring the middle of slice i under the pointer at the top, after a few full turns.
     setTurn(360 * (fast ? 1 : 6) + (360 - (i * slice + slice / 2)))
     setPhase('spinning')
     onSpinStart()
     timer.current = window.setTimeout(() => {
-      setWon(prizes[i])
+      setWon(prize)
       setPhase('won')
-      onWin(prizes[i])
+      answer.show()
+      onWin(prize)
+      if (prize.stars > 0 && !fast) {
+        setConfetti(true)
+        confettiTimer.current = window.setTimeout(() => setConfetti(false), CONFETTI_MS)
+      }
     }, ms + 150)
   }
 
@@ -85,12 +125,12 @@ export function PrizeWheelCard({
                 strokeWidth="2.5"
                 strokeLinejoin="round"
               />
-              <g transform={`rotate(${mid}) translate(0 -66)`}>
-                <text textAnchor="middle" fontSize="24" y="4">
+              <g transform={`rotate(${mid}) translate(0 -64)`}>
+                <text textAnchor="middle" fontSize="17" y="-2">
                   {p.icon}
                 </text>
-                <text textAnchor="middle" fontSize="12.5" fontWeight="700" y="24" fill="#4a2c17">
-                  {p.stars ? `+${p.stars}` : 'Sticker'}
+                <text textAnchor="middle" fontSize="19" fontWeight="700" y="22" fill="#4a2c17">
+                  {p.stars ? `+${p.stars}` : '0'}
                 </text>
               </g>
             </g>
@@ -105,24 +145,28 @@ export function PrizeWheelCard({
   if (state === 'locked') {
     return (
       <LobbyCard label="Prize Wheel" onClose={onClose}>
-        {wheel}
-        <h2 className={styles.cardTitle}>Prize Wheel</h2>
-        <p className={styles.sub}>Finish today's mission from Ollie to earn a free spin. Every slice is a prize!</p>
-        {mission.state === 'none' ? (
-          <p className={styles.sub}>There is no mission right now.</p>
-        ) : (
-          <p className={styles.sub}>
-            <b>
-              {mission.done.length} of {mission.games.length} mission games
-            </b>{' '}
-            done
-          </p>
-        )}
-        <div className={styles.acts}>
-          <CardButton onClick={onClose}>Later</CardButton>
-          <CardButton color="orange" primary onClick={onMission}>
-            Go to mission
-          </CardButton>
+        <div className={styles.wheelLayout}>
+          {wheel}
+          <div className={styles.wheelText}>
+            <h2 className={styles.cardTitle}>Prize Wheel</h2>
+            <p className={styles.sub}>Finish today's mission from Ollie to earn a free spin. Spin to win up to 3 stars!</p>
+            {mission.state === 'none' ? (
+              <p className={styles.sub}>There is no mission right now.</p>
+            ) : (
+              <p className={styles.sub}>
+                <b>
+                  {mission.done.length} of {mission.games.length} mission games
+                </b>{' '}
+                done
+              </p>
+            )}
+            <div className={styles.acts}>
+              <CardButton onClick={onClose}>Later</CardButton>
+              <CardButton color="orange" primary onClick={onMission}>
+                Go to mission
+              </CardButton>
+            </div>
+          </div>
         </div>
       </LobbyCard>
     )
@@ -136,7 +180,17 @@ export function PrizeWheelCard({
         <p className={styles.sub}>
           {lastPrize ? (
             <>
-              Today you won <b>{lastPrize.icon} {lastPrize.label}</b>.{' '}
+              {lastPrize.stars ? (
+                <>
+                  Today you won{' '}
+                  <b>
+                    {lastPrize.icon} {starsText(lastPrize.stars)}
+                  </b>
+                  .
+                </>
+              ) : (
+                <>No stars today, but you finished your mission!</>
+              )}{' '}
             </>
           ) : null}
           Finish tomorrow's mission for another spin.
@@ -151,31 +205,53 @@ export function PrizeWheelCard({
   }
 
   return (
-    <LobbyCard label="Prize Wheel" onClose={phase === 'spinning' ? () => {} : onClose}>
-      {wheel}
-      {phase === 'won' && won ? (
-        <>
-          <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>
-            {won.icon} You won {won.stars ? `${won.stars} stars` : 'a sticker'}!
-          </h2>
-          <p className={styles.sub}>{won.stars ? 'They are in your star count now.' : 'It goes on your sticker wall in Locker.'}</p>
-          <div className={styles.acts}>
-            <CardButton color="orange" primary onClick={onClose}>
-              Yay!
-            </CardButton>
-          </div>
-        </>
-      ) : (
-        <>
-          <h2 className={styles.cardTitle}>You earned a spin!</h2>
-          <p className={styles.sub}>Great job on today's mission. Every slice is a prize!</p>
-          <div className={styles.acts}>
-            <CardButton color="orange" primary onClick={spin}>
-              {phase === 'spinning' ? 'Spinning…' : 'Spin!'}
-            </CardButton>
-          </div>
-        </>
-      )}
+    <LobbyCard
+      label="Prize Wheel"
+      onClose={phase === 'asking' || phase === 'spinning' ? () => {} : onClose}
+      behind={confetti ? <Confetti /> : null}
+    >
+      <div className={styles.wheelLayout}>
+        {wheel}
+        <div className={styles.wheelText}>
+          {phase === 'won' && won && won.stars > 0 ? (
+            <>
+              <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>
+                {won.icon} You won {starsText(won.stars)}!
+              </h2>
+              <p className={styles.sub}>They're saved to your stars. Spend them in the Star Shop in My Room!</p>
+              <div className={styles.acts}>
+                <CardButton color="orange" primary onClick={onClose}>
+                  Yay!
+                </CardButton>
+              </div>
+            </>
+          ) : phase === 'won' && won ? (
+            <>
+              <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>{won.icon} Aww, no stars!</h2>
+              <p className={styles.sub}>You still did great on your mission. Spin again after tomorrow's mission!</p>
+              <div className={styles.acts}>
+                <CardButton color="orange" primary onClick={onClose}>
+                  OK
+                </CardButton>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className={styles.cardTitle}>{failed ? 'Oops! Try again.' : 'You earned a spin!'}</h2>
+              <p className={styles.sub}>
+                {failed
+                  ? 'Check your internet. Your spin is still waiting.'
+                  : "Great job on today's mission. Spin to win up to 3 stars!"}
+              </p>
+              <div className={styles.acts}>
+                <CardButton color="orange" primary onClick={() => void spin()}>
+                  {phase === 'asking' || phase === 'spinning' ? 'Spinning…' : failed ? 'Try again' : 'Spin!'}
+                </CardButton>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </LobbyCard>
   )
 }

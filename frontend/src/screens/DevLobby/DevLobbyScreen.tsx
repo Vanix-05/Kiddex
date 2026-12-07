@@ -43,7 +43,13 @@ export function DevLobbyScreen() {
   const [params] = useSearchParams()
   // &done (old link): the same as ?mission=done. &garden=N: missions the class has done.
   const garden = params.get('garden')
-  const sample = lobbyDataFrom(lobbyProgress(SAMPLE_PROGRESS), sampleMission(params.has('done') ? 'done' : params.get('mission')))
+  // &spun=N: today's Prize Wheel spin already landed on slice N (with &done).
+  const spun = params.get('spun')
+  const sample = lobbyDataFrom(
+    lobbyProgress(SAMPLE_PROGRESS),
+    sampleMission(params.has('done') ? 'done' : params.get('mission')),
+    spun != null && /^[0-7]$/.test(spun) ? Number(spun) : null,
+  )
   // &lv=N: the Student's level (My Room's Dress Up locks items by level).
   const lv = Number(params.get('lv'))
   const withLevel = lv > 0 ? { ...sample.student, level: lv } : sample.student

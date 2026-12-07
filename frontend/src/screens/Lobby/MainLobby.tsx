@@ -3,7 +3,7 @@ import { useSession } from '../../session/session'
 import { ISLAND, SECTION, type Look } from '../../setup/customizeData'
 import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
 import { ZONE_IDS } from './game/room'
-import type { LobbyData, WheelPrize } from './lobbyData'
+import type { LobbyData } from './lobbyData'
 import { GardenCard } from './ui/GardenCard'
 import { PrizeWheelCard, type WheelState } from './ui/PrizeWheelCard'
 import { ActionButton } from './ui/ActionButton'
@@ -58,27 +58,6 @@ const ZONE_UI: Record<ZoneId, { name: string; sub?: string; icon: LobbyIconName;
 }
 
 const HOWTO_KEY = 'kiddex.lobby.howto'
-const SPIN_KEY = 'kiddex.lobby.spin'
-const today = () => new Date().toISOString().slice(0, 10)
-
-// TODO: the backend keeps today's spin (and adds the stars won); this localStorage copy is FAKE.
-/** Today's spin, if the Student already spun (FAKE: localStorage until the backend keeps it). */
-function readSpin(): WheelPrize | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SPIN_KEY) ?? 'null') as { date: string; prize: WheelPrize } | null
-    return saved?.date === today() ? saved.prize : null
-  } catch {
-    return null
-  }
-}
-
-function saveSpin(prize: WheelPrize) {
-  try {
-    localStorage.setItem(SPIN_KEY, JSON.stringify({ date: today(), prize }))
-  } catch {
-    // Ignore: the wheel just offers a spin again next visit.
-  }
-}
 /** How to play opens by itself once per session. */
 function howToSeen() {
   try {
@@ -127,6 +106,7 @@ export function MainLobby({
   onAllGames,
   onSaveLook,
   onBuy,
+  onSpin,
   onSaveRoom,
   onShowName,
   onBuilding,
@@ -157,6 +137,8 @@ export function MainLobby({
   onSaveLook?: (look: Look) => void
   /** Star Shop's Buy (waits for the server). Unset = the dev page. */
   onBuy?: (id: string) => Promise<void>
+  /** Today's Prize Wheel spin: the server picks the slice; show() puts the new stars on screen. Unset = the dev page. */
+  onSpin?: () => Promise<{ slice: number; show: () => void }>
   /** My Room Decorate's layout (saved on the server). Unset = this browser only. */
   onSaveRoom?: (placed: PlacedFurniture[]) => void
   /** My Room's "Show in Lobby" switch: classmates see the Student's name, or not. */
@@ -203,9 +185,9 @@ export function MainLobby({
   const [ollieLine, setOllieLine] = useState(0)
   const [scale, setScale] = useState(hudScale)
   const [fps] = useState(showFps)
-  const [spun, setSpun] = useState<WheelPrize | null>(readSpin)
-  /** Stars won on the wheel this visit (FAKE: the backend will add them to the Student's count). */
-  const [bonusStars, setBonusStars] = useState(() => readSpin()?.stars ?? 0)
+  // Today's spin: the server's (data.spunToday), or the dev page's (kept on this page only).
+  const [devSpun, setDevSpun] = useState<number | null>(null)
+  const spunSlice = data.spunToday ?? devSpun
 
   // Real classmates (the live Lobby). The game sends the Student's spot and emotes through liveRef.
   const liveClassmates = useLiveClassmates(live ?? null, game)
@@ -268,7 +250,7 @@ export function MainLobby({
   // The Teacher's view shows the section's garden as it is, and no news (they only look).
   const viewOnly = !!viewer
   const missionDone = !viewOnly && mission.state === 'complete'
-  const wheelState: WheelState = !missionDone ? 'locked' : spun ? 'used' : 'ready'
+  const wheelState: WheelState = !missionDone ? 'locked' : spunSlice != null ? 'used' : 'ready'
   const gardenDone = Math.min(garden.goal, garden.done + (missionDone ? 1 : 0))
   const gardenStage = gardenDone >= garden.goal ? 4 : Math.min(3, Math.floor((gardenDone / garden.goal) * 4))
   const news: ZoneNews = useMemo(
@@ -547,7 +529,7 @@ export function MainLobby({
             </ViewerHud>
           ) : (
             <Hud
-              student={{ ...data.student, name: student?.name ?? '', stars: data.student.stars + bonusStars }}
+              student={{ ...data.student, name: student?.name ?? '', stars: data.student.stars }}
               headUrl={cast.me?.kid.url ?? ''}
               mission={mission}
               classmatesHere={classmates.length}
@@ -626,27 +608,29 @@ export function MainLobby({
               state={wheelState}
               prizes={wheel}
               mission={mission}
-              lastPrize={spun}
+              lastPrize={spunSlice != null ? (wheel[spunSlice] ?? null) : null}
               lessMotion={settings.motion === 'less'}
+              onSpin={
+                onSpin ??
+                // The dev page has no server: it picks here and keeps the spin on this page.
+                (async () => {
+                  const slice = Math.floor(Math.random() * wheel.length)
+                  return { slice, show: () => setDevSpun(slice) }
+                })
+              }
               onSpinStart={() => game.spinWheel(3)}
               onWin={(prize) => {
-                saveSpin(prize)
-                setBonusStars((n) => n + prize.stars)
-                game.cheer()
+                if (prize.stars > 0) game.cheer()
               }}
               onMission={() => setCard({ type: 'mission' })}
-              onClose={() => {
-                // The prize is kept once it's shown: closing after a win moves the wheel to "used".
-                setSpun(readSpin())
-                close()
-              }}
+              onClose={close}
             />
           )}
           {card?.type === 'garden' && <GardenCard garden={{ ...garden, done: gardenDone }} stage={gardenStage} section={section} onClose={close} />}
           {card?.type === 'myRoom' && student && (
             <MyRoomPanel
               student={student}
-              progress={{ ...data.student, stars: data.student.stars + bonusStars }}
+              progress={{ ...data.student, stars: data.student.stars }}
               headUrl={cast.me?.kid.url ?? ''}
               lessMotion={settings.motion === 'less'}
               onClose={close}

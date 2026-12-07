@@ -5,6 +5,7 @@ import { Companion } from '../../companions/Companion'
 import { KidRig } from '../../companions/wardrobe/KidRig'
 import { rememberLobbySpot } from '../../games/allGames/pageMemory'
 import { LoadProblem } from '../../games/LoadProblem'
+import { useSpinWheel } from '../../games/useStudentGames'
 import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
 import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras, ISLAND } from '../../setup/customizeData'
@@ -30,6 +31,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   // It stays until saved; once closed, it doesn't come back in this visit.
   const [ticketDone, setTicketDone] = useState(false)
   const { data, error, retry } = useLobbyData()
+  const spinWheel = useSpinWheel()
   const [params] = useSearchParams()
   const at = params.get('at')
   // Back from the Health Center: ?open=island or ?open=dressUp (&back=healthCenter: Dress Up's back button returns there).
@@ -76,6 +78,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
         room,
       }}
       onBuy={buyItem}
+      onSpin={spinWheel}
       onSaveRoom={saveRoom}
       onShowName={setNameShown}
       data={data}

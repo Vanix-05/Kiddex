@@ -395,7 +395,7 @@ export async function applyPlan(db: Db, plan: Plan): Promise<string[]> {
         reset = (
           await tx.student.updateMany({
             where: { id: ids },
-            data: { xp: 0, stars: 0, streakDays: 0, lastPlayDay: null, stickers: [] },
+            data: { xp: 0, stars: 0, wheelStars: 0, wheelDay: null, wheelSlice: null, streakDays: 0, lastPlayDay: null, stickers: [] },
           })
         ).count;
       }

@@ -20,6 +20,8 @@ import { countChanges, groupByTopic, roundChecks, shownRounds } from "../games/l
 import { pickMission, type MissionCandidate } from "../games/mission";
 import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, xpFor } from "../games/rewards";
 import { nextStreak, phDay, shownStreak } from "../games/streak";
+import { spinToday, WHEEL_STARS, wheelLock } from "../games/wheel";
+import { starsLeft } from "../games/rewards";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
 
@@ -417,6 +419,25 @@ function boardChecks() {
 
 type Reply = { status: number; body: Record<string, any> };
 
+// ---------- Prize Wheel (src/games/wheel.ts) ----------
+
+function wheelChecks() {
+  check(
+    "wheel: 8 slices of 0 to 3 stars, one 0",
+    WHEEL_STARS.length === 8 && WHEEL_STARS.every((n) => n >= 0 && n <= 3) && WHEEL_STARS.filter((n) => n === 0).length === 1,
+  );
+  check("wheel: spun today → that slice", spinToday({ wheelDay: "2026-12-07", wheelSlice: 5 }, "2026-12-07") === 5);
+  check("wheel: spun yesterday → not today", spinToday({ wheelDay: "2026-12-06", wheelSlice: 5 }, "2026-12-07") === null);
+  check("wheel: never spun → null", spinToday({ wheelDay: null, wheelSlice: null }, "2026-12-07") === null);
+  check("wheel: a bad saved slice → null", spinToday({ wheelDay: "2026-12-07", wheelSlice: 9 }, "2026-12-07") === null);
+  check("wheel: mission complete today → can spin", wheelLock("complete", null) === null);
+  check("wheel: mission still open → locked", wheelLock("open", null) === "WHEEL_LOCKED");
+  check("wheel: no mission → locked", wheelLock(null, null) === "WHEEL_LOCKED");
+  check("wheel: already spun today → answers the same spin", wheelLock("open", 3) === null);
+  check("stars left: game + wheel − spent", starsLeft({ stars: 10, wheelStars: 4, starsSpent: 5 }) === 9);
+  check("stars left: never below 0", starsLeft({ stars: 1, wheelStars: 0, starsSpent: 5 }) === 0);
+}
+
 async function databaseWalkthrough() {
   if (!process.env.DATABASE_URL) {
     console.log("SKIP  database walkthrough (DATABASE_URL is not set)");
@@ -571,6 +592,9 @@ async function databaseWalkthrough() {
         same(g1.body.mission?.done, []),
     );
     check("games: mission max XP is 4 × 5 + 10 = 30", g1.body.mission?.maxXp === 30);
+    check("games: not spun the Prize Wheel today", g1.body.wheel?.spunToday === null);
+    const w0 = await call("POST", "/api/student/wheel", token);
+    check("wheel: locked before the mission is done (409)", w0.status === 409 && code(w0) === "WHEEL_LOCKED", `status ${w0.status} ${code(w0)}`);
     check("games: the board shows the pairs as key words", g1.body.mission?.board?.keyWords?.[0]?.word === "Term 0");
 
     // Save a round: 4 of 4 right.
@@ -687,6 +711,29 @@ async function databaseWalkthrough() {
       "answers: 8 saved, level from the question",
       answers.length === 8 && answers.every((a) => a.level === "easy"),
     );
+
+    // ---------- Prize Wheel: once a day after the mission ----------
+    const w1 = await call("POST", "/api/student/wheel", token);
+    const slice = w1.body.slice;
+    check(
+      "wheel: spins after the mission (200), the server picks the slice",
+      w1.status === 200 && Number.isInteger(slice) && slice >= 0 && slice < WHEEL_STARS.length,
+      `status ${w1.status} ${code(w1)}`,
+    );
+    check("wheel: the slice's stars are added", w1.body.stars === WHEEL_STARS[slice] && w1.body.progress?.stars === 3 + w1.body.stars);
+    const w2 = await call("POST", "/api/student/wheel", token);
+    check(
+      "wheel: a second spin today answers the same spin, no new stars",
+      w2.status === 200 && w2.body.slice === slice && w2.body.progress?.stars === w1.body.progress?.stars,
+    );
+    const g4 = await call("GET", "/api/student/games", token);
+    check("games: today's spin shows", g4.body.wheel?.spunToday === slice && g4.body.progress?.stars === w1.body.progress?.stars);
+    const saved = await prisma.student.findUnique({ where: { id: student.id }, select: { stars: true, wheelStars: true } });
+    check("wheel: kept apart from game stars", saved?.stars === 3 && saved?.wheelStars === WHEEL_STARS[slice]);
+    const wOther = await call("POST", "/api/student/wheel", otherToken);
+    check("wheel: a classmate who didn't play is still locked", wOther.status === 409 && code(wOther) === "WHEEL_LOCKED");
+    // Back to 0 wheel stars, so the checks below count game stars only.
+    await prisma.student.update({ where: { id: student.id }, data: { wheelStars: 0 } });
 
     // ---------- The Teacher's levels page (step 8) ----------
     const teacherToken = makeTeacherToken({ id: teacher.id, tokenVersion: 0 });
@@ -835,7 +882,7 @@ async function databaseWalkthrough() {
     await applyPlan(prisma, reset);
     const after = await prisma.student.findUnique({
       where: { id: student.id },
-      select: { pinHash: true, xp: true, stars: true, streakDays: true, lastPlayDay: true },
+      select: { pinHash: true, xp: true, stars: true, wheelStars: true, wheelDay: true, streakDays: true, lastPlayDay: true },
     });
     check(
       "cleanup: --reset-progress keeps the Student and PIN code, zeros the numbers",
@@ -843,6 +890,8 @@ async function databaseWalkthrough() {
         after.pinHash === "zz-test-not-a-real-hash" &&
         after.xp === 0 &&
         after.stars === 0 &&
+        after.wheelStars === 0 &&
+        after.wheelDay === null &&
         after.streakDays === 0 &&
         after.lastPlayDay === null &&
         (await prisma.topicLevel.count({ where: { studentId: student.id } })) === 0,
@@ -882,6 +931,7 @@ async function main() {
   missionChecks();
   boardChecks();
   levelPathChecks();
+  wheelChecks();
   await databaseWalkthrough();
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
   process.exitCode = failures === 0 ? 0 : 1;

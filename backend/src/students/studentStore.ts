@@ -2,6 +2,7 @@
 // behind requireStudent, and the profile the Student app gets. The profile never
 // holds a hash, a code or a classmate's School ID. Never log any of those.
 import { fromDb } from "../auth/authErrors";
+import { starsLeft } from "../games/rewards";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { showSchoolId } from "../sections/schoolId";
@@ -123,8 +124,8 @@ export async function updateStudentProfile(id: string, data: Prisma.StudentUpdat
 
 /** What buying and decorating need: the level (from XP), the stars left and what's owned. Null if they're gone. */
 export async function studentShopState(id: string): Promise<{ xp: number; starsLeft: number; starsSpent: number; owned: string[] } | null> {
-  const row = await fromDb(() => prisma.student.findUnique({ where: { id, removedAt: null }, select: { xp: true, stars: true, starsSpent: true, owned: true } }));
-  return row && { xp: row.xp, starsLeft: Math.max(0, row.stars - row.starsSpent), starsSpent: row.starsSpent, owned: row.owned };
+  const row = await fromDb(() => prisma.student.findUnique({ where: { id, removedAt: null }, select: { xp: true, stars: true, wheelStars: true, starsSpent: true, owned: true } }));
+  return row && { xp: row.xp, starsLeft: starsLeft(row), starsSpent: row.starsSpent, owned: row.owned };
 }
 
 /**

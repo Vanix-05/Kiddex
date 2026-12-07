@@ -82,11 +82,10 @@ export interface ClassGarden {
   goal: number
 }
 
-/** One slice of the Prize Wheel. Every slice is a prize. */
+/** One slice of the Prize Wheel (prizeWheel.ts). */
 export interface WheelPrize {
-  label: string
   icon: string
-  /** Stars it adds (0 for a sticker, which goes to My Room later). */
+  /** Stars it adds (0 to 3). */
   stars: number
 }
 
@@ -96,6 +95,8 @@ export interface LobbyData {
   garden: ClassGarden
   /** The Prize Wheel's slices, clockwise from the top. */
   wheel: WheelPrize[]
+  /** The slice today's spin landed on (the server's), or null: not spun today. */
+  spunToday: number | null
   /** Short lines Ollie's speech bubble rotates through. */
   ollieLines: string[]
 }

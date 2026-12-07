@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { useSession } from '../session/session'
 import { addPending, neverSaves, readPending, resendPending } from './pendingRounds'
 import { withSavedRound } from './studentData'
-import { getGames, saveRound, type RoundBody, type SavedRound, type StudentGames } from './studentGames'
+import { getGames, saveRound, spinWheel, type RoundBody, type SavedRound, type StudentGames } from './studentGames'
 import { studentQueryClient } from './studentQueryClient'
 
 export const STUDENT_GAMES_KEY = ['student', 'games'] as const
@@ -77,4 +77,26 @@ export function useSaveRound() {
     },
     [owner],
   )
+}
+
+/**
+ * Today's Prize Wheel spin (POST /api/student/wheel): resolves with the slice the
+ * server picked. The new star count goes on screen only when `show()` is called
+ * (once the wheel stops), so the HUD doesn't give the prize away. Throws on failure:
+ * nothing was spun, so the Student can try again.
+ */
+export function useSpinWheel() {
+  return useCallback(async (): Promise<{ slice: number; show: () => void }> => {
+    const answer = await spinWheel()
+    return {
+      slice: answer.slice,
+      show: () => {
+        studentQueryClient.setQueryData<StudentGames>(
+          STUDENT_GAMES_KEY,
+          (old) => old && { ...old, progress: answer.progress, wheel: { spunToday: answer.slice } },
+        )
+        void studentQueryClient.invalidateQueries({ queryKey: STUDENT_GAMES_KEY })
+      },
+    }
+  }, [])
 }

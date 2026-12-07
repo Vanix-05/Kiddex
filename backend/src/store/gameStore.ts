@@ -1,10 +1,12 @@
 // The Student's games on the database (gp-1):
 //   studentGames(studentId)      → everything the game screens need (GET /api/student/games)
 //   saveRound(studentId, round)  → saves one finished round (POST /api/student/rounds)
+//   spinWheel(studentId)         → today's Prize Wheel spin (POST /api/student/wheel)
 // A Student only ever sees their own section's assignments and their own rounds.
 // The rules themselves (XP, stars, streak, level, mission, board) are pure functions
 // in src/games/; the difficulty engine is rule-based, not AI.
 // Never log ids, School IDs or answers.
+import { randomInt } from "node:crypto";
 import { fromDb } from "../auth/authErrors";
 import { loginNeeded } from "../auth/accountLogin";
 import { MIN_CARDS, type CardType, type TemplateId } from "../content/questionCard";
@@ -16,8 +18,9 @@ import { makeBoard, type Board } from "../games/board";
 import { decideAfterRound, START_LEVEL, type Decision, type Level } from "../games/difficulty";
 import { pickMission, type MissionCandidate } from "../games/mission";
 import { cardCounts, GAMES, packGames } from "../games/packs";
-import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, xpFor } from "../games/rewards";
+import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, starsLeft, xpFor } from "../games/rewards";
 import { nextStreak, phDay, shownStreak } from "../games/streak";
+import { spinToday, WHEEL_STARS, wheelLock } from "../games/wheel";
 
 /** The games in their usual order (they live in src/games/packs.ts). */
 export { GAMES };
@@ -47,23 +50,30 @@ export interface Progress {
   level: number;
   xpIntoLevel: number;
   xpGoal: number;
-  /** Stars the Student can spend in the Star Shop: every star earned minus what they spent. */
+  /** Stars the Student can spend in the Star Shop: game stars + Prize Wheel stars, minus what they spent. */
   stars: number;
   streakDays: number;
 }
 
 /** The streak is shown only while it is still going (today or yesterday, Philippine time). */
 export const progressOf = (
-  s: { xp: number; stars: number; starsSpent: number; streakDays: number; lastPlayDay: string | null },
+  s: { xp: number; stars: number; wheelStars: number; starsSpent: number; streakDays: number; lastPlayDay: string | null },
   now = new Date(),
 ): Progress => ({
   xp: s.xp,
   ...levelFromXp(s.xp),
-  stars: Math.max(0, s.stars - s.starsSpent),
+  stars: starsLeft(s),
   streakDays: shownStreak(s.lastPlayDay, s.streakDays, phDay(now)),
 });
 
-export const PROGRESS_FIELDS = { xp: true, stars: true, starsSpent: true, streakDays: true, lastPlayDay: true } satisfies Prisma.StudentSelect;
+export const PROGRESS_FIELDS = {
+  xp: true,
+  stars: true,
+  wheelStars: true,
+  starsSpent: true,
+  streakDays: true,
+  lastPlayDay: true,
+} satisfies Prisma.StudentSelect;
 
 // ---------- GET /api/student/games ----------
 
@@ -121,6 +131,8 @@ export interface StudentGames {
     /** The other open packs' assignment ids, next one first ([] when complete). */
     waiting: string[];
   } | null;
+  /** The Prize Wheel: the slice today's spin landed on, or null (not spun today). */
+  wheel: { spunToday: number | null };
 }
 
 /** A lesson's title: its topic, else the file name without its ending. */
@@ -136,7 +148,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
     Promise.all([
       prisma.student.findUnique({
         where: { id: studentId },
-        select: { ...PROGRESS_FIELDS, topicLevels: { select: { topicKey: true, level: true } } },
+        select: { ...PROGRESS_FIELDS, wheelDay: true, wheelSlice: true, topicLevels: { select: { topicKey: true, level: true } } },
       }),
       prisma.assignment.findMany({
         // Archived lessons' packs leave the games, All games and Today's Mission.
@@ -249,6 +261,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
     levels: Object.fromEntries(student.topicLevels.map((t) => [t.topicKey, t.level])),
     lessons,
     mission,
+    wheel: { spunToday: spinToday(student, phDay(now)) },
   };
 }
 
@@ -507,4 +520,48 @@ export async function saveRound(studentId: string, input: RoundInput, now = new 
   const first = await replay(studentId, input.clientRoundId);
   if (!first) throw gameErrors.roundTaken();
   return first;
+}
+
+// ---------- POST /api/student/wheel ----------
+
+export interface WheelSpinView {
+  /** The slice it landed on (0 to 7, WHEEL_STARS order) and the stars it gave. */
+  slice: number;
+  stars: number;
+  progress: Progress;
+}
+
+export const wheelErrors = {
+  locked: () => new AppError(409, "WHEEL_LOCKED", "Finish today's mission first to spin the Prize Wheel."),
+};
+
+/**
+ * Today's Prize Wheel spin. Allowed once per Philippine day, after that day's mission
+ * is complete. The server picks the slice (crypto random) and adds its stars to
+ * wheelStars in one write that only happens if the Student hasn't spun today, so two
+ * taps or two tabs can't spin twice. Asking again the same day answers the same spin.
+ */
+export async function spinWheel(studentId: string, now = new Date()): Promise<WheelSpinView> {
+  const today = phDay(now);
+  const games = await studentGames(studentId, now);
+  const already = games.wheel.spunToday;
+  if (wheelLock(games.mission?.state ?? null, already)) throw wheelErrors.locked();
+
+  if (already == null) {
+    const slice = randomInt(WHEEL_STARS.length);
+    await fromDb(() =>
+      prisma.student.updateMany({
+        where: { id: studentId, OR: [{ wheelDay: null }, { wheelDay: { not: today } }] },
+        data: { wheelDay: today, wheelSlice: slice, wheelStars: { increment: WHEEL_STARS[slice] } },
+      }),
+    );
+  }
+  // Read back what is saved (this spin, or the one that won a race with it).
+  const student = await fromDb(() =>
+    prisma.student.findUnique({ where: { id: studentId }, select: { ...PROGRESS_FIELDS, wheelDay: true, wheelSlice: true } }),
+  );
+  if (!student) throw loginNeeded();
+  const slice = spinToday(student, today);
+  if (slice == null) throw wheelErrors.locked();
+  return { slice, stars: WHEEL_STARS[slice], progress: progressOf(student, now) };
 }
