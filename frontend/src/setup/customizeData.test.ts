@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findBottom, findHair, findShoes, findTop } from '../companions/wardrobe/items'
-import { bridgeItems, cleanLook, isUnlocked, ITEMS, itemsFor, lookBuddyExtras, lookYouExtras, pickFor, roomItemsFor, type LookKey } from './customizeData'
+import { bridgeItems, cleanLook, isUnlocked, ITEMS, itemsFor, kidLook, lookBuddyExtras, lookYouExtras, pickFor, roomItemsFor, type LookKey } from './customizeData'
 
 const keys = Object.keys(ITEMS) as LookKey[]
 
@@ -35,17 +35,17 @@ describe('My Room Dress Up: more items, some locked by level', () => {
   it('has every Bridge item plus the room ones', () => {
     for (const kid of ['girl', 'boy'] as const) {
       const room = roomItemsFor('youExtra', kid).map((i) => i.id)
-      expect(room).toEqual(['none', 'glasses', 'starClip', 'flower', 'cap', 'sunglasses', 'headphones', 'crown'])
+      expect(room).toEqual(['none', 'glasses', 'starClip', 'flower', 'cap', 'sunglasses', 'headphones', 'crown', 'bigbow', 'flowercrown', 'buckethat'])
       for (const key of keys) for (const item of itemsFor(key, kid)) expect(roomItemsFor(key, kid)).toContain(item)
     }
   })
 
-  it('cap, sunglasses, headphones and crown unlock at levels 3, 5, 7 and 10', () => {
+  it('cap, sunglasses, headphones and crown unlock at levels 2, 3, 4 and 5 (reachable in testing week)', () => {
     const levels = Object.fromEntries(roomItemsFor('youExtra', 'girl').filter((i) => i.level).map((i) => [i.id, i.level]))
-    expect(levels).toEqual({ cap: 3, sunglasses: 5, headphones: 7, crown: 10 })
+    expect(levels).toEqual({ cap: 2, sunglasses: 3, headphones: 4, crown: 5 })
     const cap = ITEMS.youExtra.find((i) => i.id === 'cap')!
-    expect(isUnlocked(cap, 2)).toBe(false)
-    expect(isUnlocked(cap, 3)).toBe(true)
+    expect(isUnlocked(cap, 1)).toBe(false)
+    expect(isUnlocked(cap, 2)).toBe(true)
     expect(isUnlocked(ITEMS.youExtra.find((i) => i.id === 'glasses')!, 1)).toBe(true)
   })
 
@@ -53,16 +53,32 @@ describe('My Room Dress Up: more items, some locked by level', () => {
     const room = roomItemsFor('buddyExtra', 'girl')
     expect(room.map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower', 'glasses', 'cap', 'sunglasses', 'headphones', 'crown', 'stethoscope'])
     const levels = Object.fromEntries(room.filter((i) => i.level).map((i) => [i.id, i.level]))
-    expect(levels).toEqual({ cap: 3, sunglasses: 5, headphones: 7, crown: 10 })
+    expect(levels).toEqual({ cap: 2, sunglasses: 3, headphones: 4, crown: 5 })
     expect(bridgeItems('buddyExtra').map((i) => i.id)).toEqual(['none', 'scarf', 'bow', 'flower'])
     expect(lookBuddyExtras({ buddyExtra: 'crown' })).toEqual(['crown'])
     expect(cleanLook({ buddyExtra: 'headphones' })).toEqual({ buddyExtra: 'headphones' })
   })
 
-  it('a saved room item is kept and drawn', () => {
+  it('a saved room item is kept, and the kid wears the art extras as wardrobe pieces', () => {
     expect(cleanLook({ youExtra: 'crown' })).toEqual({ youExtra: 'crown' })
-    expect(lookYouExtras({ youExtra: 'crown' })).toEqual(['crown'])
-    expect(lookYouExtras({ youExtra: 'headphones' })).toEqual(['headphones'])
+    // Not a drawn accessory any more: KidRig draws its Gemini piece.
+    expect(lookYouExtras({ youExtra: 'crown' })).toEqual([])
+    expect(kidLook({ youExtra: 'crown' }, 'girl').extra).toBe('crown')
+    expect(kidLook({ youExtra: 'bigbow' }, 'boy').extra).toBe('bigbow')
+    // Code-drawn extras stay accessories.
+    expect(lookYouExtras({ youExtra: 'glasses' })).toEqual(['glasses'])
+    expect(kidLook({ youExtra: 'glasses' }, 'girl').extra).toBeUndefined()
+    expect(kidLook({}, 'girl').extra).toBeUndefined()
+  })
+
+  it('Star Shop looks unlock only once bought', () => {
+    const prices = Object.fromEntries(
+      (['youExtra', 'top', 'shoes'] as const).flatMap((k) => ITEMS[k].filter((i) => i.stars).map((i) => [i.id, i.stars])),
+    )
+    expect(prices).toEqual({ bigbow: 5, flowercrown: 10, buckethat: 12, partytop: 15, starsneakers: 20 })
+    const hat = ITEMS.youExtra.find((i) => i.id === 'buckethat')!
+    expect(isUnlocked(hat, 99)).toBe(false)
+    expect(isUnlocked(hat, 1, [], ['buckethat'])).toBe(true)
   })
 
   it('the boy still starts with his everyday pants', () => {
@@ -70,19 +86,19 @@ describe('My Room Dress Up: more items, some locked by level', () => {
     expect(itemsFor('bottom', 'boy').map((i) => i.id)).toEqual(['pants', 'shorts', 'cargo'])
   })
 
-  it('has the 15 new outfits in My Room only, all free but the Raincoat (Lv 4)', () => {
+  it('has the 15 new outfits in My Room only, all free but the Raincoat (Lv 3)', () => {
     const room = (key: LookKey, kid: 'girl' | 'boy') => roomItemsFor(key, kid).filter((i) => i.room).map((i) => i.id)
     expect(room('hairStyle', 'girl')).toEqual(['spacebuns', 'sidebraid', 'highpony'])
     expect(room('hairStyle', 'boy')).toEqual(['spiky', 'bowlcut', 'minihawk'])
-    expect(room('top', 'boy')).toEqual(['jersey', 'sailor', 'raincoat', 'doctorcoat'])
+    expect(room('top', 'boy')).toEqual(['jersey', 'sailor', 'raincoat', 'doctorcoat', 'partytop'])
     expect(room('bottom', 'girl')).toEqual(['joggers', 'boardshorts', 'tutu'])
     expect(room('bottom', 'boy')).toEqual(['joggers', 'boardshorts'])
-    expect(room('shoes', 'girl')).toEqual(['tsinelas', 'rainboots', 'bunnyslippers'])
+    expect(room('shoes', 'girl')).toEqual(['tsinelas', 'rainboots', 'bunnyslippers', 'starsneakers'])
     for (const key of ['hairStyle', 'top', 'bottom', 'shoes'] as const) {
       expect(bridgeItems(key).some((i) => i.room)).toBe(false)
       expect(ITEMS[key].filter((i) => i.room && i.level).map((i) => i.id)).toEqual(key === 'top' ? ['raincoat'] : [])
     }
-    expect(ITEMS.top.find((i) => i.id === 'raincoat')!.level).toBe(4)
+    expect(ITEMS.top.find((i) => i.id === 'raincoat')!.level).toBe(3)
   })
 
   it('the doctor coat and the stethoscope unlock only by finishing the Health Center', () => {

@@ -3,7 +3,7 @@ import type { RigPart, RigParts, TracedPath } from '../TracedRig'
 import { buildRecolor, recolorFill, type ColorKeys, type ColorTargets } from '../rig/recolor'
 import { EyeLashes, EyeSparkle } from '../rig/StyleLayers'
 import { wardrobeColorKeys as K } from './colorKeys'
-import { findBottom, findHair, findShoes, findTop, loadedPiece, type EyeStyle, type Kid, type PieceFile } from './items'
+import { findBottom, findExtra, findHair, findShoes, findTop, loadedPiece, type EyeStyle, type Kid, type PieceFile } from './items'
 import { usePiecesLoaded } from './usePiecesLoaded'
 
 /**
@@ -78,7 +78,7 @@ function shapesBox(shapes: readonly TracedPath[]) {
 // ---- Drawing -------------------------------------------------------------------
 
 /** Rig parts drawn back to front, like TracedRig. */
-const ORDER: RigPart[] = ['legLeft', 'legRight', 'body', 'head', 'armLeft', 'armRight', 'bodyFront']
+const ORDER: RigPart[] = ['legLeft', 'legRight', 'body', 'head', 'headFront', 'armLeft', 'armRight', 'bodyFront']
 
 /** One layer's shapes in draw order, recolored. */
 function layer(file: PieceFile, keys: ColorKeys, targets: ColorTargets, only?: RigPart[]): TracedPath[] {
@@ -112,12 +112,23 @@ export function ClothThumb({ slot, id, color, className }: { slot: ClothSlot; id
   const ready = usePiecesLoaded([file])
   const shapes = useMemo(() => {
     if (!ready) return []
+    if (item?.fixed) return layer(file, {}, {}) // Star Shop pieces keep their own colors
     if (item?.file) return layer(file, { cloth: K.cloth }, { cloth: color })
     return layer('base', { shorts: K.shorts }, { shorts: color }, ['body', 'legLeft', 'legRight'])
   }, [ready, file, item, color])
   if (!ready) return <span className={className} />
   // Shorts: the base's shorts, between the waist and the hems.
   return <Picture className={className} shapes={shapes} box={item?.file ? undefined : [2050, 3520, 2950, 4300]} pad={0.04} />
+}
+
+/** A hat, glasses or headphones (EXTRAS) on its own, in its own colors. Null for other ids. */
+export function ExtraThumb({ id, className }: { id: string; className?: string }) {
+  const file = findExtra(id)?.file
+  const ready = usePiecesLoaded(file ? [file] : [])
+  const shapes = useMemo(() => (ready && file ? layer(file, {}, {}) : []), [ready, file])
+  if (!file) return null
+  if (!ready) return <span className={className} />
+  return <Picture className={className} shapes={shapes} pad={0.06} />
 }
 
 /** A kid's head wearing a hairstyle (Bald: the bare head), in the Student's hair and skin colors. */

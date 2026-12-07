@@ -93,6 +93,8 @@ const CUTS = {
   },
   // Shoes: a leg each.
   shoes: { legLeft: (x) => x < MID, legRight: (x) => x >= MID },
+  // Hats, glasses, headphones, bows (Star Shop / level extras): every pixel, drawn over the face (headFront).
+  extra: { headFront: all },
 }
 /**
  * Body + arms with closeCuts, so nothing opens at the shoulder when an arm waves.
@@ -131,6 +133,11 @@ const SLEEVES = {
   'top/doctorcoat': {
     hem: line([730, 1232], [817, 1290]),
     side: lerpTable([[1085, 9999], [1168, 9999], [1172, 848], [1230, 832], [1290, 817], [1350, 808], [1400, 800], [1460, 785]]),
+  },
+  // The Star Shop's party top: short slim sleeves, like the polo.
+  'top/partytop': {
+    hem: line([718, 1150], [797, 1228]),
+    side: lerpTable([[1085, 9999], [1125, 9999], [1130, 830], [1228, 797], [1300, 782], [1400, 765], [1460, 758]]),
   },
   'top/hoodie': {
     hem: line([660, 1233], [765, 1308]), // its hem curves a little below the straight line
@@ -202,12 +209,13 @@ function kindOf(id) {
   if (id === 'bottom/skirt' || id === 'bottom/tutu') return 'skirt' // the tutu is wide like the skirt: it stays still
   if (id.startsWith('bottom/')) return 'pants'
   if (id.startsWith('shoes/')) return 'shoes'
+  if (id.startsWith('extra/')) return 'extra'
   throw new Error(`unknown piece: ${id}`)
 }
 
 function allPieces() {
   const ids = ['base', 'base-noshorts', 'face-girl', 'face-boy']
-  for (const folder of ['hair', 'top', 'bottom', 'shoes'])
+  for (const folder of ['hair', 'top', 'bottom', 'shoes', 'extra'])
     for (const f of readdirSync(resolve(srcDir, folder)).sort()) if (f.endsWith('.png')) ids.push(`${folder}/${f.slice(0, -4)}`)
   return ids
 }
@@ -291,6 +299,8 @@ function subgroup(id, fill, b) {
     if (isMouth(fill, b, MOUTH_BOX.girl) || isMouth(fill, b, MOUTH_BOX.boy)) return null
     return 'hair' // all of it bounces with the hair spring (the bow too)
   }
+  // Hats, bows, crowns and headphones bounce with the hair; glasses stay on the face.
+  if (id.startsWith('extra/')) return id === 'extra/sunglasses' ? 'base' : 'hair'
   return 'base'
 }
 

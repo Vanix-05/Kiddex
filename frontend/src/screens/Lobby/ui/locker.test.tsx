@@ -173,28 +173,26 @@ describe('Locker screen and player-facing copy', () => {
     expect(html).toContain('Save my look')
   })
 
-  it('renders full-screen Star Shop with Cream Rug Claim Free and all Coming Soon Room previews', () => {
-    const html = renderToStaticMarkup(<ShopWindow stars={45} ownedRoomItems={['stool', 'smallPlant', 'lowShelf']} onClose={() => {}} />)
+  it('renders the Star Shop with free, level and star furniture', () => {
+    const shop = (level: number, owned: string[]) =>
+      renderToStaticMarkup(
+        <ShopWindow stars={12} level={level} owned={owned} onBuy={async () => {}} onDecorate={() => {}} onDressUp={() => {}} onClose={() => {}} />,
+      )
+    const html = shop(2, [])
     expect(html).toContain('Star Shop')
-    expect(html).toContain('Back')
     expect(html).toContain('Room')
     expect(html).toContain('Looks')
     expect(html).toContain('Emojis')
-    expect(html).toContain('45')
-    expect(html).toContain('Cream Rug')
-    expect(html).toContain('Claim Free')
-    expect(html).toContain('Beanbag')
-    expect(html).toContain('Bamboo Bench')
-    expect(html).toContain('Bookcase')
-    expect(html).toContain('Storage Chest')
-    expect(html).toContain('Desk Lamp')
-    expect(html).toContain('Hanging Plant')
-    expect(html).toContain('Banig Mat')
-    expect(html).toContain('Coming Soon')
-
-    const claimedHtml = renderToStaticMarkup(
-      <ShopWindow stars={45} ownedRoomItems={['stool', 'smallPlant', 'lowShelf', 'rug']} onClose={() => {}} />,
-    )
-    expect(claimedHtml).toContain('Claimed ✓')
+    expect(html).toContain('12')
+    // Free pieces, a piece unlocked by level 2, pieces still locked, and star prices.
+    expect(html).toContain('Cream rug, Free!')
+    expect(html).toContain('Potted plant, Unlocked!')
+    expect(html).toContain('Low bookshelf, unlocks at level 3')
+    expect(html).toContain('Bean bag, 10 stars')
+    expect(html).toContain('Buy Bamboo bench for 15 stars')
+    // Bought: no Buy button any more.
+    const bought = shop(2, ['beanbag'])
+    expect(bought).toContain('Bean bag, Yours!')
+    expect(bought).not.toContain('Buy Bean bag')
   })
 })

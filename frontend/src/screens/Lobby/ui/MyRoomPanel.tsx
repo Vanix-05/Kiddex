@@ -7,8 +7,9 @@ import type { CharacterPicture } from '../characterTexture'
 import type { StudentProgress } from '../lobbyData'
 import { LockerGame, type DecorateSnapshot, type LockerActiveChar } from '../locker/LockerGame'
 import {
-  FURNITURE_CATALOG,
   FURNITURE_ORDER,
+  cleanPlacedList,
+  DEFAULT_PLACED_FURNITURE,
   lockerStudentKey,
   readLockerRoomState,
   writeLockerRoomState,
@@ -24,6 +25,7 @@ import styles from './MyRoomPanel.module.css'
 import { RoomIcon } from './roomIcons'
 import { SnapshotCamera } from '../snapshot/SnapshotCamera'
 import { ShopWindow } from '../shop/ShopWindow'
+import { FURNITURE_ART, SHOP_ITEMS, canUseFurniture } from '../shop/shopItems'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
@@ -61,6 +63,9 @@ export function MyRoomPanel({
   startInShop = false,
   startInDressUp = false,
   dressUpBack,
+  onBuy,
+  onSaveRoom,
+  shopStars,
 }: {
   student: LobbyStudent
   progress: StudentProgress
@@ -81,9 +86,27 @@ export function MyRoomPanel({
   startInDressUp?: boolean
   /** Opened from a building's "Try it on": Dress Up's back button goes back there instead of to the Locker. */
   dressUpBack?: { label: string; go: () => void }
+  /** Star Shop's Buy: waits for the server (throws an ApiError, e.g. 409 NOT_ENOUGH_STARS). Unset = the dev page (kept here). */
+  onBuy?: (id: string) => Promise<void>
+  /** Decorate: the furniture layout changed (saved on the server). Unset = kept in this browser only. */
+  onSaveRoom?: (placed: PlacedFurniture[]) => void
+  /** The stars the Star Shop can spend (the server's). Unset = progress.stars. The Prize Wheel's are shown only. */
+  shopStars?: number
 }) {
   const storageKey = useMemo(() => lockerStudentKey(student), [student])
-  const [roomState, setRoomState] = useState<LockerRoomSavedState>(() => readLockerRoomState(storageKey))
+  // The dev page has no server: what it "buys" stays here.
+  const [devOwned, setDevOwned] = useState<string[]>([])
+  const owned = useMemo(() => [...(student.owned ?? []), ...devOwned], [student.owned, devOwned])
+  // Dev page only (no server): the stars spent on this page.
+  const devSpent = devOwned.reduce((sum, id) => sum + ((SHOP_ITEMS as Record<string, { stars?: number }>)[id]?.stars ?? 0), 0)
+  const canUse = useCallback((id: FurnitureId) => canUseFurniture(id, progress.level, owned), [progress.level, owned])
+  const [roomState, setRoomState] = useState<LockerRoomSavedState>(() => {
+    const local = readLockerRoomState(storageKey)
+    // The server's layout wins (it follows the Student to any device); this browser keeps Names on/off.
+    const server = onSaveRoom ? cleanPlacedList(student.room, canUse) : null
+    const placed = server ?? cleanPlacedList(local.placed, canUse) ?? DEFAULT_PLACED_FURNITURE.map((p) => ({ ...p }))
+    return { ...local, placed }
+  })
   const [activeChar, setActiveChar] = useState<LockerActiveChar>('buddy')
   const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [snapshotMode, setSnapshotMode] = useState(false)
@@ -161,9 +184,14 @@ export function MyRoomPanel({
     })
   }, [])
 
+  const onSaveRoomRef = useRef(onSaveRoom)
+  useEffect(() => {
+    onSaveRoomRef.current = onSaveRoom
+  }, [onSaveRoom])
   const handleLayoutChange = useCallback(
     (placed: PlacedFurniture[]) => {
       updateRoomState((prev) => ({ ...prev, placed }))
+      onSaveRoomRef.current?.(placed)
     },
     [updateRoomState],
   )
@@ -362,12 +390,9 @@ export function MyRoomPanel({
     updateRoomState((prev) => ({ ...prev, namesVisible: !prev.namesVisible }))
   }
 
-  const handleClaimFreeItem = (id: FurnitureId) => {
-    // Claiming once adds the item to My Furniture inventory without auto-placing it.
-    updateRoomState((prev) => {
-      if (prev.owned.includes(id)) return prev
-      return { ...prev, owned: [...prev.owned, id] }
-    })
+  const handleBuy = async (id: string) => {
+    if (onBuy) await onBuy(id)
+    else setDevOwned((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const handlePlayGames = () => {
@@ -375,10 +400,8 @@ export function MyRoomPanel({
     onPlay()
   }
 
-  const ownedOrdered = useMemo(
-    () => FURNITURE_ORDER.filter((id) => roomState.owned.includes(id)),
-    [roomState.owned],
-  )
+  // My Furniture: everything free, unlocked by level, or bought.
+  const ownedOrdered = useMemo(() => FURNITURE_ORDER.filter(canUse), [canUse])
   const placedIds = useMemo(() => new Set(roomState.placed.map((p) => p.id)), [roomState.placed])
 
   const handleTrayItemClick = (id: FurnitureId) => {
@@ -721,7 +744,6 @@ export function MyRoomPanel({
                   <div className={styles.trayDivider} aria-hidden="true" />
                   <div className={styles.trayCards} role="list">
                     {ownedOrdered.map((id) => {
-                      const def = FURNITURE_CATALOG[id]
                       const isPlaced = placedIds.has(id)
                       const isSelected = decorateUi.selectedId === id
                       const isPlacing = decorateUi.placingId === id
@@ -736,9 +758,9 @@ export function MyRoomPanel({
                           onClick={() => handleTrayItemClick(id)}
                         >
                           <span className={styles.traySquareIcon}>
-                            <RoomIcon name={def.icon} size={30} />
+                            <img className={styles.furnitureArt} src={FURNITURE_ART[id]} alt="" draggable={false} />
                           </span>
-                          <span className={styles.traySquareLabel}>{def.label}</span>
+                          <span className={styles.traySquareLabel}>{SHOP_ITEMS[id].label}</span>
                         </button>
                       )
                     })}
@@ -762,7 +784,6 @@ export function MyRoomPanel({
 
               <div className={styles.sidePanelList} role="list">
                 {ownedOrdered.map((id) => {
-                  const def = FURNITURE_CATALOG[id]
                   const isPlaced = placedIds.has(id)
                   const isSelected = decorateUi.selectedId === id
                   const isPlacing = decorateUi.placingId === id
@@ -777,10 +798,10 @@ export function MyRoomPanel({
                       onClick={() => handleTrayItemClick(id)}
                     >
                       <span className={styles.sidePanelIcon}>
-                        <RoomIcon name={def.icon} size={30} />
+                        <img className={styles.furnitureArt} src={FURNITURE_ART[id]} alt="" draggable={false} />
                       </span>
                       <span className={styles.sidePanelText}>
-                        <strong>{def.label}</strong>
+                        <strong>{SHOP_ITEMS[id].label}</strong>
                         <small>{isPlacing ? 'Placing' : isSelected ? 'Selected' : isPlaced ? 'Owned' : 'In bag'}</small>
                       </span>
                     </button>
@@ -861,7 +882,7 @@ export function MyRoomPanel({
         {/* ---------- Dress Up Screen (Mirror + Saved Looks + Save) ---------- */}
         {dressUp && (
           <DressUp
-            student={student}
+            student={{ ...student, owned }}
             level={progress.level}
             onSave={onSaveLook}
             onBack={dressUpBack ? dressUpBack.go : () => setDressUp(false)}
@@ -872,9 +893,19 @@ export function MyRoomPanel({
         {/* ---------- Full-screen Star Shop (opened from Star Shop locker OR Decorate shortcut) ---------- */}
         {subModal === 'shop' && (
           <ShopWindow
-            stars={progress.stars}
-            ownedRoomItems={roomState.owned}
-            onClaimFreeRoomItem={handleClaimFreeItem}
+            stars={Math.max(0, (shopStars ?? progress.stars) - devSpent)}
+            level={progress.level}
+            owned={owned}
+            onBuy={handleBuy}
+            onDecorate={() => {
+              setSubModal(null)
+              setTrayExpanded(true)
+              setDecorateMode(true)
+            }}
+            onDressUp={() => {
+              setSubModal(null)
+              setDressUp(true)
+            }}
             onClose={() => setSubModal(null)}
           />
         )}

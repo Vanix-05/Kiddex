@@ -19,6 +19,7 @@ import { IS_TOUCH } from './ui/touch'
 import { LobbyIcon, type LobbyIconName } from './ui/icons'
 import { MissionCard } from './ui/MissionCard'
 import { MyRoomPanel } from './ui/MyRoomPanel'
+import type { PlacedFurniture } from './locker/lockerFurniture'
 import type { StudentStats } from './stats/studentStats'
 import { ReneIslandPanel } from './ui/ReneIslandPanel'
 import { OpeningClassroom } from './OpeningClassroom'
@@ -123,6 +124,8 @@ export function MainLobby({
   onPlay,
   onAllGames,
   onSaveLook,
+  onBuy,
+  onSaveRoom,
   onShowName,
   onBuilding,
   startAt,
@@ -150,6 +153,10 @@ export function MainLobby({
   onAllGames?: (spot: LobbySpot | null) => void
   /** My Room's Dress Up saved a new look. */
   onSaveLook?: (look: Look) => void
+  /** Star Shop's Buy (waits for the server). Unset = the dev page. */
+  onBuy?: (id: string) => Promise<void>
+  /** My Room Decorate's layout (saved on the server). Unset = this browser only. */
+  onSaveRoom?: (placed: PlacedFurniture[]) => void
   /** My Room's "Show in Lobby" switch: classmates see the Student's name, or not. */
   onShowName?: (shown: boolean) => void
   /** The island map's Go inside (the Health Center). None (the Teacher's view): it stays Coming soon. */
@@ -646,6 +653,9 @@ export function MainLobby({
               startInShop={'shop' in card}
               startInDressUp={'dressUp' in card}
               dressUpBack={'dressUp' in card ? dressUpBack : undefined}
+              onBuy={onBuy}
+              onSaveRoom={onSaveRoom}
+              shopStars={data.student.stars}
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}

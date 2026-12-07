@@ -47,22 +47,23 @@ export interface Progress {
   level: number;
   xpIntoLevel: number;
   xpGoal: number;
+  /** Stars the Student can spend in the Star Shop: every star earned minus what they spent. */
   stars: number;
   streakDays: number;
 }
 
 /** The streak is shown only while it is still going (today or yesterday, Philippine time). */
 export const progressOf = (
-  s: { xp: number; stars: number; streakDays: number; lastPlayDay: string | null },
+  s: { xp: number; stars: number; starsSpent: number; streakDays: number; lastPlayDay: string | null },
   now = new Date(),
 ): Progress => ({
   xp: s.xp,
   ...levelFromXp(s.xp),
-  stars: s.stars,
+  stars: Math.max(0, s.stars - s.starsSpent),
   streakDays: shownStreak(s.lastPlayDay, s.streakDays, phDay(now)),
 });
 
-const PROGRESS_FIELDS = { xp: true, stars: true, streakDays: true, lastPlayDay: true } satisfies Prisma.StudentSelect;
+export const PROGRESS_FIELDS = { xp: true, stars: true, starsSpent: true, streakDays: true, lastPlayDay: true } satisfies Prisma.StudentSelect;
 
 // ---------- GET /api/student/games ----------
 

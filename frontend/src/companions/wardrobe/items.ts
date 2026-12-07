@@ -30,6 +30,15 @@ export interface ClothItem {
   label: string
   /** None: the bald body's own shorts. */
   file?: PieceFile
+  /** Drawn in its own colors (Star Shop pieces): the top / shoes color is not used. */
+  fixed?: true
+}
+
+/** A hat, glasses or headphones drawn over the head (Gemini art, its own colors). */
+export interface ExtraItem {
+  id: string
+  label: string
+  file: PieceFile
 }
 
 export const HAIR: readonly HairItem[] = [
@@ -60,6 +69,7 @@ export const TOPS: readonly ClothItem[] = [
   { id: 'sailor', label: 'Sailor', file: 'top-sailor' },
   { id: 'raincoat', label: 'Raincoat', file: 'top-raincoat' },
   { id: 'doctorcoat', label: 'Doctor coat', file: 'top-doctorcoat' },
+  { id: 'partytop', label: 'Party top', file: 'top-partytop', fixed: true },
 ]
 
 export const BOTTOMS: readonly ClothItem[] = [
@@ -80,6 +90,18 @@ export const SHOES: readonly ClothItem[] = [
   { id: 'tsinelas', label: 'Tsinelas', file: 'shoes-tsinelas' },
   { id: 'rainboots', label: 'Rain boots', file: 'shoes-rainboots' },
   { id: 'bunnyslippers', label: 'Bunny slippers', file: 'shoes-bunnyslippers' },
+  { id: 'starsneakers', label: 'Star sneakers', file: 'shoes-starsneakers', fixed: true },
+]
+
+/** The kid's art extras (customizeData youExtra items with these ids). Same ids as there. */
+export const EXTRAS: readonly ExtraItem[] = [
+  { id: 'cap', label: 'Cap', file: 'extra-cap' },
+  { id: 'sunglasses', label: 'Sunglasses', file: 'extra-sunglasses' },
+  { id: 'headphones', label: 'Headphones', file: 'extra-headphones' },
+  { id: 'crown', label: 'Crown', file: 'extra-crown' },
+  { id: 'bigbow', label: 'Big bow', file: 'extra-bigbow' },
+  { id: 'flowercrown', label: 'Flower crown', file: 'extra-flowercrown' },
+  { id: 'buckethat', label: 'Bucket hat', file: 'extra-buckethat' },
 ]
 
 /** What each kid can pick, in the order the tray shows them. */
@@ -115,6 +137,8 @@ export interface KidLook {
   eyeColor?: string
   /** Undefined = round. */
   eyes?: EyeStyle
+  /** An art extra's id (EXTRAS: cap, sunglasses, ...). Undefined = none. */
+  extra?: string
 }
 
 /** The colors the Customize Bridge offers (setup/customizeData.ts). */
@@ -130,6 +154,7 @@ export const findHair = (id: string) => HAIR.find((h) => h.id === id)
 export const findTop = (id: string) => TOPS.find((t) => t.id === id)
 export const findBottom = (id: string) => BOTTOMS.find((b) => b.id === id)
 export const findShoes = (id: string) => SHOES.find((s) => s.id === id)
+export const findExtra = (id: string | undefined) => (id ? EXTRAS.find((e) => e.id === id) : undefined)
 
 // ---- Loading the traced pieces -------------------------------------------------------
 
@@ -179,6 +204,7 @@ export function lookFiles(kid: Kid, look: KidLook): PieceFile[] {
     findBottom(look.bottom)?.file,
     findTop(look.top)?.file,
     findShoes(look.shoes)?.file,
+    findExtra(look.extra)?.file,
   ].filter((f): f is PieceFile => !!f)
 }
 

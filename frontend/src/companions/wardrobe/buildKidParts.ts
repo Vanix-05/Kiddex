@@ -1,10 +1,10 @@
 import type { RigPart, RigParts, TracedPath } from '../TracedRig'
 import { buildRecolor, recolorFill, type ColorKeys, type ColorTargets } from '../rig/recolor'
 import { wardrobeColorKeys as K } from './colorKeys'
-import { baseFile, findBottom, findHair, findShoes, findTop, type Kid, type KidLook, type PieceFile } from './items'
+import { baseFile, findBottom, findExtra, findHair, findShoes, findTop, type ClothItem, type Kid, type KidLook, type PieceFile } from './items'
 
 /** The layers a kid is drawn from. */
-export type Layer = 'hairBack' | 'base' | 'face' | 'hairFront' | 'bottom' | 'top' | 'shoes'
+export type Layer = 'hairBack' | 'base' | 'face' | 'hairFront' | 'bottom' | 'top' | 'shoes' | 'extra'
 
 /** Each rig part's layers, back to front. */
 export const PART_LAYERS: Record<RigPart, readonly Layer[]> = {
@@ -12,6 +12,8 @@ export const PART_LAYERS: Record<RigPart, readonly Layer[]> = {
   body: ['base', 'bottom', 'top'],
   belly: [],
   bodyFront: ['top'],
+  // Hats, glasses and headphones: over the face (TracedRig draws headFront after the eyes).
+  headFront: ['extra'],
   armLeft: ['base', 'top'],
   armRight: ['base', 'top'],
   // Shoes under the bottom's legs, so pants hems sit over the tops of the shoes and socks.
@@ -30,8 +32,14 @@ interface LayerSpec {
 export function kidLayers(kid: Kid, look: KidLook): Partial<Record<Layer, LayerSpec>> {
   const hair = findHair(look.hair)
   // Clothes, and the bits of skin some tops show (the jersey's and raincoat's necklines).
-  const cloth = (file: PieceFile | undefined, color: string): LayerSpec | undefined =>
-    file ? { file, keys: { cloth: K.cloth, skin: K.skin }, targets: { cloth: color, skin: look.skin } } : undefined
+  // Star Shop pieces (fixed) keep their own colors: only the skin they show is recolored.
+  const cloth = (item: ClothItem | undefined, color: string): LayerSpec | undefined =>
+    item?.file
+      ? item.fixed
+        ? { file: item.file, keys: { skin: K.skin }, targets: { skin: look.skin } }
+        : { file: item.file, keys: { cloth: K.cloth, skin: K.skin }, targets: { cloth: color, skin: look.skin } }
+      : undefined
+  const extra = findExtra(look.extra)
   // Hair, and the bits of skin some hair pieces have between their strands.
   const hairLayer = (file: PieceFile | undefined): LayerSpec | undefined =>
     file ? { file, keys: { hair: K.hair, skin: K.skin }, targets: { hair: look.hairColor, skin: look.skin } } : undefined
@@ -46,9 +54,10 @@ export function kidLayers(kid: Kid, look: KidLook): Partial<Record<Layer, LayerS
     },
     face: { file: `face-${kid}`, keys: { skin: K.skin }, targets: { skin: look.skin } },
     hairFront: hairLayer(hair?.front),
-    bottom: cloth(findBottom(look.bottom)?.file, look.bottomColor),
-    top: cloth(findTop(look.top)?.file, look.topColor),
-    shoes: cloth(findShoes(look.shoes)?.file, look.shoesColor),
+    bottom: cloth(findBottom(look.bottom), look.bottomColor),
+    top: cloth(findTop(look.top), look.topColor),
+    shoes: cloth(findShoes(look.shoes), look.shoesColor),
+    extra: extra && { file: extra.file, keys: {}, targets: {} },
   }
 }
 

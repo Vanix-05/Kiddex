@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Companion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
-import { ClothThumb, EyeThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
-import type { EyeStyle } from '../../../companions/wardrobe/items'
+import { ClothThumb, EyeThumb, ExtraThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
+import { findExtra, type EyeStyle } from '../../../companions/wardrobe/items'
 import { Icon } from '../../../components/Icon/Icon'
 import { lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
 import type { LobbyStudent } from '../useLobbyCast'
@@ -62,7 +62,7 @@ export function DressUp({
   backLabel?: string
 }) {
   const avatar = student.avatar
-  const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, onSave })
+  const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, owned: student.owned, onSave })
   const slot = clothSlot(d.tab)
   const [initialSavedLooks] = useState(() => readSavedLooks(student.look))
   const [savedLooks, setSavedLooks] = useState<(Look | null)[]>(initialSavedLooks.slots)
@@ -107,6 +107,8 @@ export function DressUp({
       const color = slot === 'top' ? d.kid.topColor : slot === 'bottom' ? d.kid.bottomColor : d.kid.shoesColor
       return <ClothThumb className={styles.thumb} slot={slot} id={item.id} color={color} />
     }
+    // The kid's art extras (cap, sunglasses, Star Shop hats ...): a picture of the piece.
+    if (d.side === 'you' && findExtra(item.id)) return <ExtraThumb className={styles.thumb} id={item.id} />
     const icon = EXTRA_ICONS[item.id]
     return icon ? <RoomIcon name={icon} size={44} /> : <span className={styles.noneDot} />
   }
@@ -209,7 +211,11 @@ export function DressUp({
             ) : d.lockedTap ? (
               <span className={styles.lockNote} role="status">
                 <RoomIcon name="lock" size={16} />
-                {d.lockedTap.badge ? 'Earn it at the Health Center!' : `${d.lockedTap.label} unlocks at Lv ${d.lockedTap.level}. Keep playing!`}
+                {d.lockedTap.badge
+                  ? 'Earn it at the Health Center!'
+                  : d.lockedTap.stars
+                    ? `Buy it in the Star Shop for ${d.lockedTap.stars} stars!`
+                    : `${d.lockedTap.label} unlocks at Lv ${d.lockedTap.level}. Keep playing!`}
               </span>
             ) : (
               <span className={styles.headTab}>{TAB_LOOK[d.tab].label}</span>
@@ -251,7 +257,15 @@ export function DressUp({
                     type="button"
                     className={entry.locked ? `${styles.tile} ${styles.tileLocked}` : entry.picked ? `${styles.tile} ${styles.tileOn}` : styles.tile}
                     aria-pressed={entry.picked}
-                    aria-label={entry.locked ? (entry.item.badge ? `${entry.item.label}, finish the Health Center to get it` : `${entry.item.label}, unlocks at level ${entry.item.level}`) : entry.item.label}
+                    aria-label={
+                      entry.locked
+                        ? entry.item.badge
+                          ? `${entry.item.label}, finish the Health Center to get it`
+                          : entry.item.stars
+                            ? `${entry.item.label}, ${entry.item.stars} stars in the Star Shop`
+                            : `${entry.item.label}, unlocks at level ${entry.item.level}`
+                        : entry.item.label
+                    }
                     onClick={() => d.pickStyle(entry)}
                   >
                     <span className={entry.locked ? `${styles.tilePic} ${styles.tilePicLocked}` : styles.tilePic}>{picture(entry)}</span>
@@ -259,7 +273,7 @@ export function DressUp({
                     {entry.locked && (
                       <span className={styles.lockBadge}>
                         <RoomIcon name="lock" size={16} />
-                        {entry.item.badge ? 'Earn' : `Lv ${entry.item.level}`}
+                        {entry.item.badge ? 'Earn' : entry.item.stars ? `★ ${entry.item.stars}` : `Lv ${entry.item.level}`}
                       </span>
                     )}
                   </button>

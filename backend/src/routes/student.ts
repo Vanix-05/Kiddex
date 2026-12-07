@@ -6,6 +6,11 @@
 //   PUT   /api/student/setup             { avatar, buddy, buddyName }  → { student }
 //   PATCH /api/student/me                any of { look, name, nameShown, buddyName, seenIntroClip, seenBridgeCutscene } → { student }
 //                                         look: 403 ITEM_LOCKED (a level item too early, or a building item not earned)
+//                                         look: 403 STAR_ITEM_NOT_OWNED (a Star Shop item not bought yet)
+//   POST  /api/student/shop/buy    { id }  (Student token) → { student, starsLeft }  buys one Star Shop item
+//                                         404 NOT_FOUND unknown item; 409 NOT_FOR_SALE / OWNED / NOT_ENOUGH_STARS
+//   PUT   /api/student/room        { placed: [{ id, x, y, turn }] } → { student }  My Room furniture layout
+//                                         403 FURNITURE_LOCKED (not free, not unlocked by level, not bought)
 //   POST  /api/student/buildings/:building/finish  (Student token) → { student }  saves that building's badge (once)
 //                                         404 NOT_FOUND for an unknown building
 //                                         name: 400 BAD_NAME / NAME_NOT_KIND (src/content/studentName.ts)
@@ -23,7 +28,8 @@ import { checkName, MAX_NAME } from "../content/studentName";
 import { nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
-import { addStudentBadge, studentBadges, studentLoginStore, studentProfile, studentXp, updateStudentProfile } from "../students/studentStore";
+import { addStudentBadge, buyShopItemOnce, studentBadges, studentLoginStore, studentProfile, studentShopState, studentXp, updateStudentProfile } from "../students/studentStore";
+import { ROOM_MAX_TILES, SHOP_ITEMS, buyProblem, canUseFurniture, isShopItem, starItemIn } from "../content/shop";
 import { levelFromXp } from "../games/rewards";
 
 export const studentRouter = Router();
@@ -164,6 +170,12 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
     const missing = badgeItemIn(patch.look, badges);
     if (missing) throw new AppError(403, "ITEM_LOCKED", `Finish the ${BUILDING_NAMES[missing.badge]} to get that one!`);
   }
+  // Star Shop looks (big bow, party top, ...): only once bought.
+  if (patch.look && starItemIn(patch.look, [])) {
+    const shop = await studentShopState(id);
+    if (!shop) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+    if (starItemIn(patch.look, shop.owned)) throw new AppError(403, "STAR_ITEM_NOT_OWNED", "Get that one in the Star Shop first!");
+  }
   const { name: typed, ...rest } = patch;
   const changes: typeof rest & { name?: string } = rest;
   if (typed !== undefined) {
@@ -189,5 +201,59 @@ studentRouter.post("/api/student/buildings/:building/finish", ...ownData, async 
   const student = await addStudentBadge(currentStudentId(req), building);
   if (!student) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
   console.log(`[students] building finished: ${building}`);
+  res.json({ student });
+});
+
+// ---------- Star Shop (My Room) ----------
+
+const BuyBody = z.object({ id: z.string().max(40) }).strict();
+
+const BUY_MESSAGES = {
+  NOT_FOR_SALE: "That one isn’t sold: it unlocks by itself.",
+  OWNED: "You already have that one!",
+  NOT_ENOUGH_STARS: "Not enough stars yet. Win more in your games!",
+} as const;
+
+studentRouter.post("/api/student/shop/buy", ...ownData, async (req, res) => {
+  const { id: itemId } = parse(BuyBody, req.body);
+  if (!isShopItem(itemId)) throw new AppError(404, "NOT_FOUND", "That item isn’t in the Star Shop.");
+  const id = currentStudentId(req);
+  // Two tries: if another tap spent stars in between, read again and check again.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const shop = await studentShopState(id);
+    if (!shop) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+    const problem = buyProblem(itemId, shop.owned, shop.starsLeft);
+    if (problem) throw new AppError(409, problem, BUY_MESSAGES[problem]);
+    const price = (SHOP_ITEMS[itemId] as { stars?: number }).stars!;
+    if (await buyShopItemOnce(id, itemId, price, shop.starsSpent)) {
+      const student = await studentProfile(id);
+      if (!student) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+      console.log(`[students] star shop: bought ${itemId}`);
+      res.json({ student, starsLeft: shop.starsLeft - price });
+      return;
+    }
+  }
+  throw new AppError(409, "TRY_AGAIN", "Something changed. Please tap Buy again.");
+});
+
+const tile = z.number().finite().min(0).max(ROOM_MAX_TILES);
+const RoomBody = z
+  .object({
+    placed: z
+      .array(z.object({ id: z.string().max(40), x: tile, y: tile, turn: z.union([z.literal(0), z.literal(1)]) }).strict())
+      .max(Object.keys(SHOP_ITEMS).length),
+  })
+  .strict();
+
+studentRouter.put("/api/student/room", ...ownData, async (req, res) => {
+  const { placed } = parse(RoomBody, req.body);
+  if (new Set(placed.map((p) => p.id)).size !== placed.length) throw badRequest("Each piece can be placed once.");
+  const id = currentStudentId(req);
+  const shop = await studentShopState(id);
+  if (!shop) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+  const level = levelFromXp(shop.xp).level;
+  const locked = placed.find((p) => !canUseFurniture(p.id, level, shop.owned));
+  if (locked) throw new AppError(403, "FURNITURE_LOCKED", "That one isn’t yours yet. Check the Star Shop!");
+  const student = await updateStudentProfile(id, { room: placed });
   res.json({ student });
 });

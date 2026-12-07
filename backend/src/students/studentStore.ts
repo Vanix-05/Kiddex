@@ -56,6 +56,10 @@ export interface StudentProfile {
   seenBridgeCutscene: boolean;
   /** Island buildings finished ("health", ...): their Dress Up items are unlocked. */
   badges: string[];
+  /** Star Shop items bought (src/content/shop.ts ids). */
+  owned: string[];
+  /** My Room furniture layout (null = the starting layout). */
+  room: Prisma.JsonValue | null;
 }
 
 const PROFILE_FIELDS = {
@@ -70,6 +74,8 @@ const PROFILE_FIELDS = {
   seenIntroClip: true,
   seenBridgeCutscene: true,
   badges: true,
+  owned: true,
+  room: true,
 } satisfies Prisma.StudentSelect;
 
 type ProfileRow = Prisma.StudentGetPayload<{ select: typeof PROFILE_FIELDS }>;
@@ -105,4 +111,27 @@ export async function addStudentBadge(id: string, badge: string): Promise<Studen
 export async function updateStudentProfile(id: string, data: Prisma.StudentUpdateInput): Promise<StudentProfile> {
   const row = await fromDb(() => prisma.student.update({ where: { id }, data, select: PROFILE_FIELDS }));
   return toProfile(row);
+}
+
+// ---------- Star Shop ----------
+
+/** What buying and decorating need: the level (from XP), the stars left and what's owned. Null if they're gone. */
+export async function studentShopState(id: string): Promise<{ xp: number; starsLeft: number; starsSpent: number; owned: string[] } | null> {
+  const row = await fromDb(() => prisma.student.findUnique({ where: { id, removedAt: null }, select: { xp: true, stars: true, starsSpent: true, owned: true } }));
+  return row && { xp: row.xp, starsLeft: Math.max(0, row.stars - row.starsSpent), starsSpent: row.starsSpent, owned: row.owned };
+}
+
+/**
+ * Buys one item: adds its price to starsSpent and the item to owned, in one write
+ * that only happens if nothing changed since `spentBefore` was read (two taps or
+ * two tabs at once can't spend the same stars twice). False = it changed: try again.
+ */
+export async function buyShopItemOnce(id: string, itemId: string, price: number, spentBefore: number): Promise<boolean> {
+  const { count } = await fromDb(() =>
+    prisma.student.updateMany({
+      where: { id, removedAt: null, starsSpent: spentBefore, NOT: { owned: { has: itemId } } },
+      data: { starsSpent: { increment: price }, owned: { push: itemId } },
+    }),
+  );
+  return count === 1;
 }

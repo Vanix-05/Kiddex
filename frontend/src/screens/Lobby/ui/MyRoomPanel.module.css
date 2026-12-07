@@ -1582,3 +1582,12 @@
     bottom: 122px;
   }
 }
+
+/* Furniture pictures in My Furniture (Gemini art). */
+.furnitureArt {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}

@@ -2,7 +2,7 @@
  * Locker furniture catalog, free floor placement validation, solid collision
  * extraction, and per-student localStorage persistence.
  */
-import type { RoomIconName } from '../ui/roomIcons'
+import { SHOP_ITEMS, type FurnitureId } from '../shop/shopItems'
 import { findLockerPath } from './lockerPathfind'
 import {
   LOCKER_RD,
@@ -15,17 +15,16 @@ import {
   type LockerRect,
 } from './lockerRoom'
 
-export type FurnitureId = 'stool' | 'smallPlant' | 'lowShelf' | 'rug'
-export type FurnitureTurn = 0 | 1 | 2 | 3
+export type { FurnitureId }
+/** 0 = as drawn (front faces down-left), 1 = flipped left-right (front faces down-right). */
+export type FurnitureTurn = 0 | 1
 
 export interface FurnitureCatalogItem {
   id: FurnitureId
-  label: string
-  icon: RoomIconName
   kind: 'solid' | 'rug'
-  /** Width (along x when turn is 0 or 2) in floor tiles. */
+  /** Width (along x when turn is 0) in floor tiles. */
   w: number
-  /** Depth (along y when turn is 0 or 2) in floor tiles. */
+  /** Depth (along y when turn is 0) in floor tiles. */
   d: number
 }
 
@@ -35,81 +34,56 @@ export interface PlacedFurniture {
   x: number
   /** Center Y in floor tiles. */
   y: number
-  /** 0..3 quarter-turns. */
   turn: FurnitureTurn
 }
 
 export interface LockerRoomSavedState {
+  /** Furniture this Student may place (free, unlocked by level, or bought): worked out from the session. */
   owned: FurnitureId[]
   placed: PlacedFurniture[]
   namesVisible: boolean
 }
 
+/** Each piece's floor footprint. Names, prices and pictures: shop/shopItems.ts. */
 export const FURNITURE_CATALOG: Record<FurnitureId, FurnitureCatalogItem> = {
-  stool: {
-    id: 'stool',
-    label: 'Wooden stool',
-    icon: 'beanbag',
-    kind: 'solid',
-    w: 0.9,
-    d: 0.9,
-  },
-  smallPlant: {
-    id: 'smallPlant',
-    label: 'Small plant',
-    icon: 'plant',
-    kind: 'solid',
-    w: 0.9,
-    d: 0.9,
-  },
-  lowShelf: {
-    id: 'lowShelf',
-    label: 'Low shelf',
-    icon: 'books',
-    kind: 'solid',
-    w: 1.9,
-    d: 0.85,
-  },
-  rug: {
-    id: 'rug',
-    label: 'Cream rug',
-    icon: 'sofa',
-    kind: 'rug',
-    w: 2.6,
-    d: 1.9,
-  },
+  rug: { id: 'rug', kind: 'rug', w: 2.6, d: 1.9 },
+  banig: { id: 'banig', kind: 'rug', w: 2.4, d: 1.5 },
+  stool: { id: 'stool', kind: 'solid', w: 0.9, d: 0.9 },
+  plant: { id: 'plant', kind: 'solid', w: 0.9, d: 0.9 },
+  bookshelf: { id: 'bookshelf', kind: 'solid', w: 1.9, d: 0.8 },
+  chest: { id: 'chest', kind: 'solid', w: 1.4, d: 0.9 },
+  beanbag: { id: 'beanbag', kind: 'solid', w: 1.2, d: 1.2 },
+  bench: { id: 'bench', kind: 'solid', w: 1.9, d: 0.9 },
 }
 
-export const FURNITURE_ORDER: readonly FurnitureId[] = ['stool', 'smallPlant', 'lowShelf', 'rug']
+export const FURNITURE_ORDER: readonly FurnitureId[] = ['rug', 'stool', 'plant', 'bookshelf', 'chest', 'banig', 'beanbag', 'bench']
 
-/** Starter items owned on day 1 (lowShelf starts unlocked in tray; stool + smallPlant start near walls). */
-export const STARTER_OWNED_FURNITURE: readonly FurnitureId[] = ['stool', 'smallPlant', 'lowShelf']
+/** Free from day 1. */
+export const STARTER_OWNED_FURNITURE: readonly FurnitureId[] = ['rug', 'stool']
 
-/** Default layout keeps the middle clear and leaves out the optional rug. */
-export const DEFAULT_PLACED_FURNITURE: readonly PlacedFurniture[] = [
-  { id: 'stool', x: 8.6, y: 1.8, turn: 0 },
-  { id: 'smallPlant', x: 1.1, y: 7.4, turn: 0 },
-]
+/** Default layout keeps the middle clear. */
+export const DEFAULT_PLACED_FURNITURE: readonly PlacedFurniture[] = [{ id: 'stool', x: 8.6, y: 1.8, turn: 0 }]
 
 const FLOOR_WALL_MARGIN = 0.08
 const STORAGE_PREFIX = 'kiddex.locker.room.v1:'
 
 export function isFurnitureId(value: unknown): value is FurnitureId {
-  return value === 'stool' || value === 'smallPlant' || value === 'lowShelf' || value === 'rug'
+  return typeof value === 'string' && Object.hasOwn(SHOP_ITEMS, value) && SHOP_ITEMS[value as keyof typeof SHOP_ITEMS].kind === 'furniture'
 }
 
 export function snapCoord(v: number): number {
   return Math.round(v * 8) / 8
 }
 
+/** Flip left-right (each picture has one side: a quarter turn shows the same piece mirrored). */
 export function nextTurn(turn: FurnitureTurn): FurnitureTurn {
-  return ((turn + 1) % 4) as FurnitureTurn
+  return turn === 0 ? 1 : 0
 }
 
-/** Footprint dimensions in tile X/Y accounting for quarter-turn rotation. */
+/** Footprint dimensions in tile X/Y: flipped, the long side runs along y. */
 export function rotatedSize(id: FurnitureId, turn: FurnitureTurn): { w: number; d: number } {
   const def = FURNITURE_CATALOG[id]
-  return turn % 2 === 1 ? { w: def.d, d: def.w } : { w: def.w, d: def.d }
+  return turn === 1 ? { w: def.d, d: def.w } : { w: def.w, d: def.d }
 }
 
 /** Floor bounding box in tile coordinates for a placed or previewed furniture piece. */
@@ -245,7 +219,27 @@ export function defaultLockerRoomState(): LockerRoomSavedState {
 }
 
 function sanitizeTurn(val: unknown): FurnitureTurn {
-  return val === 1 || val === 2 || val === 3 ? val : 0
+  // Older saves had 4 turns: odd ones are the flipped side.
+  return val === 1 || val === 3 ? 1 : 0
+}
+
+/**
+ * A saved layout (the server's or this browser's) with only pieces this Student may
+ * place, each once, where it fits. Null when `raw` isn't a list (nothing saved yet).
+ */
+export function cleanPlacedList(raw: unknown, canUse: (id: FurnitureId) => boolean = () => true): PlacedFurniture[] | null {
+  if (!Array.isArray(raw)) return null
+  const placed: PlacedFurniture[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue
+    const e = entry as Partial<PlacedFurniture>
+    if (!isFurnitureId(e.id) || !canUse(e.id) || placed.some((p) => p.id === e.id)) continue
+    if (typeof e.x !== 'number' || !Number.isFinite(e.x)) continue
+    if (typeof e.y !== 'number' || !Number.isFinite(e.y)) continue
+    const candidate: PlacedFurniture = { id: e.id, x: snapCoord(e.x), y: snapCoord(e.y), turn: sanitizeTurn(e.turn) }
+    if (canPlaceFurniture(candidate, placed)) placed.push(candidate)
+  }
+  return placed
 }
 
 export function readLockerRoomState(storageKey: string): LockerRoomSavedState {

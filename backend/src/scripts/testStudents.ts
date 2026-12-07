@@ -19,6 +19,7 @@ import { requireTeacher } from "../auth/requireTeacher";
 import { hashPassword } from "../auth/passwords";
 import { makeStudentToken, makeTeacherToken, readAdminToken, readStudentToken, readTeacherToken } from "../auth/tokens";
 import { AVATARS, BADGE_ITEMS, BUDDY_IDS, LOCKED_ITEMS, LOOK_ITEMS, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
+import { SHOP_ITEMS, STAR_LOOK_ITEMS, buyProblem, canUseFurniture, isShopItem, starItemIn } from "../content/shop";
 import { MAX_NAME, MIN_NAME } from "../content/studentName";
 import { AppError } from "../middleware/AppError";
 import { dueDateFromText, dueDateText } from "../sections/dueDate";
@@ -146,6 +147,7 @@ async function main() {
   await adminStatsChecks();
   sameAsFrontendChecks();
   lockedItemChecks();
+  shopChecks();
   await removeWalkthrough();
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
@@ -363,15 +365,51 @@ function lockedItemChecks() {
   check("building: unknown buildings are not", !isBuilding("space") && !isBuilding("__proto__"));
   check("locked: nothing locked in an empty look", lockedItemIn({}, 1) === null);
   check("locked: a free extra is fine at level 1", lockedItemIn({ youExtra: "glasses" }, 1) === null);
-  check("locked: the cap needs level 3", lockedItemIn({ youExtra: "cap" }, 2)?.level === 3);
-  check("locked: the cap is fine at level 3", lockedItemIn({ youExtra: "cap" }, 3) === null);
-  check("locked: the crown needs level 10", lockedItemIn({ youExtra: "crown" }, 9)?.level === 10);
+  check("locked: the cap needs level 2", lockedItemIn({ youExtra: "cap" }, 1)?.level === 2);
+  check("locked: the cap is fine at level 2", lockedItemIn({ youExtra: "cap" }, 2) === null);
+  check("locked: the crown needs level 5", lockedItemIn({ youExtra: "crown" }, 4)?.level === 5);
+  check("locked: the raincoat needs level 3", lockedItemIn({ top: "raincoat" }, 2)?.level === 3);
   check(
     "locked: every locked item is a real look item",
     Object.entries(LOCKED_ITEMS).every(([key, levels]) =>
       Object.keys(levels ?? {}).every((id) => (LOOK_ITEMS[key as keyof typeof LOOK_ITEMS] as readonly string[]).includes(id)),
     ),
   );
+}
+
+// ---------- Star Shop ----------
+
+function shopChecks() {
+  check("shop: nothing to buy in an empty look", starItemIn({}, []) === null);
+  check("shop: the bucket hat must be bought", starItemIn({ youExtra: "buckethat" }, [])?.id === "buckethat");
+  check("shop: the party top must be bought", starItemIn({ top: "partytop" }, ["buckethat"])?.id === "partytop");
+  check("shop: bought looks are fine", starItemIn({ youExtra: "buckethat", top: "partytop", shoes: "starsneakers" }, ["buckethat", "partytop", "starsneakers"]) === null);
+  check("shop: free looks are fine", starItemIn({ youExtra: "glasses", top: "hoodie" }, []) === null);
+  check("shop: every Star Shop look is a real look item", Object.entries(STAR_LOOK_ITEMS).every(([key, ids]) => ids!.every((id) => (LOOK_ITEMS[key as keyof typeof LOOK_ITEMS] as readonly string[]).includes(id))));
+  check("shop: every Star Shop look has a price", Object.values(STAR_LOOK_ITEMS).every((ids) => ids!.every((id) => !!(SHOP_ITEMS[id] as { stars?: number }).stars)));
+  check("shop: free furniture is free", canUseFurniture("rug", 1, []) && canUseFurniture("stool", 1, []));
+  check("shop: level furniture waits for the level", !canUseFurniture("plant", 1, []) && canUseFurniture("plant", 2, []));
+  check("shop: star furniture must be bought", !canUseFurniture("bench", 99, []) && canUseFurniture("bench", 1, ["bench"]));
+  check("shop: looks and unknown ids are not furniture", !canUseFurniture("buckethat", 9, ["buckethat"]) && !canUseFurniture("sofa", 9, []) && !canUseFurniture("__proto__", 9, []));
+  check("shop: unknown ids are not shop items", !isShopItem("sofa") && !isShopItem("__proto__") && !isShopItem("toString"));
+  check("shop: can't buy a free or level item", buyProblem("rug", [], 99) === "NOT_FOR_SALE" && buyProblem("plant", [], 99) === "NOT_FOR_SALE");
+  check("shop: can't buy twice", buyProblem("bench", ["bench"], 99) === "OWNED");
+  check("shop: needs enough stars", buyProblem("bench", [], 14) === "NOT_ENOUGH_STARS" && buyProblem("bench", [], 15) === null);
+
+  // The frontend's copy (shop/shopItems.ts) has the same items, prices and levels.
+  const shopFile = path.resolve(__dirname, "../../../frontend/src/screens/Lobby/shop/shopItems.ts");
+  if (!fs.existsSync(shopFile)) {
+    console.log("SKIP  Star Shop vs frontend (no frontend folder next to the backend)");
+    return;
+  }
+  const front = fs.readFileSync(shopFile, "utf8");
+  const frontItems = Object.fromEntries(
+    [...front.matchAll(/^\s*(\w+): \{ id: '(\w+)'[^}]*?kind: '(\w+)'(?:, stars: (\d+))?(?:, level: (\d+))?/gm)].map((m) => [
+      m[1],
+      { kind: m[3], ...(m[4] ? { stars: Number(m[4]) } : {}), ...(m[5] ? { level: Number(m[5]) } : {}) },
+    ]),
+  );
+  check("same as frontend: Star Shop items", JSON.stringify(frontItems) === JSON.stringify(SHOP_ITEMS), JSON.stringify(frontItems));
 }
 
 // ---------- Remove, Restore and Delete forever (database walkthrough) ----------

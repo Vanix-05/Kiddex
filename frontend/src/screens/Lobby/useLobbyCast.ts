@@ -22,6 +22,10 @@ export interface LobbyStudent {
   look: Look
   /** Island buildings finished ("health", ...): their Dress Up items are unlocked. None = none yet. */
   badges?: readonly string[]
+  /** Star Shop items bought: their Dress Up looks and furniture are unlocked. None = none yet. */
+  owned?: readonly string[]
+  /** My Room's furniture layout from the server (null / unset = the starting layout, or this browser's). */
+  room?: unknown
 }
 
 /**

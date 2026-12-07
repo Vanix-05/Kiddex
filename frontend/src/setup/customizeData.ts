@@ -49,6 +49,8 @@ export interface CustomizeItem {
   level?: number
   /** Dress Up only: earned by finishing this island building (unset = not a building reward). */
   badge?: 'health'
+  /** Dress Up only: bought in the Star Shop for this many stars (the backend's SHOP_ITEMS has the same price). */
+  stars?: number
 }
 
 /**
@@ -158,10 +160,12 @@ const top: CustomizeItem[] = [
   // My Room Dress Up only.
   { id: 'jersey', label: 'Jersey', room: true },
   { id: 'sailor', label: 'Sailor', room: true },
-  // Locked for now: its puffy sleeves still break when the kid waves (to be fixed).
-  { id: 'raincoat', label: 'Raincoat', room: true, level: 4 },
+  // Its puffy sleeves still break a little when the kid waves (a slim-sleeve redraw is planned).
+  { id: 'raincoat', label: 'Raincoat', room: true, level: 3 },
   // Earned in the Health Center (island building): always white, no top color.
   { id: 'doctorcoat', label: 'Doctor coat', room: true, badge: 'health' },
+  // Star Shop: its own colors, no top color.
+  { id: 'partytop', label: 'Party top', room: true, stars: 15 },
 ]
 
 /** Bottoms. Shorts are the body's own shorts (they take the bottom color too). */
@@ -185,6 +189,8 @@ const shoes: CustomizeItem[] = [
   { id: 'tsinelas', label: 'Tsinelas', room: true },
   { id: 'rainboots', label: 'Rain boots', room: true },
   { id: 'bunnyslippers', label: 'Bunny slippers', room: true },
+  // Star Shop: its own colors, no shoes color.
+  { id: 'starsneakers', label: 'Star sneakers', room: true, stars: 20 },
 ]
 
 const youExtra: CustomizeItem[] = [
@@ -192,11 +198,16 @@ const youExtra: CustomizeItem[] = [
   { id: 'glasses', label: 'Glasses', icon: '👓', accessory: 'glasses' },
   { id: 'starClip', label: 'Star clip', icon: '⭐', accessory: 'starClip' },
   { id: 'flower', label: 'Flower', icon: '🌼', accessory: 'flowerYellow' },
-  // My Room Dress Up only, each from a level (same levels as the backend's LOCKED_ITEMS).
-  { id: 'cap', label: 'Cap', accessory: 'cap', room: true, level: 3 },
-  { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 5 },
-  { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 7 },
-  { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 10 },
+  // My Room Dress Up only. The kid wears these as art pieces (companions/wardrobe/items.ts EXTRAS), not drawn accessories.
+  // From a level (same levels as the backend's LOCKED_ITEMS):
+  { id: 'cap', label: 'Cap', accessory: null, room: true, level: 2 },
+  { id: 'sunglasses', label: 'Sunglasses', accessory: null, room: true, level: 3 },
+  { id: 'headphones', label: 'Headphones', accessory: null, room: true, level: 4 },
+  { id: 'crown', label: 'Crown', accessory: null, room: true, level: 5 },
+  // Bought in the Star Shop (same prices as the backend's SHOP_ITEMS):
+  { id: 'bigbow', label: 'Big bow', accessory: null, room: true, stars: 5 },
+  { id: 'flowercrown', label: 'Flower crown', accessory: null, room: true, stars: 10 },
+  { id: 'buckethat', label: 'Bucket hat', accessory: null, room: true, stars: 12 },
 ]
 
 // ---------- Buddy ----------
@@ -219,10 +230,10 @@ const buddyExtra: CustomizeItem[] = [
   { id: 'flower', label: 'Flower', icon: '🌸', accessory: 'flowerPink' },
   // My Room Dress Up only: the kid's extras fit buddies too (same levels as the backend's LOCKED_ITEMS).
   { id: 'glasses', label: 'Glasses', accessory: 'glasses', room: true },
-  { id: 'cap', label: 'Cap', accessory: 'cap', room: true, level: 3 },
-  { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 5 },
-  { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 7 },
-  { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 10 },
+  { id: 'cap', label: 'Cap', accessory: 'cap', room: true, level: 2 },
+  { id: 'sunglasses', label: 'Sunglasses', accessory: 'sunglasses', room: true, level: 3 },
+  { id: 'headphones', label: 'Headphones', accessory: 'headphones', room: true, level: 4 },
+  { id: 'crown', label: 'Crown', accessory: 'crown', room: true, level: 5 },
   // Earned in the Health Center (island building).
   { id: 'stethoscope', label: 'Stethoscope', accessory: 'stethoscope', room: true, badge: 'health' },
 ]
@@ -267,9 +278,9 @@ export function roomItemsFor(key: LookKey, kid: Avatar): CustomizeItem[] {
   return list
 }
 
-/** Whether a Student at this level can wear an item (items with no level are free). */
-export const isUnlocked = (item: CustomizeItem, level: number, badges: readonly string[] = []) =>
-  (!item.level || level >= item.level) && (!item.badge || badges.includes(item.badge))
+/** Whether a Student at this level can wear an item (items with no level, badge or price are free). */
+export const isUnlocked = (item: CustomizeItem, level: number, badges: readonly string[] = [], owned: readonly string[] = []) =>
+  (!item.level || level >= item.level) && (!item.badge || badges.includes(item.badge)) && (!item.stars || owned.includes(item.id))
 
 // ---------- Tabs ----------
 
@@ -388,6 +399,8 @@ export function kidLook(look: Look, kid: Avatar): KidLook {
     skin: findItem('skin', look.skin)?.swatch,
     eyeColor: swatchOf('eyeColor', pick('eyeColor')),
     eyes: pick('eyes') as EyeStyle,
+    // Art extras (cap, sunglasses, ...): drawn as a wardrobe piece. Code-drawn ones (glasses, ...) stay accessories.
+    extra: findItem('youExtra', look.youExtra)?.accessory === null && look.youExtra !== 'none' ? look.youExtra : undefined,
   }
 }
 

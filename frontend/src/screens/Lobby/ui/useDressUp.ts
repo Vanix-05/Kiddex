@@ -66,6 +66,7 @@ export function useDressUp({
   saved,
   level,
   badges = [],
+  owned = [],
   onSave,
 }: {
   avatar: Avatar
@@ -73,6 +74,8 @@ export function useDressUp({
   level: number
   /** Island buildings finished: their items are unlocked. */
   badges?: readonly string[]
+  /** Star Shop items bought: their Dress Up items are unlocked. */
+  owned?: readonly string[]
   onSave: (look: Look) => void
 }) {
   const [side, setSideState] = useState<DressUpSide>('you')
@@ -96,11 +99,13 @@ export function useDressUp({
   }
 
   const list = (key: LookKey): DressUpItem[] =>
-    roomItemsFor(key, avatar).map((item) => ({ item, picked: item.id === pickedId(key), locked: !isUnlocked(item, level, badges) }))
+    roomItemsFor(key, avatar).map((item) => ({ item, picked: item.id === pickedId(key), locked: !isUnlocked(item, level, badges, owned) }))
 
   const styles = list(style)
   // Bald: no hair, so no hair color.
-  const colors = color && !(tab === 'hair' && pickedId('hairStyle') === 'bald') && !(tab === 'top' && pickedId('top') === 'doctorcoat') ? list(color) : []
+  // The doctor coat and the Star Shop's party top and star sneakers keep their own colors.
+  const ownColors = (tab === 'top' && ['doctorcoat', 'partytop'].includes(pickedId('top'))) || (tab === 'shoes' && pickedId('shoes') === 'starsneakers')
+  const colors = color && !(tab === 'hair' && pickedId('hairStyle') === 'bald') && !ownColors ? list(color) : []
 
   const pick = (key: LookKey, entry: DressUpItem) => {
     if (entry.locked) {

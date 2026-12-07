@@ -5,16 +5,16 @@
  * - Color-matched lockers (Dress Up teal family, Star Shop slate-blue family)
  *   with open/closed vented doors (closed completely hides interior) and
  *   togglable floating labels
- * - Movable KIDDEX furniture (stool, small plant, low shelf, optional rug) +
+ * - Movable furniture (Gemini pictures, shop/shopItems.ts FURNITURE_ART) +
  *   Decorate placement preview & selection highlights
  */
-import { Container, Graphics, Matrix, Polygon, Text } from 'pixi.js'
+import { Assets, Container, Graphics, Matrix, Polygon, Sprite, Text, Texture } from 'pixi.js'
 import type { Projection } from '../game/projection'
 import { OUTLINE, box, flat, shade, type Scene } from '../game/scene'
+import { FURNITURE_ART, type FurnitureId } from '../shop/shopItems'
 import {
   FURNITURE_CATALOG,
   furnitureBounds,
-  type FurnitureTurn,
   type PlacedFurniture,
 } from './lockerFurniture'
 import {
@@ -819,6 +819,24 @@ function drawOpenVentedDoor(
 
 // ---------- Decorate Furniture & Placement Previews ----------
 
+/** Downloaded furniture pictures (shared by every room). */
+const furnitureTextures = new Map<FurnitureId, Texture>()
+
+/** Starts downloading every furniture picture (the room draws a piece once its picture is in). */
+export function preloadFurnitureArt(): Promise<void> {
+  return Promise.all(
+    (Object.keys(FURNITURE_ART) as FurnitureId[]).map((id) =>
+      furnitureTextures.has(id)
+        ? undefined
+        : Assets.load<Texture>(FURNITURE_ART[id]).then((t) => void furnitureTextures.set(id, t)),
+    ),
+  ).then(() => {})
+}
+
+/**
+ * One piece of furniture: its Gemini picture, as wide on screen as its floor footprint,
+ * standing on the footprint's front corner. Flipped (turn 1) it's mirrored left-right.
+ */
 export function drawFurnitureGraphic(
   proj: Projection,
   item: PlacedFurniture,
@@ -826,208 +844,37 @@ export function drawFurnitureGraphic(
 ): Container {
   const view = new Container()
   view.alpha = options?.alpha ?? 1
-  const g = new Graphics()
-  view.addChild(g)
+  const b = furnitureBounds(item)
+  const { P } = proj
+  const corners = [P(b.x0, b.y0), P(b.x1, b.y0), P(b.x1, b.y1), P(b.x0, b.y1)]
+  const left = Math.min(...corners.map((c) => c[0]))
+  const right = Math.max(...corners.map((c) => c[0]))
+  const bottom = Math.max(...corners.map((c) => c[1]))
+  const rug = FURNITURE_CATALOG[item.id].kind === 'rug'
 
-  if (item.id === 'rug') {
-    drawRug(g, proj, item.x, item.y, item.turn)
-  } else if (item.id === 'stool') {
-    drawWoodenStool(g, proj, item.x, item.y, item.turn)
-  } else if (item.id === 'smallPlant') {
-    drawSmallPlant(g, proj, item.x, item.y, item.turn)
-  } else if (item.id === 'lowShelf') {
-    drawLowShelf(g, proj, item.x, item.y, item.turn)
+  // A soft floor shadow under solid pieces.
+  if (!rug) {
+    const g = new Graphics()
+    g.poly(flat(...corners.map(([x, y]) => [x, y + 2] as [number, number]))).fill({ color: 0x4a2c17, alpha: 0.12 })
+    view.addChild(g)
   }
 
-  return view
-}
-
-function drawRug(g: Graphics, proj: Projection, cx: number, cy: number, turn: FurnitureTurn) {
-  const { P } = proj
-  const b = furnitureBounds({ id: 'rug', x: cx, y: cy, turn })
-  const rPad = 0.08
-  const corners = [
-    P(b.x0 + rPad, b.y0 + rPad),
-    P(b.x1 - rPad, b.y0 + rPad),
-    P(b.x1 - rPad, b.y1 - rPad),
-    P(b.x0 + rPad, b.y1 - rPad),
-  ]
-
-  // Soft floor drop shadow
-  g.poly(
-    flat(
-      P(b.x0 + rPad, b.y0 + rPad, -2),
-      P(b.x1 - rPad, b.y0 + rPad, -2),
-      P(b.x1 - rPad, b.y1 - rPad, -2),
-      P(b.x0 + rPad, b.y1 - rPad, -2),
-    ),
-  ).fill({ color: 0x4a2c17, alpha: 0.13 })
-
-  // Warm cream base + cozy inner stitch trim
-  g.poly(flat(...corners)).fill(0xfcf3df).stroke({ width: 2.3, color: OUTLINE, join: 'round' })
-
-  const inPad = 0.24
-  g.poly(
-    flat(
-      P(b.x0 + inPad, b.y0 + inPad),
-      P(b.x1 - inPad, b.y0 + inPad),
-      P(b.x1 - inPad, b.y1 - inPad),
-      P(b.x0 + inPad, b.y1 - inPad),
-    ),
-  ).stroke({ width: 1.7, color: 0xe2c79a, join: 'round' })
-
-  // Subtle geometric center diamond pattern aligned cleanly with rug direction
-  const midX = (b.x0 + b.x1) / 2
-  const midY = (b.y0 + b.y1) / 2
-  const rx = (b.x1 - b.x0) * 0.22
-  const ry = (b.y1 - b.y0) * 0.22
-  g.poly(flat(P(midX, midY - ry), P(midX + rx, midY), P(midX, midY + ry), P(midX - rx, midY)))
-    .fill(turn % 2 === 0 ? 0xf5dcb3 : 0xe9eef4)
-    .stroke({ width: 1.4, color: 0xd4b281, join: 'round' })
-}
-
-function drawWoodenStool(g: Graphics, proj: Projection, cx: number, cy: number, turn: FurnitureTurn) {
-  const { P } = proj
-  const [sx, sy] = P(cx, cy)
-  const stroke = { width: 2, color: OUTLINE, join: 'round' } as const
-
-  // Floor shadow
-  g.ellipse(sx, sy + 2, 22, 11).fill({ color: 0x4a2c17, alpha: 0.16 })
-
-  // 4 wooden legs slightly flared
-  const legOffsets: [number, number][] = [
-    [-0.25, 0.25],
-    [0.25, 0.25],
-    [0.25, -0.25],
-    [-0.25, -0.25],
-  ]
-  for (const [ox, oy] of legOffsets) {
-    const [bx, by] = P(cx + ox * 1.15, cy + oy * 1.15, 0)
-    const [tx, ty] = P(cx + ox * 0.85, cy + oy * 0.85, 22)
-    g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 5.5, color: OUTLINE, cap: 'round' })
-    g.moveTo(bx, by).lineTo(tx, ty).stroke({ width: 3.1, color: 0xb6763f, cap: 'round' })
+  const place = (tex: Texture) => {
+    const sprite = new Sprite(tex)
+    const width = (right - left) * (rug ? 1.02 : 1.08)
+    const scale = width / tex.width
+    sprite.anchor.set(0.5, 1)
+    sprite.scale.set(item.turn === 1 ? -scale : scale, scale)
+    sprite.position.set((left + right) / 2, bottom + (rug ? tex.height * scale * 0.04 : 2))
+    view.addChild(sprite)
   }
-
-  // Footrest rung crossbar rotated per turn
-  const [rA, rB] =
-    turn % 2 === 0
-      ? [P(cx - 0.24, cy + 0.24, 9), P(cx + 0.24, cy + 0.24, 9)]
-      : [P(cx + 0.24, cy - 0.24, 9), P(cx + 0.24, cy + 0.24, 9)]
-  g.moveTo(...rA).lineTo(...rB).stroke({ width: 4, color: OUTLINE, cap: 'round' })
-  g.moveTo(...rA).lineTo(...rB).stroke({ width: 2.2, color: 0xc98b52, cap: 'round' })
-
-  // Stool seat top (rounded isometric wood cushion/disk)
-  const seatH = 24
-  const [hx, hy] = P(cx, cy, seatH)
-  g.ellipse(hx, hy + 4, 21, 10.5).fill(0xb97b44).stroke(stroke)
-  g.ellipse(hx, hy, 21, 10.5).fill(0xe3a76b).stroke(stroke)
-  // Wood grain stripe oriented by turn
-  const grainAngle = turn * 0.55
-  const gx = Math.cos(grainAngle) * 11
-  const gy = Math.sin(grainAngle) * 4.5
-  g.moveTo(hx - gx, hy - gy).lineTo(hx + gx, hy + gy).stroke({ width: 1.5, color: 0xc48449, cap: 'round' })
-}
-
-function drawSmallPlant(g: Graphics, proj: Projection, cx: number, cy: number, turn: FurnitureTurn) {
-  const { P } = proj
-  const [sx, sy] = P(cx, cy)
-  const outline = { width: 2, color: OUTLINE, join: 'round' } as const
-
-  g.ellipse(sx, sy + 2, 20, 10).fill({ color: 0x4a2c17, alpha: 0.16 })
-
-  // Terracotta pot
-  const [px, py] = P(cx, cy, 0)
-  const potH = 22
-  g.poly([px - 11, py - 2, px + 11, py - 2, px + 14, py - potH, px - 14, py - potH])
-    .fill(0xd98454)
-    .stroke(outline)
-  g.roundRect(px - 15.5, py - potH - 5, 31, 8, 3).fill(0xe69868).stroke(outline)
-  g.ellipse(px, py - potH - 3, 12, 5).fill(0x7c4e2e).stroke({ width: 1.5, color: OUTLINE })
-
-  // Lush leaves rotated cleanly with `turn`
-  const angleOffset = turn * (Math.PI / 2)
-  const leaves: { dx: number; dy: number; len: number; col: number }[] = [
-    { dx: -12, dy: -22, len: 1.0, col: 0x56a345 },
-    { dx: 12, dy: -20, len: 0.95, col: 0x62b44e },
-    { dx: -6, dy: -32, len: 1.15, col: 0x72c65c },
-    { dx: 7, dy: -31, len: 1.1, col: 0x69bc54 },
-    { dx: 0, dy: -37, len: 1.2, col: 0x7fd268 },
-  ]
-  const stemX = px
-  const stemY = py - potH - 3
-  for (let i = 0; i < leaves.length; i++) {
-    const lf = leaves[(i + turn) % leaves.length]
-    const rx = Math.cos(angleOffset) * lf.dx * 0.9 + Math.sin(angleOffset) * 5
-    const tx = stemX + rx
-    const ty = stemY + lf.dy
-    g.moveTo(stemX, stemY)
-      .quadraticCurveTo((stemX + tx) / 2 - 7, (stemY + ty) / 2, tx, ty)
-      .quadraticCurveTo((stemX + tx) / 2 + 7, (stemY + ty) / 2, stemX, stemY)
-      .fill(lf.col)
-      .stroke({ width: 1.7, color: 0x3b6f30, join: 'round' })
-  }
-}
-
-function drawLowShelf(g: Graphics, proj: Projection, cx: number, cy: number, turn: FurnitureTurn) {
-  const { P } = proj
-  const b = furnitureBounds({ id: 'lowShelf', x: cx, y: cy, turn })
-  const w = b.x1 - b.x0
-  const d = b.y1 - b.y0
-  const h = 44
-
-  // Floor drop shadow
-  g.poly(
-    flat(
-      P(b.x0 - 0.04, b.y0 + 0.04, -1),
-      P(b.x1 + 0.04, b.y0 + 0.04, -1),
-      P(b.x1 + 0.04, b.y1 + 0.06, -1),
-      P(b.x0 - 0.04, b.y1 + 0.06, -1),
-    ),
-  ).fill({ color: 0x4a2c17, alpha: 0.14 })
-
-  // Outer wood cabinet box
-  box(g, proj, b.x0, b.y0, 0, w, d, h, 0xc7894f, {
-    top: 0xe3ad73,
-    right: 0xb1743e,
-    stroke: 2.2,
+  const tex = furnitureTextures.get(item.id)
+  if (tex) place(tex)
+  else void Assets.load<Texture>(FURNITURE_ART[item.id]).then((t) => {
+    furnitureTextures.set(item.id, t)
+    if (!view.destroyed) place(t)
   })
-
-  // Cubby openings + tiny colorful books on visible face (y1 when turn even, x1 when turn odd)
-  const bookColors = turn >= 2 ? [0xef6f5e, 0xffd34d, 0x7fc4ea] : [0x7fc4ea, 0xef6f5e, 0xffd34d]
-  if (turn % 2 === 0) {
-    for (const [z0, z1] of [
-      [5, 20],
-      [23, 38],
-    ]) {
-      g.poly(flat(P(b.x0 + 0.12, b.y1, z0), P(b.x1 - 0.12, b.y1, z0), P(b.x1 - 0.12, b.y1, z1), P(b.x0 + 0.12, b.y1, z1)))
-        .fill(0x8e572b)
-        .stroke({ width: 1.5, color: OUTLINE, join: 'round' })
-    }
-    // Colorful tiny books standing inside upper cubby
-    for (let i = 0; i < 3; i++) {
-      const bx0 = b.x0 + 0.22 + i * 0.22
-      const bx1 = bx0 + 0.17
-      g.poly(flat(P(bx0, b.y1, 23), P(bx1, b.y1, 23), P(bx1, b.y1, 36), P(bx0, b.y1, 36)))
-        .fill(bookColors[i])
-        .stroke({ width: 1.3, color: OUTLINE, join: 'round' })
-    }
-  } else {
-    for (const [z0, z1] of [
-      [5, 20],
-      [23, 38],
-    ]) {
-      g.poly(flat(P(b.x1, b.y0 + 0.12, z0), P(b.x1, b.y1 - 0.12, z0), P(b.x1, b.y1 - 0.12, z1), P(b.x1, b.y0 + 0.12, z1)))
-        .fill(0x7e4d25)
-        .stroke({ width: 1.5, color: OUTLINE, join: 'round' })
-    }
-    for (let i = 0; i < 3; i++) {
-      const by0 = b.y0 + 0.22 + i * 0.22
-      const by1 = by0 + 0.17
-      g.poly(flat(P(b.x1, by0, 23), P(b.x1, by1, 23), P(b.x1, by1, 36), P(b.x1, by0, 36)))
-        .fill(bookColors[i])
-        .stroke({ width: 1.3, color: OUTLINE, join: 'round' })
-    }
-  }
+  return view
 }
 
 export function drawPlacementFootprint(
@@ -1058,7 +905,7 @@ export function drawPlacementFootprint(
 export function furnitureHitPolygon(proj: Projection, item: PlacedFurniture): Polygon {
   const { P } = proj
   const b = furnitureBounds(item)
-  const h = FURNITURE_CATALOG[item.id].kind === 'rug' ? 4 : item.id === 'lowShelf' ? 44 : 32
+  const h = FURNITURE_CATALOG[item.id].kind === 'rug' ? 4 : item.id === 'bookshelf' || item.id === 'plant' ? 48 : 34
   const pad = 0.08
   const corners: [number, number][] = []
   for (const x of [b.x0 - pad, b.x1 + pad]) {

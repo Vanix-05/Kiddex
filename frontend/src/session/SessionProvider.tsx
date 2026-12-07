@@ -8,9 +8,11 @@ import { isBuddyId } from '../setup/quizData'
 import { buddyKindName } from '../setup/petData'
 import { authApi } from '../teacher/api/authApi'
 import { ApiError, setLoginEndedHandler } from '../teacher/api/client'
-import { studentApi, type StudentPatch, type StudentProfile } from './studentApi'
+import { studentApi, type PlacedPiece, type StudentPatch, type StudentProfile } from './studentApi'
 import { teacherQueryClient } from '../teacher/api/queryClient'
 import { studentQueryClient } from '../games/studentQueryClient'
+import { STUDENT_GAMES_KEY } from '../games/useStudentGames'
+import type { StudentGames } from '../games/studentGames'
 import { router } from '../routes/router'
 import { paths } from '../routes/paths'
 
@@ -29,6 +31,8 @@ const EMPTY: SessionState = {
   seenLoadingVideo: false,
   section: null,
   badges: [],
+  owned: [],
+  room: null,
 }
 
 /** A saved user we still understand (roles from older versions are not). */
@@ -59,6 +63,8 @@ function loadSession(): SessionState {
         seenLoadingVideo: saved.seenLoadingVideo === true,
         section: typeof saved.section === 'string' ? saved.section : null,
         badges: cleanBadges(saved.badges),
+        owned: cleanBadges(saved.owned),
+        room: saved.room ?? null,
       }
     }
   } catch {
@@ -93,6 +99,8 @@ function fromProfile(p: StudentProfile): Partial<SessionState> {
     seenBridgeCutscene: p.seenBridgeCutscene,
     section: `Grade ${p.section.grade} – ${p.section.name}`,
     badges: cleanBadges(p.badges),
+    owned: cleanBadges(p.owned),
+    room: p.room ?? null,
   }
 }
 
@@ -234,6 +242,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [update],
   )
 
+  // The Star Shop waits for the server (it says how many stars are left), then the Lobby's numbers refresh.
+  const buyItem = useCallback(
+    async (id: string) => {
+      const { student, starsLeft } = await studentApi.buy(id)
+      update({ owned: cleanBadges(student.owned) })
+      // The shop's star count drops right away; the refresh below checks it with the server.
+      studentQueryClient.setQueryData<StudentGames>(STUDENT_GAMES_KEY, (old) => old && { ...old, progress: { ...old.progress, stars: starsLeft } })
+      void studentQueryClient.invalidateQueries({ queryKey: STUDENT_GAMES_KEY })
+    },
+    [update],
+  )
+
+  // Decorate: on screen now, saved in the background (like the look). A failed save keeps it on this tab.
+  const saveRoom = useCallback(
+    (placed: readonly PlacedPiece[]) => {
+      update({ room: placed })
+      if (roleRef.current !== 'student' || !getToken()) return
+      void studentApi.saveRoom(placed).catch(() => console.warn('[student] the room layout could not be saved; it is kept on this tab only'))
+    },
+    [update],
+  )
+
   const markBridgeCutsceneSeen = useCallback(() => {
     update({ seenBridgeCutscene: true })
     saveInBackground({ seenBridgeCutscene: true })
@@ -319,6 +349,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveName,
       setNameShown,
       finishBuilding,
+      buyItem,
+      saveRoom,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,
@@ -335,6 +367,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveName,
       setNameShown,
       finishBuilding,
+      buyItem,
+      saveRoom,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
       markLoadingVideoSeen,

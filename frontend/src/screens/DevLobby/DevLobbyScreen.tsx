@@ -47,7 +47,10 @@ export function DevLobbyScreen() {
   // &lv=N: the Student's level (My Room's Dress Up locks items by level).
   const lv = Number(params.get('lv'))
   const withLevel = lv > 0 ? { ...sample.student, level: lv } : sample.student
-  const data = { ...sample, student: withLevel, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
+  // &stars=N: the Student's stars (the Star Shop's balance).
+  const starsParam = params.get('stars')
+  const withStars = starsParam === null ? withLevel : { ...withLevel, stars: Number(starsParam) }
+  const data = { ...sample, student: withStars, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
   const navigate = useNavigate()
   const presetKey = params.get('p') ?? 'a'
   const base = PRESETS[presetKey] ?? PRESETS.a
@@ -58,7 +61,9 @@ export function DevLobbyScreen() {
   const [nameShown, setNameShown] = useState(params.has('shown'))
   // &hc: the Health Center is finished (Dress Up unlocks the doctor coat and the stethoscope).
   const badges = params.has('hc') ? ['health'] : []
-  const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? preset.look, badges }
+  // &owned=bigbow,banig: Star Shop items already bought (the shop's Buy keeps more on this page).
+  const owned = (params.get('owned') ?? '').split(',').filter(Boolean)
+  const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? preset.look, badges, owned }
   const at = params.get('at')
   // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
   const open = params.get('open')

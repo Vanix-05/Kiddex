@@ -3,6 +3,9 @@ import {
   DEFAULT_PLACED_FURNITURE,
   STARTER_OWNED_FURNITURE,
   canPlaceFurniture,
+  cleanPlacedList,
+  nextTurn,
+  rotatedSize,
   findFitSpot,
   lockerStudentKey,
   readLockerRoomState,
@@ -68,7 +71,7 @@ describe('Locker room geometry & collision', () => {
 
   it('finds a collision-free path around solid furniture while walking freely across rugs', () => {
     const withRugAndShelf = [
-      { id: 'lowShelf' as const, x: 5.0, y: 5.0, turn: 0 as const },
+      { id: 'bookshelf' as const, x: 5.0, y: 5.0, turn: 0 as const },
       { id: 'rug' as const, x: 5.0, y: 7.5, turn: 0 as const },
     ]
     const solids = solidFurnitureRects(withRugAndShelf)
@@ -125,38 +128,37 @@ describe('Decorate furniture placement & per-student persistence', () => {
     delete (globalThis as { localStorage?: unknown }).localStorage
   })
 
-  it('starts with stool + plant near walls, starter lowShelf owned in tray, and no default rug', () => {
-    expect(DEFAULT_PLACED_FURNITURE.map((p) => p.id)).toEqual(['stool', 'smallPlant'])
-    expect(STARTER_OWNED_FURNITURE).toEqual(['stool', 'smallPlant', 'lowShelf'])
-    expect(STARTER_OWNED_FURNITURE).not.toContain('rug')
+  it('starts with the stool near a wall, and the free rug + stool in the bag', () => {
+    expect(DEFAULT_PLACED_FURNITURE.map((p) => p.id)).toEqual(['stool'])
+    expect(STARTER_OWNED_FURNITURE).toEqual(['rug', 'stool'])
 
-    const mid = { id: 'lowShelf' as const, x: 5.0, y: 5.0, turn: 0 as const }
+    const mid = { id: 'bookshelf' as const, x: 5.0, y: 5.0, turn: 0 as const }
     expect(canPlaceFurniture(mid, DEFAULT_PLACED_FURNITURE)).toBe(true)
   })
 
   it('blocks overlaps with walls, solid furniture, locker door swings, and entrances', () => {
-    const placed = [...DEFAULT_PLACED_FURNITURE]
+    const placed = [...DEFAULT_PLACED_FURNITURE, { id: 'plant' as const, x: 1.1, y: 7.4, turn: 0 as const }]
 
     // Wall overlap
-    expect(canPlaceFurniture({ id: 'lowShelf', x: 0.4, y: 5.0, turn: 0 }, placed)).toBe(false)
+    expect(canPlaceFurniture({ id: 'bookshelf', x: 0.4, y: 5.0, turn: 0 }, placed)).toBe(false)
     // Existing solid furniture (plant is at 1.1, 7.4)
-    expect(canPlaceFurniture({ id: 'lowShelf', x: 1.2, y: 7.4, turn: 0 }, placed)).toBe(false)
+    expect(canPlaceFurniture({ id: 'bookshelf', x: 1.2, y: 7.4, turn: 0 }, placed)).toBe(false)
     // Locker door swing / entrance overlap
     expect(canPlaceFurniture({ id: 'stool', x: LOCKER_TARGETS.dressUp.spot.x, y: LOCKER_TARGETS.dressUp.spot.y, turn: 0 }, placed)).toBe(false)
     expect(canPlaceFurniture({ id: 'stool', x: 0.5, y: 1.2, turn: 0 }, placed)).toBe(false)
     expect(canPlaceFurniture({ id: 'stool', x: LOCKER_TARGETS.starShop.spot.x, y: LOCKER_TARGETS.starShop.spot.y, turn: 0 }, placed)).toBe(false)
 
     // Turning fits somewhere open cleanly
-    const spot = findFitSpot('lowShelf', 1, placed)
+    const spot = findFitSpot('bookshelf', 1, placed)
     expect(spot).not.toBeNull()
   })
 
-  it('persists layout, claimed rug, and Names toggle separately per student', () => {
+  it('persists layout and Names toggle separately per student', () => {
     const keyAna = lockerStudentKey({ id: 'stu-ana' })
     const keyBen = lockerStudentKey({ id: 'stu-ben' })
 
     writeLockerRoomState(keyAna, {
-      owned: ['stool', 'smallPlant', 'lowShelf', 'rug'],
+      owned: ['stool', 'plant', 'bookshelf', 'rug'],
       placed: [
         { id: 'stool', x: 7.5, y: 4.5, turn: 1 },
         { id: 'rug', x: 5.0, y: 5.5, turn: 0 },
@@ -176,7 +178,6 @@ describe('Decorate furniture placement & per-student persistence', () => {
 
     // Student Ben remains completely isolated with starter defaults
     expect(loadedBen.namesVisible).toBe(true)
-    expect(loadedBen.owned).not.toContain('rug')
     expect(loadedBen.placed).toEqual(DEFAULT_PLACED_FURNITURE)
   })
 })
@@ -226,5 +227,24 @@ describe('LockerWalkController walkable behavior & reduced motion', () => {
     walker.step(REDUCED_LOCKER_CUE_S)
     expect(onArrive).toHaveBeenCalledTimes(1)
     expect(onArrive).toHaveBeenCalledWith('starShop')
+  })
+})
+
+describe('Furniture from the server', () => {
+  it('keeps only pieces the Student may use, each once, and flips old 4-turn saves to 2 sides', () => {
+    const raw = [
+      { id: 'stool', x: 7.5, y: 4.5, turn: 3 },
+      { id: 'stool', x: 2, y: 2, turn: 0 },
+      { id: 'bench', x: 5, y: 5, turn: 0 },
+      { id: 'sofa', x: 3, y: 3, turn: 0 },
+    ]
+    expect(cleanPlacedList(raw, (id) => id !== 'bench')).toEqual([{ id: 'stool', x: 7.5, y: 4.5, turn: 1 }])
+    expect(cleanPlacedList(null)).toBeNull()
+  })
+
+  it('flipping a piece swaps its footprint', () => {
+    expect(nextTurn(0)).toBe(1)
+    expect(nextTurn(1)).toBe(0)
+    expect(rotatedSize('bench', 1)).toEqual({ w: 0.9, d: 1.9 })
   })
 })

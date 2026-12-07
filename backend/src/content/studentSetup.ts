@@ -30,12 +30,12 @@ export const LOOK_ITEMS = {
   hairStyle: ["bob", "soft", "bangs", "pigtails", "bald", "classic", "sideswept", "curly", "curtain", "spacebuns", "sidebraid", "highpony", "spiky", "bowlcut", "minihawk"],
   eyes: ["round", "sparkly", "lashes"],
   eyeColor: ["brown", "black", "blue", "green", "amber", "grey", "violet"],
-  top: ["polo", "blouse", "layered", "hoodie", "jersey", "sailor", "raincoat", "doctorcoat"],
+  top: ["polo", "blouse", "layered", "hoodie", "jersey", "sailor", "raincoat", "doctorcoat", "partytop"],
   bottom: ["skirt", "shorts", "pants", "cargo", "joggers", "boardshorts", "tutu"],
   bottomColor: CLOTH_COLORS,
-  shoes: ["maryjanes", "school", "sneakers", "sandals", "tsinelas", "rainboots", "bunnyslippers"],
+  shoes: ["maryjanes", "school", "sneakers", "sandals", "tsinelas", "rainboots", "bunnyslippers", "starsneakers"],
   shoesColor: CLOTH_COLORS,
-  youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown"],
+  youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown", "bigbow", "flowercrown", "buckethat"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
   buddyExtra: ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown", "stethoscope"],
 } as const;
@@ -47,9 +47,9 @@ export type LookKey = keyof typeof LOOK_ITEMS;
  * these items in frontend/src/setup/customizeData.ts). Everything else is free.
  */
 export const LOCKED_ITEMS: Partial<Record<LookKey, Record<string, number>>> = {
-  top: { raincoat: 4 },
-  youExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
-  buddyExtra: { cap: 3, sunglasses: 5, headphones: 7, crown: 10 },
+  top: { raincoat: 3 },
+  youExtra: { cap: 2, sunglasses: 3, headphones: 4, crown: 5 },
+  buddyExtra: { cap: 2, sunglasses: 3, headphones: 4, crown: 5 },
 };
 
 /** The first locked item in a look this level can't wear yet, or null when it's all allowed. */

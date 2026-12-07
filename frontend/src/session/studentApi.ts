@@ -22,6 +22,18 @@ export interface StudentProfile {
   seenBridgeCutscene: boolean
   /** Island buildings finished ("health", ...). Older servers may not send it. */
   badges?: string[]
+  /** Star Shop items bought. Older servers may not send it. */
+  owned?: string[]
+  /** My Room furniture layout (null = the starting layout). */
+  room?: unknown
+}
+
+/** One placed piece of furniture, as PUT /api/student/room takes it. */
+export interface PlacedPiece {
+  id: string
+  x: number
+  y: number
+  turn: 0 | 1
 }
 
 /** What PATCH /api/student/me takes (any of them). */
@@ -62,4 +74,8 @@ export const studentApi = {
   /** An island building finished: saves its badge (once), which unlocks its Dress Up items. */
   finishBuilding: (building: string) =>
     api<{ student: StudentProfile }>(`/api/student/buildings/${encodeURIComponent(building)}/finish`, { method: 'POST' }),
+  /** Star Shop: buys one item with stars. 409 NOT_ENOUGH_STARS / OWNED / NOT_FOR_SALE. */
+  buy: (id: string) => api<{ student: StudentProfile; starsLeft: number }>('/api/student/shop/buy', { method: 'POST', body: { id } }),
+  /** My Room Decorate: the furniture layout. 403 FURNITURE_LOCKED for a piece that isn't theirs. */
+  saveRoom: (placed: readonly PlacedPiece[]) => api<{ student: StudentProfile }>('/api/student/room', { method: 'PUT', body: { placed } }),
 }

@@ -47,6 +47,10 @@ export interface SessionState {
   section: string | null
   /** Island buildings the Student finished ("health", ...): their Dress Up items are unlocked. */
   badges: string[]
+  /** Star Shop items bought (shop/shopItems.ts ids). */
+  owned: string[]
+  /** My Room's furniture layout as the server keeps it (null = the starting layout). Checked by My Room. */
+  room: unknown
 }
 
 /** What the student picked during first-time setup. */
@@ -84,6 +88,10 @@ export interface SessionContextValue extends SessionState {
   setNameShown: (shown: boolean) => void
   /** An island building finished: saves its badge (waits for the server; throws an ApiError). */
   finishBuilding: (building: string) => Promise<void>
+  /** Star Shop: buys one item (waits for the server; throws an ApiError, e.g. 409 NOT_ENOUGH_STARS). */
+  buyItem: (id: string) => Promise<void>
+  /** My Room Decorate: saves the furniture layout (on screen now, on the server in the background). */
+  saveRoom: (placed: readonly { id: string; x: number; y: number; turn: 0 | 1 }[]) => void
   /** Go to Lobby: the cutscene played (or was skipped), so next time it opens /lobby straight away. */
   markBridgeCutsceneSeen: () => void
   /** The bedroom intro clip started (or was skipped): a reload of /setup won't play it again. */
