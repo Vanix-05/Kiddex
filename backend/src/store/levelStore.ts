@@ -14,7 +14,9 @@ import { phDay, shownStreak } from "../games/streak";
 import { showSchoolId } from "../sections/schoolId";
 import { sectionErrors } from "../sections/sectionErrors";
 import { lessonTitle } from "./gameStore";
-import { isPackDone, doneGames, loadRounds, sectionPacks, studyDaysThisWeek, topicsByStudent } from "./reportStore";
+import { packStatus, studentPackOrder, type PackStatus } from "../games/packs";
+import { dueDateText } from "../sections/dueDate";
+import { packDoneTime, doneGames, loadRounds, sectionPacks, studyDaysThisWeek, topicsByStudent } from "./reportStore";
 import { db } from "./sectionStore";
 
 export interface LevelRound {
@@ -53,6 +55,22 @@ export interface LevelTopic {
   rounds: LevelRound[];
 }
 
+/**
+ * One review pack on the Teacher's Student page. Late is worked out on every read
+ * (packStatus, same rule as the Progress page), so moving a due date changes it at once.
+ */
+export interface StudentPack {
+  assignmentId: string;
+  /** The pack's name. */
+  name: string;
+  lessonTitle: string;
+  /** "2026-12-01", or null (no due date: never late). */
+  dueDate: string | null;
+  status: PackStatus;
+  /** The Philippine day they finished it ("2026-12-03"), or null. */
+  doneAt: string | null;
+}
+
 export interface StudentLevels {
   student: {
     id: string;
@@ -75,6 +93,10 @@ export interface StudentLevels {
     /** Review packs of their section they finished / all with at least one playable game. */
     packsDone: number;
     packsTotal: number;
+    /** How many of those packs they finished after the due day. */
+    packsLate: number;
+    /** The same packs, each with this Student's status (StudentPack). */
+    packs: StudentPack[];
     /** Overall mastery, or null while no topic has enough answers. */
     mastery: number | null;
     needsHelp: boolean;
@@ -173,6 +195,18 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
       };
     });
 
+    // The same packs as packsDone / packsTotal, with this Student's status.
+    const packRows: StudentPack[] = studentPackOrder(
+      packs.map((p) => ({ ...p, doneTime: packDoneTime(p, studentId, done) })),
+    ).map((p) => ({
+      assignmentId: p.assignmentId,
+      name: p.name,
+      lessonTitle: p.lessonTitle,
+      dueDate: p.dueDate ? dueDateText(p.dueDate) : null,
+      status: packStatus(p.doneTime, p.dueDate),
+      doneAt: p.doneTime ? phDay(p.doneTime) : null,
+    }));
+
     const last = rounds[rounds.length - 1];
     return {
       student: {
@@ -188,8 +222,10 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         xp: student.xp,
         stars: student.stars,
         studyDaysThisWeek: studyDaysThisWeek(reportRounds, studentId, now),
-        packsDone: packs.filter((p) => isPackDone(p, studentId, done)).length,
-        packsTotal: packs.length,
+        packsDone: packRows.filter((p) => p.status !== "notDone").length,
+        packsTotal: packRows.length,
+        packsLate: packRows.filter((p) => p.status === "late").length,
+        packs: packRows,
         mastery: overallMastery(allMastery),
         needsHelp: needsHelp(allMastery),
       },

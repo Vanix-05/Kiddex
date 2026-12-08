@@ -14,6 +14,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import dotenv from "dotenv";
 import { needsHelp, overallMastery, stage, topicMastery, type MasteryAnswer } from "../games/mastery";
 import { phWeekDays } from "../games/streak";
+import { packStatus, studentPackOrder } from "../games/packs";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
 
@@ -85,6 +86,36 @@ function pureChecks() {
       "2026-11-28",
       "2026-11-29",
     ]),
+  );
+}
+
+// The Teacher's Student page: each pack's status and order (no database).
+function studentPackChecks() {
+  const due = (day: string) => new Date(`${day}T04:00:00Z`); // noon PH, like dueDateFromText
+  const at = (iso: string) => new Date(iso);
+  check("pack status: not done → notDone", packStatus(null, due("2026-12-01")) === "notDone");
+  check("pack status: done before the due day → onTime", packStatus(at("2026-11-30T02:00:00Z"), due("2026-12-01")) === "onTime");
+  check("pack status: done on the due day (23:59 PH) → onTime", packStatus(at("2026-12-01T15:59:00Z"), due("2026-12-01")) === "onTime");
+  check("pack status: done the day after the due day (00:01 PH) → late", packStatus(at("2026-12-01T16:01:00Z"), due("2026-12-01")) === "late");
+  check("pack status: no due date → never late", packStatus(at("2030-01-01T02:00:00Z"), null) === "onTime");
+
+  const p = (name: string, dueDay: string | null, doneIso: string | null) => ({
+    name,
+    dueDate: dueDay ? due(dueDay) : null,
+    doneTime: doneIso ? at(doneIso) : null,
+  });
+  const order = studentPackOrder([
+    p("done-old", "2026-11-20", "2026-11-18T02:00:00Z"),
+    p("open-no-due", null, null),
+    p("open-due-later", "2026-12-10", null),
+    p("done-new", null, "2026-12-03T02:00:00Z"),
+    p("open-past-due", "2026-11-25", null),
+    p("open-due-soon", "2026-12-04", null),
+  ]).map((x) => x.name);
+  check(
+    "pack order: not done first (past due, then soonest, no due date last), then done (newest first)",
+    same(order, ["open-past-due", "open-due-soon", "open-due-later", "open-no-due", "done-new", "done-old"]),
+    JSON.stringify(order),
   );
 }
 
@@ -325,6 +356,21 @@ async function databaseWalkthrough() {
       "Student page: B needs help, pack 0 of 1",
       lvB.body.student?.needsHelp === true && lvB.body.student?.packsDone === 0 && lvB.body.student?.packsTotal === 1,
     );
+    const packRow = (reply: Reply) => (reply.body.student?.packs ?? [])[0] ?? {};
+    check(
+      "Student page packs: A on time (done Tue Nov 17, due Nov 20), count matches packs done",
+      same(s.packs?.map((x: any) => x.assignmentId), [pack.id]) &&
+        same(packRow(lv), { assignmentId: pack.id, name: `${tag}-pack`, lessonTitle: packRow(lv).lessonTitle, dueDate: "2026-11-20", status: "onTime", doneAt: "2026-11-17" }) &&
+        typeof packRow(lv).lessonTitle === "string" &&
+        s.packsLate === 0 &&
+        s.packs.filter((x: any) => x.status !== "notDone").length === s.packsDone,
+      JSON.stringify({ ...packRow(lv), assignmentId: undefined }),
+    );
+    check(
+      "Student page packs: B not done yet (no doneAt, not late)",
+      packRow(lvB).status === "notDone" && packRow(lvB).doneAt === null && lvB.body.student?.packsLate === 0,
+      JSON.stringify({ ...packRow(lvB), assignmentId: undefined }),
+    );
     const lvNotMine = await call(`/api/students/${a.id}/levels`, token2);
     check("Student page: another Teacher → 404", lvNotMine.status === 404, `status ${lvNotMine.status}`);
 
@@ -363,6 +409,15 @@ async function databaseWalkthrough() {
       late1.done === 3 && late1.onTime === 2 && late1.late === 1 && same(late1.doneLate.map((d) => d.studentId), [c.id]) && late1.notDone.length === 0,
       counts(late1),
     );
+    const lvC1 = await call(`/api/students/${c.id}/levels`, token);
+    check(
+      "Student page packs: C done the day after the due day → late (Sat Nov 21), packsLate 1, same as Progress",
+      packRow(lvC1).status === "late" &&
+        packRow(lvC1).doneAt === "2026-11-21" &&
+        lvC1.body.student?.packsLate === 1 &&
+        lvC1.body.student?.packsDone === 1,
+      JSON.stringify({ ...packRow(lvC1), assignmentId: undefined, late: lvC1.body.student?.packsLate }),
+    );
     check("late: doneLate is shown like notDone (2026-0144 style)", /^\d{4}-\d{4}$/.test(late1.doneLate[0]?.schoolId ?? ""));
 
     // Changing the due date uses the existing PUT with the pack's same name and games.
@@ -384,6 +439,13 @@ async function databaseWalkthrough() {
       `${dueDay.status} ${counts(late2)}`,
     );
 
+    const lvB2 = await call(`/api/students/${b.id}/levels`, token);
+    check(
+      "Student page packs: B done ON the due day (Wed Nov 18, 23:59 PH) → on time",
+      packRow(lvB2).status === "onTime" && packRow(lvB2).doneAt === "2026-11-18" && packRow(lvB2).dueDate === "2026-11-18",
+      JSON.stringify({ ...packRow(lvB2), assignmentId: undefined }),
+    );
+
     // Due Wed Nov 25: the same C is now on time (worked out when read, never saved).
     const later = await put("2026-11-25");
     const late3 = await packOf();
@@ -391,6 +453,13 @@ async function databaseWalkthrough() {
       "late: after moving the due date later, C is on time (late 0, doneLate empty)",
       later.status === 200 && later.body.assignment?.dueDate === "2026-11-25" && late3.onTime === 3 && late3.late === 0 && late3.doneLate.length === 0,
       `${later.status} ${counts(late3)}`,
+    );
+
+    const lvC3 = await call(`/api/students/${c.id}/levels`, token);
+    check(
+      "Student page packs: after moving the due date later, C's late pack is on time (packsLate 0)",
+      packRow(lvC3).status === "onTime" && packRow(lvC3).dueDate === "2026-11-25" && lvC3.body.student?.packsLate === 0,
+      JSON.stringify({ ...packRow(lvC3), assignmentId: undefined }),
     );
 
     // "No due date": null is saved as no due date and comes back as null; everyone is on time.
@@ -403,6 +472,12 @@ async function databaseWalkthrough() {
       `${noDue.status}`,
     );
     check("late: a pack with no due date is always on time", late4.onTime === 3 && late4.late === 0, counts(late4));
+    const lvC4 = await call(`/api/students/${c.id}/levels`, token);
+    check(
+      "Student page packs: no due date → C on time, dueDate null",
+      packRow(lvC4).status === "onTime" && packRow(lvC4).dueDate === null && lvC4.body.student?.packsLate === 0,
+      JSON.stringify({ ...packRow(lvC4), assignmentId: undefined }),
+    );
   } catch (err) {
     check("database walkthrough ran without a crash", false, err instanceof Error ? err.name : "error");
   } finally {
@@ -425,6 +500,7 @@ async function databaseWalkthrough() {
 
 async function main() {
   pureChecks();
+  studentPackChecks();
   await databaseWalkthrough();
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
   process.exitCode = failures === 0 ? 0 : 1;

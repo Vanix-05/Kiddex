@@ -38,3 +38,22 @@ export const packDone = (playable: readonly GameId[], isDone: (game: GameId) => 
  */
 export const doneOnTime = (doneTime: Date, dueDate: Date | null): boolean =>
   dueDate === null || phDay(doneTime) <= dueDateText(dueDate);
+
+/** One Student and one pack: finished on time, finished late, or not finished yet. */
+export type PackStatus = "onTime" | "late" | "notDone";
+
+/** `doneTime` from packDoneTime (null = not done). Same rule as the Progress page (doneOnTime). */
+export const packStatus = (doneTime: Date | null, dueDate: Date | null): PackStatus =>
+  doneTime === null ? "notDone" : doneOnTime(doneTime, dueDate) ? "onTime" : "late";
+
+/**
+ * The order on the Teacher's Student page, so what's missing comes first: not done
+ * ones by due date (past due ones are the earliest, so they come first; no due date
+ * last), then done ones, newest finish first. Ties keep the given order.
+ */
+export function studentPackOrder<T extends { dueDate: Date | null; doneTime: Date | null }>(packs: readonly T[]): T[] {
+  const due = (p: T) => p.dueDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const notDone = packs.filter((p) => p.doneTime === null).sort((a, b) => due(a) - due(b));
+  const done = packs.filter((p) => p.doneTime !== null).sort((a, b) => b.doneTime!.getTime() - a.doneTime!.getTime());
+  return [...notDone, ...done];
+}

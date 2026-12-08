@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProgressPack, SectionProgress } from '../api/sectionsApi'
-import { autoTodos, currentPack, dueChip, dueWords, masteryCell, ollieNote, orderPacks, phToday, weekLabel } from './reports'
+import { autoTodos, currentPack, dueChip, dueWords, masteryCell, ollieNote, orderPacks, packCountsLine, packStatusText, phToday, weekLabel } from './reports'
 
 // Wednesday, Nov 25 2026 (Philippine time). Friday is the 27th.
 const TODAY = '2026-11-25'
@@ -243,5 +243,21 @@ describe('pack order', () => {
     expect(currentPack(base({ packs }), TODAY)?.assignmentId).toBe('fri')
     expect(currentPack(base({ packs: packs.slice(0, 2) }), TODAY)?.assignmentId).toBe('late')
     expect(currentPack(base(), TODAY)).toBeUndefined()
+  })
+})
+
+describe('the Student page review packs', () => {
+  it('says On time, Done late with the day, or Not done yet', () => {
+    expect(packStatusText({ status: 'onTime', doneAt: '2026-12-01' })).toBe('On time')
+    expect(packStatusText({ status: 'late', doneAt: '2026-12-03' })).toBe('Done late · Dec 3')
+    expect(packStatusText({ status: 'notDone', doneAt: null })).toBe('Not done yet')
+  })
+
+  it('counts done (late ones included), late and not yet, leaving out the zeros', () => {
+    const of = (...st: ('onTime' | 'late' | 'notDone')[]) => st.map((status) => ({ status }))
+    expect(packCountsLine(of('onTime', 'onTime', 'late', 'notDone', 'notDone'))).toBe('3 done · 1 late · 2 not yet')
+    expect(packCountsLine(of('onTime', 'onTime'))).toBe('2 done')
+    expect(packCountsLine(of('notDone'))).toBe('1 not yet')
+    expect(packCountsLine([])).toBe('')
   })
 })

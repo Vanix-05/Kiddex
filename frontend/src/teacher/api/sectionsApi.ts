@@ -151,11 +151,27 @@ export interface StudentLevelsAnswer {
     /** Review packs of their section they finished / all with a playable game. */
     packsDone: number
     packsTotal: number
+    /** How many of those they finished after the due day. */
+    packsLate: number
+    /** The same packs (not done first, then newest finish), each with this Student's status. */
+    packs: StudentPack[]
     /** Overall mastery, or null while no topic has enough answers. */
     mastery: number | null
     needsHelp: boolean
   }
   topics: LevelTopic[]
+}
+
+/** One review pack on the Teacher's Student page. Late is worked out on every read (same rule as Progress). */
+export interface StudentPack {
+  assignmentId: string
+  name: string
+  lessonTitle: string
+  /** "2026-12-01", or null (no due date: never late). */
+  dueDate: string | null
+  status: 'onTime' | 'late' | 'notDone'
+  /** The Philippine day it was finished ("2026-12-03"), or null. */
+  doneAt: string | null
 }
 
 // ---------- A section's progress (GET /api/sections/:id/progress, step 9) ----------

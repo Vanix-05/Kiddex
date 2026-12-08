@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -6,6 +6,8 @@ import {
   ChevronDown,
   Gamepad2,
   Check,
+  CheckCircle2,
+  Clock,
   Flame,
   Target,
   Lightbulb,
@@ -21,12 +23,14 @@ import {
 } from 'lucide-react'
 import { TinCanIcon } from '../../games/TinCanIcon'
 import { errorMessage } from '../api/client'
-import type { LevelAnswer, LevelCheck, LevelName, LevelRound, LevelTopic, StudentLevelsAnswer } from '../api/sectionsApi'
+import type { LevelAnswer, LevelCheck, LevelName, LevelRound, LevelTopic, StudentLevelsAnswer, StudentPack } from '../api/sectionsApi'
+import { usePhoneSideways } from '../../hooks/usePhoneSideways'
+import { dueChip, packCountsLine, packStatusText, phToday } from '../data/reports'
 import { buddyHeads, GAME_INFO, gameThumbs, type GameIconComponent } from '../assets'
 import { checkLine, endLine, LEVEL_NAME, phTime, playedLabel, reasonScore, roundMinutes, streakShown } from '../data/levels'
 import type { Student, GameId } from '../data/types'
 import { toBuddyHead, useStudentLevels } from '../data/useTeacherData'
-import { Btn, Chip, Pills, Title } from '../planner/ui'
+import { Btn, Chip, Pills, Title, type Tone } from '../planner/ui'
 import { StatStrip } from './Home'
 import win from './StudentsWindow.module.css'
 import styles from './StudentLevels.module.css'
@@ -162,6 +166,7 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
       ) : (
         <div className={styles.body}>
         {info && <Summary info={info} topics={topics} />}
+        {info && <ReviewPacks packs={info.packs} />}
         <div className={styles.cols}>
           <section className={styles.main} aria-labelledby={real ? `${titleId}-topics` : undefined}>
             <div className={styles.mainHead}>
@@ -262,7 +267,17 @@ function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topic
             cells={[
               { big: String(rounds), label: 'rounds played', icon: Gamepad2 },
               { big: avg ? String(avg.right) : '–', small: avg ? ` of ${avg.total}` : '', label: 'average score', icon: Target },
-              { big: String(info.packsDone), small: ` of ${info.packsTotal}`, label: 'packs done', icon: Package },
+              {
+                big: String(info.packsDone),
+                small: (
+                  <>
+                    {` of ${info.packsTotal}`}
+                    {info.packsLate > 0 && <span className={styles.statLate}> · {info.packsLate} late</span>}
+                  </>
+                ),
+                label: 'packs done',
+                icon: Package,
+              },
               { big: String(info.studyDaysThisWeek), small: info.studyDaysThisWeek === 1 ? ' day' : ' days', label: 'played this week', icon: CalendarDays },
             ]}
           />
@@ -273,6 +288,77 @@ function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topic
         </p>
       </div>
     </div>
+  )
+}
+
+/** How many pack rows show before "Show all N". */
+const PACKS_SHOWN = { laptop: 5, phone: 3 }
+
+const PACK_TONE: Record<StudentPack['status'], Tone> = { onTime: 'ok', late: 'warn', notDone: 'neutral' }
+
+/**
+ * Every review pack of the Student's section (the same ones as "packs done"): when
+ * it's due and whether this Student finished it on time, late or not yet. Not done
+ * ones come first (the server's order). Packs stay open after the due date; "late"
+ * is only ever shown to the Teacher.
+ */
+function ReviewPacks({ packs }: { packs: StudentPack[] }) {
+  const titleId = useId()
+  const phone = usePhoneSideways()
+  const [all, setAll] = useState(false)
+  const first = phone ? PACKS_SHOWN.phone : PACKS_SHOWN.laptop
+  const shown = all ? packs : packs.slice(0, first)
+  const counts = packCountsLine(packs)
+  const today = phToday()
+  return (
+    <section className={styles.packs} aria-labelledby={titleId}>
+      <div className={styles.packsHead}>
+        <h3 id={titleId} className={styles.h3}>
+          Review packs <span className={styles.h3Count}>{packs.length}</span>
+        </h3>
+        {counts && <p className={styles.packsCounts}>{counts}</p>}
+      </div>
+      {packs.length === 0 ? (
+        <p className={styles.packsEmpty}>No review packs assigned to this section yet.</p>
+      ) : (
+        <ul className={styles.packList}>
+          {shown.map((p) => {
+            const due = p.dueDate ? dueChip(p.dueDate, today) : null
+            return (
+              <li key={p.assignmentId} className={styles.packRow}>
+                <span className={styles.packWho}>
+                  <span className={styles.packName}>{p.name}</span>
+                  <span className={styles.packLesson}>{p.lessonTitle}</span>
+                </span>
+                <span className={styles.packChips}>
+                  <Chip tone={due && !due.past ? 'info' : 'neutral'} className={styles.packChip}>
+                    {due ? due.text : 'No due date'}
+                  </Chip>
+                  <Chip
+                    tone={PACK_TONE[p.status]}
+                    className={styles.packChip}
+                    icon={
+                      p.status === 'onTime' ? (
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                      ) : p.status === 'late' ? (
+                        <Clock size={14} aria-hidden="true" />
+                      ) : undefined
+                    }
+                  >
+                    {packStatusText(p)}
+                  </Chip>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {packs.length > first && (
+        <button type="button" className={styles.packsMore} aria-expanded={all} onClick={() => setAll((a) => !a)}>
+          {all ? 'Show less' : `Show all ${packs.length}`}
+        </button>
+      )}
+    </section>
   )
 }
 

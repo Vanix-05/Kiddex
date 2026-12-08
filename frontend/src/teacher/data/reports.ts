@@ -4,7 +4,7 @@
  * progress always gives the same To dos and the same note from Ollie.
  * Days are Philippine calendar days ("2026-11-27"), like the backend.
  */
-import type { ProgressPack, SectionProgress } from '../api/sectionsApi'
+import type { ProgressPack, SectionProgress, StudentPack } from '../api/sectionsApi'
 import type { Student, TodoItem } from './types'
 
 const PH_OFFSET_MS = 8 * 60 * 60 * 1000
@@ -53,6 +53,21 @@ export function dueChip(day: string, today: string): { text: string; past: boole
   if (diff === 0) return { text: 'Due today', past: false }
   if (diff === 1) return { text: 'Due tomorrow', past: false }
   return { text: `Due ${dueDateLabel(day)}`, past: false }
+}
+
+/** One Student's pack status for the Teacher: "On time", "Done late · Dec 3" or "Not done yet". */
+export function packStatusText(p: Pick<StudentPack, 'status' | 'doneAt'>): string {
+  if (p.status === 'onTime') return 'On time'
+  if (p.status === 'late') return p.doneAt ? `Done late · ${shortDate(p.doneAt)}` : 'Done late'
+  return 'Not done yet'
+}
+
+/** "3 done · 1 late · 2 not yet" (done counts the late ones too, like "packs done"); a part that is 0 is left out. */
+export function packCountsLine(packs: readonly Pick<StudentPack, 'status'>[]): string {
+  const late = packs.filter((p) => p.status === 'late').length
+  const notYet = packs.filter((p) => p.status === 'notDone').length
+  const done = packs.length - notYet
+  return [done && `${done} done`, late && `${late} late`, notYet && `${notYet} not yet`].filter(Boolean).join(' · ')
 }
 
 /** "this week (Nov 23–27)", Monday to Friday; "this week (Nov 30–Dec 4)" across months. */

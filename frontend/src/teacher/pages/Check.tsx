@@ -298,6 +298,8 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   const groups = groupCards(cards, games)
   /** "Tumbang Lata", "Quiz Show · Tumbang Lata": the picked games that play a group's questions. */
   const groupName = (g: CardGameId) => groupGames(g, lesson.games).map((x) => GAME_INFO[x].name).join(' · ')
+  // A group shared by several games: just "New question" (the game names would make it too long).
+  const newTitle = (g: CardGameId) => (groupGames(g, lesson.games).length > 1 ? 'New question' : `New ${groupName(g)} question`)
   const groupThumb = (g: CardGameId) => gameThumbs[groupGames(g, lesson.games)[0]!]
   const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved })
 
@@ -374,7 +376,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   const editorFor = (target: EditTarget, number?: number) =>
     editing && sameTarget(editing.target, target) ? (
       <QuestionEditor
-        title={target.kind === 'card' ? `Editing question ${number}` : `New ${groupName((target as { game: CardGameId }).game)} question`}
+        title={target.kind === 'card' ? `Editing question ${number}` : newTitle(target.game)}
         number={number}
         form={editing.form}
         problems={editing.problems}

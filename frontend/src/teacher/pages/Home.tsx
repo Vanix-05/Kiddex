@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, CalendarDays, ChartNoAxesColumn, Check, Gamepad2, Package, Plus, User, Users, type LucideIcon } from 'lucide-react'
 import { paths } from '../../routes/paths'
@@ -80,7 +81,8 @@ export function HomeLeft({ live }: PageProps) {
 /** One box of a stats strip: a big number, a small "/7" after it, and a label with an icon. */
 export interface StatCell {
   big: string
-  small?: string
+  /** " of 5"; the Student page adds a small amber "· 1 late" after it. */
+  small?: ReactNode
   label: string
   icon: LucideIcon
 }

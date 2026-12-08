@@ -3,10 +3,14 @@ import { createPortal } from 'react-dom'
 import { Printer } from 'lucide-react'
 import type { LevelTopic, StudentLevelsAnswer } from '../api/sectionsApi'
 import { playedLabel } from '../data/levels'
+import { packStatusText, shortDate } from '../data/reports'
 import { averageScore, recentLine, roughly, standingOf } from '../data/standing'
 import { useTeacher } from '../data/useTeacherData'
 import { Btn } from '../planner/ui'
 import styles from './StudentReport.module.css'
+
+/** A pack's status chip on paper: same colors as the lesson standing chips. */
+const PACK_TONE = { onTime: 'ok', late: 'warn', notDone: 'neutral' } as const
 
 /** The class the print styles look for: only this shows on paper (like the login cards). */
 const PRINT_ROOT = 'kiddex-print-root'
@@ -90,6 +94,34 @@ export function StudentReport({ data, topics }: { data: StudentLevelsAnswer; top
           <dt>days played this week</dt>
         </div>
       </dl>
+
+      {s.packs.length > 0 && (
+        <>
+          <h2 className={styles.h2}>Review packs</h2>
+          <table className={`${styles.table} ${styles.packTable}`}>
+            <thead>
+              <tr>
+                <th>Review pack</th>
+                <th>Due</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.packs.map((p) => (
+                <tr key={p.assignmentId}>
+                  <td>
+                    <b>{p.name}</b>
+                  </td>
+                  <td>{p.dueDate ? shortDate(p.dueDate) : '—'}</td>
+                  <td>
+                    <span className={`${styles.chip} ${styles['c_' + PACK_TONE[p.status]]}`}>{packStatusText(p)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
 
       <h2 className={styles.h2}>Lessons</h2>
       <table className={styles.table}>

@@ -221,3 +221,9 @@
   font-weight: 600;
   color: #2b211b;
 }
+
+/* Review packs: a short table, only as wide as it needs to be. */
+.packTable {
+  width: auto;
+  min-width: 60%;
+}
