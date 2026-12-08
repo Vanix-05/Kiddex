@@ -1,5 +1,6 @@
-// Makes question cards from a read lesson file: asks the AI for each picked game in its OWN
-// request, one after the other (Match Up, then Fill the Blank, then Quiz Show; each with a few
+// Makes question cards from a read lesson file: asks the AI for each card type the picked games
+// need in its OWN request (Quiz Show and Tumbang Lata share one multiple-choice request, made
+// with the Quiz Show settings), one after the other (Match Up, then Fill the Blank, then Quiz Show; each with a few
 // extra items and the other game's cards as "already have"), checks every card, tops up a game
 // that is not playable (that game only), keeps the best `target` cards per game, and builds the summary.
 // Used through makeLessonQuestions.ts (POST /api/lessons/:lessonId/generate and `npm run make-questions`).
@@ -8,8 +9,17 @@ import { gameRequestOrder, toRawCards, type ListCounts } from "../ai/answerShape
 import { generateWithFallback, type AiAnswer } from "../ai/generateWithFallback";
 import { buildQuestionPrompt } from "../ai/questionPrompt";
 import type { SentLesson } from "../ai/types";
-import { MIN_CARDS, TEMPLATE_FOR_TYPE, type QuestionCard, type TemplateId } from "../content/questionCard";
-import { createCardChecker, devMarkEvery, GAME_ORDER, keepBest, sortCards, type RejectReason } from "./checkCards";
+import {
+  cardTypesFor,
+  CARD_TYPE_FOR_GAME,
+  GAME_IDS,
+  MIN_CARDS,
+  TEMPLATE_FOR_TYPE,
+  type CardGameId,
+  type GameId,
+  type QuestionCard,
+} from "../content/questionCard";
+import { createCardChecker, devMarkEvery, keepBest, sortCards, type RejectReason } from "./checkCards";
 import type { Lesson } from "../store/lessonStore";
 import { lessonErrors } from "./lessonErrors";
 import {
@@ -30,14 +40,16 @@ export interface GenerateInput {
   subject: string;
   topic: string;
   grade: number;
-  games: TemplateId[];
+  /** The picked games (1 or 2). Games that share a card type make one request. */
+  games: GameId[];
   /** Overrides AI_ORDER for this run (test command only). */
   order?: AiProviderName[];
   onStep?: (step: GenerateStep) => void;
 }
 
 export interface GenerateSummary {
-  games: Partial<Record<TemplateId, { count: number; needed: number; enough: boolean }>>;
+  /** One entry per picked game (Tumbang Lata counts the multiple-choice cards). */
+  games: Partial<Record<GameId, { count: number; needed: number; enough: boolean }>>;
   flagged: number;
   rejected: number;
   /** Good cards we did not keep because a game already had its target number. */
@@ -58,18 +70,18 @@ export interface GameNumbers {
   rejected: number;
 }
 
-export type AnswerInfo = Omit<AiAnswer, "json" | "lesson"> & { game: TemplateId; estimatedTokens: number };
+export type AnswerInfo = Omit<AiAnswer, "json" | "lesson"> & { game: CardGameId; estimatedTokens: number };
 
 /** One game's first request: how many items were asked, how many were good, and who answered. */
 export interface GameRequestInfo {
-  game: TemplateId;
+  game: CardGameId;
   asked: number;
   good: number;
   failed?: string;
 }
 
 export interface TopUpInfo {
-  game: TemplateId;
+  game: CardGameId;
   asked: number;
   good: number;
   answer?: AnswerInfo;
@@ -83,7 +95,7 @@ export interface GenerateRunInfo {
   /** One per game request, answered or not, in request order. */
   requests: GameRequestInfo[];
   totalSeconds: number;
-  perGame: Partial<Record<TemplateId, GameNumbers>>;
+  perGame: Partial<Record<CardGameId, GameNumbers>>;
   rejectedReasons: Partial<Record<RejectReason, number>>;
   topUps: TopUpInfo[];
 }
@@ -94,7 +106,7 @@ export interface GenerateResult {
   run: GenerateRunInfo;
 }
 
-function answerInfo(answer: AiAnswer, game: TemplateId): AnswerInfo {
+function answerInfo(answer: AiAnswer, game: CardGameId): AnswerInfo {
   const { json: _json, lesson, ...rest } = answer;
   return { game, ...rest, estimatedTokens: lesson.estimatedTokens };
 }
@@ -105,7 +117,9 @@ function promptsOf(cards: QuestionCard[]): string[] {
 }
 
 export async function generateQuestions(input: GenerateInput): Promise<GenerateResult> {
-  const { lesson, games } = input;
+  const { lesson } = input;
+  // The card-making game of each card type needed: its prompt, target and token limit are used.
+  const games: CardGameId[] = cardTypesFor(input.games).map((type) => TEMPLATE_FOR_TYPE[type]);
   if (lesson.textLevel === "none") throw lessonErrors.notEnoughText();
   const startedAt = Date.now();
   const deadline = startedAt + MAX_JOB_SECONDS * 1000;
@@ -124,7 +138,7 @@ export async function generateQuestions(input: GenerateInput): Promise<GenerateR
 
   const promptBase = { subject: input.subject, topic: input.topic, grade: input.grade };
   const checker = createCardChecker({ ...promptBase, lesson, games });
-  const received: Partial<Record<TemplateId, number>> = {};
+  const received: Partial<Record<CardGameId, number>> = {};
   const fallback = {
     order: input.order,
     deadline,
@@ -211,7 +225,7 @@ export async function generateQuestions(input: GenerateInput): Promise<GenerateR
 
   // Keep at most `target` cards per game.
   const kept: QuestionCard[] = [];
-  const perGame: Partial<Record<TemplateId, GameNumbers>> = {};
+  const perGame: Partial<Record<CardGameId, GameNumbers>> = {};
   for (const game of games) {
     const good = checker.cards().filter((card) => TEMPLATE_FOR_TYPE[card.type] === game);
     const best = keepBest(good, targets[game] ?? good.length);
@@ -238,8 +252,8 @@ export async function generateQuestions(input: GenerateInput): Promise<GenerateR
     textWasCut: cutLessons.length > 0,
     lastUnitUsed: cutLessons.length ? Math.min(...cutLessons.map((sent) => sent.lastUnitUsed)) : null,
   };
-  for (const game of GAME_ORDER.filter((g) => games.includes(g))) {
-    const count = perGame[game]?.kept ?? 0;
+  for (const game of GAME_IDS.filter((g) => input.games.includes(g))) {
+    const count = perGame[TEMPLATE_FOR_TYPE[CARD_TYPE_FOR_GAME[game]]]?.kept ?? 0;
     summary.games[game] = { count, needed: MIN_CARDS[game], enough: count >= MIN_CARDS[game] };
   }
 

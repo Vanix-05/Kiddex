@@ -7,6 +7,7 @@ import { STREAK_FOR_HELP } from './buddyHelp'
 import { Confetti } from './Confetti'
 import { PauseCard } from './PauseCard'
 import { GAMES } from './session'
+import { TinCanIcon } from './TinCanIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
 import styles from './GameFrame.module.css'
@@ -74,15 +75,21 @@ export interface GameFrameProps {
   onLeave: () => void
 }
 
-/** The game's icon square: Quiz Show a mic (purple), Match Up a piece of yarn (teal), Fill the Blank a pencil (green). */
+/**
+ * The game's icon square: Quiz Show a mic (purple), Match Up a piece of yarn (teal),
+ * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange).
+ */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
-  const look = game === 'match-up' ? styles.iconMatch : game === 'fill-blank' ? styles.iconBlank : styles.iconQuiz
+  const look =
+    game === 'match-up' ? styles.iconMatch : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
         <YarnIcon size={size} />
       ) : game === 'fill-blank' ? (
         <PencilLine size={size} strokeWidth={2.4} />
+      ) : game === 'tumbang-lata' ? (
+        <TinCanIcon size={size} />
       ) : (
         <Mic size={size} strokeWidth={2.4} />
       )}

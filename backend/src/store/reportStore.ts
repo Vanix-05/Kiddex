@@ -5,7 +5,7 @@
 // Mastery is rule-based (src/games/mastery.ts) and worked out from the saved answers
 // each time; nothing extra is saved.
 // Never sends question text or choices. Never logs ids, School IDs or answers.
-import type { TemplateId } from "../content/questionCard";
+import type { GameId } from "../content/questionCard";
 import { prisma } from "../db/prisma";
 import { topicKeyOf } from "../games/levelPath";
 import { needsHelp, overallMastery, topicMastery, HELP_BELOW, type TopicMastery } from "../games/mastery";
@@ -162,7 +162,7 @@ export interface ReportPack {
   name: string;
   lessonTitle: string;
   /** The playable games, in the usual order. */
-  games: TemplateId[];
+  games: GameId[];
   dueDate: Date | null;
   createdAt: Date;
 }
@@ -239,7 +239,7 @@ export interface SectionProgress {
     assignmentId: string;
     name: string;
     lessonTitle: string;
-    games: TemplateId[];
+    games: GameId[];
     dueDate: string | null;
     done: number;
     /** Of the done ones: finished on or before the due day (always, with no due date). */

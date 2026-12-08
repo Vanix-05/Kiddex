@@ -3,17 +3,47 @@
  * list, the bottom bar's state, the small grey lines, and the edit form checks.
  * Tested in checkLogic.test.ts.
  */
-import { QuestionCardSchema, TEMPLATE_FOR_TYPE, type QuestionCard, type TemplateId } from '../../../content/questionCard'
+import {
+  CARD_TYPE_FOR_GAME,
+  cardTypesFor,
+  GAME_IDS,
+  QuestionCardSchema,
+  TEMPLATE_FOR_TYPE,
+  type CardGameId,
+  type GameId,
+  type QuestionCard,
+} from '../../../content/questionCard'
 import type { ServerQuestion } from '../../api/lessonsApi'
 
-export const GAME_ORDER: TemplateId[] = ['quiz-show', 'match-up', 'fill-blank']
+export const GAME_ORDER: CardGameId[] = ['quiz-show', 'match-up', 'fill-blank']
 
-export const gameOf = (card: Pick<QuestionCard, 'type'>): TemplateId => TEMPLATE_FOR_TYPE[card.type]
+export const gameOf = (card: Pick<QuestionCard, 'type'>): CardGameId => TEMPLATE_FOR_TYPE[card.type]
 
 // ---------- Groups and numbers ----------
 
+/**
+ * One group per kind of question, named after the game that makes it (Quiz Show for the
+ * questions Quiz Show and Tumbang Lata share): the groups a lesson's picked games need.
+ */
+export const groupsFor = (lessonGames: readonly GameId[]): CardGameId[] =>
+  cardTypesFor(lessonGames).map((type) => TEMPLATE_FOR_TYPE[type])
+
+/** The group a game's questions are in (?game=tumbang-lata → the Quiz Show group). */
+export const groupOfGame = (game: string): CardGameId | null =>
+  (GAME_IDS as readonly string[]).includes(game) ? TEMPLATE_FOR_TYPE[CARD_TYPE_FOR_GAME[game as GameId]] : null
+
+/**
+ * The games a group is shown as: the lesson's picked games that play its questions
+ * (Quiz Show · Tumbang Lata), or, when none was picked, the game that makes them.
+ */
+export function groupGames(group: CardGameId, lessonGames: readonly GameId[]): GameId[] {
+  const type = CARD_TYPE_FOR_GAME[group]
+  const picked = GAME_IDS.filter((g) => lessonGames.includes(g) && CARD_TYPE_FOR_GAME[g] === type)
+  return picked.length ? picked : [group]
+}
+
 export interface CardGroup {
-  game: TemplateId
+  game: CardGameId
   cards: ServerQuestion[]
 }
 
@@ -25,7 +55,7 @@ export const byPosition = (cards: readonly ServerQuestion[]) => [...cards].sort(
  * lesson's games (even when empty, so "Add my own" has a place), plus any
  * other game that has cards.
  */
-export function groupCards(cards: readonly ServerQuestion[], lessonGames: readonly TemplateId[]): CardGroup[] {
+export function groupCards(cards: readonly ServerQuestion[], lessonGames: readonly CardGameId[]): CardGroup[] {
   const sorted = byPosition(cards)
   return GAME_ORDER.filter((g) => lessonGames.includes(g) || sorted.some((c) => gameOf(c) === g)).map((game) => ({
     game,
@@ -46,14 +76,14 @@ export function insertAtGroupEnd(cards: readonly ServerQuestion[], card: ServerQ
   return renumber([...cards, { ...card, position: Number.MAX_SAFE_INTEGER }])
 }
 
-const GROUP_WORD: Record<TemplateId, [string, string]> = {
+const GROUP_WORD: Record<CardGameId, [string, string]> = {
   'quiz-show': ['question', 'questions'],
   'match-up': ['pair', 'pairs'],
   'fill-blank': ['sentence', 'sentences'],
 }
 
 /** "10 questions", "6 pairs", "1 sentence". */
-export const groupCountLabel = (game: TemplateId, n: number) => `${n} ${GROUP_WORD[game][n === 1 ? 0 : 1]}`
+export const groupCountLabel = (game: CardGameId, n: number) => `${n} ${GROUP_WORD[game][n === 1 ? 0 : 1]}`
 
 // ---------- Marked questions ----------
 

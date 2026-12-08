@@ -1,7 +1,7 @@
 // What the Teacher screens get for a lesson: the list row and the full lesson.
 // The lesson text (units) is only sent when asked for (the "See the text" window).
 // fileKey (where the original file is kept) is NEVER sent: the screens get only file.state.
-import { MIN_CARDS, TEMPLATE_FOR_TYPE, type TemplateId } from "../content/questionCard";
+import { CARD_TYPE_FOR_GAME, MIN_CARDS, type GameId } from "../content/questionCard";
 import type { Lesson, LessonSummary, Question } from "../store/lessonStore";
 import { messageForCode } from "./lessonErrors";
 
@@ -59,9 +59,9 @@ export function lessonFileState(lesson: Pick<LessonSummary, "fileKey" | "fileNot
 export function lessonDetail(lesson: Lesson, questions: Question[], withText: boolean) {
   const { units, ownerId: _ownerId, fileKey: _fileKey, fileNote: _fileNote, ...fields } = lesson;
 
-  const summary: Partial<Record<TemplateId, { count: number; needed: number; enough: boolean }>> = {};
+  const summary: Partial<Record<GameId, { count: number; needed: number; enough: boolean }>> = {};
   for (const game of lesson.games) {
-    const count = questions.filter((q) => TEMPLATE_FOR_TYPE[q.type] === game).length;
+    const count = questions.filter((q) => q.type === CARD_TYPE_FOR_GAME[game]).length;
     summary[game] = { count, needed: MIN_CARDS[game], enough: count >= MIN_CARDS[game] };
   }
 

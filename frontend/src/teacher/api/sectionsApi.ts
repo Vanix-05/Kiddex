@@ -3,7 +3,7 @@
  * Screens don't call these directly: they use the hooks in src/teacher/data/useTeacherData.ts.
  * Students have NO names in KIDDEX: only a School ID.
  */
-import type { TemplateId } from '../../content/questionCard'
+import type { GameId } from '../../content/questionCard'
 import { api } from './client'
 
 // ---------- Shapes the backend sends ----------
@@ -95,7 +95,7 @@ export interface LevelCheck {
 
 export interface LevelRound {
   id: string
-  game: TemplateId
+  game: GameId
   startedAt: string
   endedAt: string
   startLevel: LevelName
@@ -167,7 +167,7 @@ export interface ProgressPack {
   name: string
   lessonTitle: string
   /** The playable games. */
-  games: TemplateId[]
+  games: GameId[]
   /** "2026-11-27", or null. */
   dueDate: string | null
   done: number
@@ -226,7 +226,7 @@ export interface ServerAssignment {
   id: string
   lessonId: string
   name: string
-  games: TemplateId[]
+  games: GameId[]
   /** "2026-11-27", or null. */
   dueDate: string | null
   createdAt: string
@@ -234,7 +234,7 @@ export interface ServerAssignment {
 
 export interface AssignInput {
   name: string
-  games: TemplateId[]
+  games: GameId[]
   /** "2026-11-27", or null. */
   dueDate: string | null
 }

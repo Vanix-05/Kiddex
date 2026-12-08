@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cleanEmail } from "../auth/passwords";
 import { AI_PROVIDERS, type AiProviderName } from "../config/env";
-import type { TemplateId } from "../content/questionCard";
+import { CARD_TYPE_FOR_GAME, GAME_IDS, TEMPLATE_FOR_TYPE, type GameId } from "../content/questionCard";
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
 import { AppError } from "../middleware/AppError";
@@ -15,7 +15,7 @@ import { startMaking } from "../lessons/makeLessonQuestions";
 import { readLessonFile } from "../lessons/readLessonFile";
 import { createLesson, getLesson, listQuestions } from "../store/lessonStore";
 
-const GAMES: TemplateId[] = ["quiz-show", "match-up", "fill-blank"];
+const GAMES: readonly GameId[] = GAME_IDS;
 const USAGE =
   'Usage: npm run make-questions -- "C:\\path\\to\\lesson.docx" --games quiz-show,match-up --topic "Equivalent Fractions" --subject Math --grade 4 [--order groq,gemini]';
 
@@ -28,13 +28,13 @@ function readArgs(argv: string[]) {
     else filePath ??= arg;
   }
 
-  const games = (options.games ?? "").split(",").map((g) => g.trim()).filter(Boolean) as TemplateId[];
+  const games = (options.games ?? "").split(",").map((g) => g.trim()).filter(Boolean) as GameId[];
   const order = options.order?.split(",").map((o) => o.trim().toLowerCase()) as AiProviderName[] | undefined;
   const grade = Number(options.grade);
   const problems: string[] = [];
   if (!filePath) problems.push("the file path is missing");
   if (!games.length || games.length > 2 || games.some((g) => !GAMES.includes(g)) || new Set(games).size !== games.length) {
-    problems.push("--games must be 1 or 2 of quiz-show, match-up, fill-blank");
+    problems.push(`--games must be 1 or 2 of ${GAME_IDS.join(", ")}`);
   }
   if (!options.topic) problems.push("--topic is missing");
   if (!options.subject) problems.push("--subject is missing");
@@ -138,7 +138,7 @@ async function main(): Promise<void> {
     }
     console.log(`Total time:   ${run.totalSeconds} s`);
     for (const [game, info] of Object.entries(summary.games)) {
-      const n = run.perGame[game as TemplateId]!;
+      const n = run.perGame[TEMPLATE_FOR_TYPE[CARD_TYPE_FOR_GAME[game as GameId]]]!;
       console.log(
         `${`${game}:`.padEnd(14)}asked ${n.asked}, received ${n.received}, good ${n.good}, kept ${n.kept} (target ${n.target}), extra ${n.extra}, rejected ${n.rejected}` +
           ` -> needs ${info!.needed}: ${info!.enough ? "enough" : "NOT enough"}`,

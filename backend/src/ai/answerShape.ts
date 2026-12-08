@@ -3,27 +3,27 @@
 // Items have no "type"; our code sets it from the list they came from.
 // Also builds the JSON schema Gemini uses to keep to this shape.
 import { Type, type Schema } from "@google/genai";
-import type { CardType, TemplateId } from "../content/questionCard";
+import type { CardType, CardGameId } from "../content/questionCard";
 
-export const LIST_KEY: Record<TemplateId, string> = {
+export const LIST_KEY: Record<CardGameId, string> = {
   "match-up": "matchUp",
   "fill-blank": "fillBlank",
   "quiz-show": "quizShow",
 };
 
-export const TYPE_FOR_GAME: Record<TemplateId, CardType> = {
+export const TYPE_FOR_GAME: Record<CardGameId, CardType> = {
   "quiz-show": "multiple_choice",
   "match-up": "matching_pair",
   "fill-blank": "fill_blank",
 };
 
 /** The order the AI writes the lists in: the harder types first, before it runs out of room. */
-export const WRITE_ORDER: TemplateId[] = ["match-up", "fill-blank", "quiz-show"];
+export const WRITE_ORDER: CardGameId[] = ["match-up", "fill-blank", "quiz-show"];
 
 /** How many items to ask for, per picked game. */
-export type ListCounts = Partial<Record<TemplateId, number>>;
+export type ListCounts = Partial<Record<CardGameId, number>>;
 
-export function pickedInWriteOrder(counts: ListCounts): TemplateId[] {
+export function pickedInWriteOrder(counts: ListCounts): CardGameId[] {
   return WRITE_ORDER.filter((game) => (counts[game] ?? 0) > 0);
 }
 
@@ -31,7 +31,7 @@ export function pickedInWriteOrder(counts: ListCounts): TemplateId[] {
  * The order of the one-game AI requests: Match Up first (the list the AI most often skipped
  * when asked for two at once), then Fill the Blank, then Quiz Show. Only the picked games.
  */
-export function gameRequestOrder(games: TemplateId[]): TemplateId[] {
+export function gameRequestOrder(games: CardGameId[]): CardGameId[] {
   return WRITE_ORDER.filter((game) => games.includes(game));
 }
 
@@ -39,12 +39,12 @@ export function gameRequestOrder(games: TemplateId[]): TemplateId[] {
  * Turns the AI's answer into raw cards with `type` set from their list.
  * A missing, empty or broken list simply gives 0 cards for that game (never a crash).
  */
-export function toRawCards(answer: Record<string, unknown>, games: TemplateId[]): {
+export function toRawCards(answer: Record<string, unknown>, games: CardGameId[]): {
   cards: Record<string, unknown>[];
-  received: Partial<Record<TemplateId, number>>;
+  received: Partial<Record<CardGameId, number>>;
 } {
   const cards: Record<string, unknown>[] = [];
-  const received: Partial<Record<TemplateId, number>> = {};
+  const received: Partial<Record<CardGameId, number>> = {};
   for (const game of games) {
     const list = answer[LIST_KEY[game]];
     const items = Array.isArray(list) ? list : [];
@@ -59,7 +59,7 @@ export function toRawCards(answer: Record<string, unknown>, games: TemplateId[])
 
 const text: Schema = { type: Type.STRING };
 
-function itemSchema(game: TemplateId): Schema {
+function itemSchema(game: CardGameId): Schema {
   const properties: Record<string, Schema> = {
     prompt: text,
     ...(game === "match-up" ? {} : { choices: { type: Type.ARRAY, items: text } }),

@@ -3,7 +3,7 @@
 // The answer has one list per game; the games are described hardest first
 // (Match Up, Fill the Blank, Quiz Show) so the AI writes them before it runs out of room.
 // Only the lesson text, subject, topic and grade go to the AI: never a file name or any name.
-import type { TemplateId } from "../content/questionCard";
+import type { CardGameId } from "../content/questionCard";
 import { LIST_KEY, pickedInWriteOrder, type ListCounts } from "./answerShape";
 
 export interface QuestionPromptInput {
@@ -18,7 +18,7 @@ export interface QuestionPromptInput {
 
 const ITEM_FIELDS = `"level" ("easy", "medium" or "hard"), "explanation", "sourcePage", "sourceQuote", "unsure"`;
 
-const SECTION: Record<TemplateId, (count: number) => string> = {
+const SECTION: Record<CardGameId, (count: number) => string> = {
   "match-up": (count) => `## Match Up — "${LIST_KEY["match-up"]}": write exactly ${count} pairs
 Each item: "prompt" (the left side, a term), "answer" (the right side, its match), ${ITEM_FIELDS}.
 - Both sides are short: 1 to 5 words.
@@ -44,7 +44,7 @@ function levelSplit(count: number): string {
   return `about ${easy} easy, ${medium} medium, ${hard} hard`;
 }
 
-const EXAMPLE_ITEM: Record<TemplateId, string> = {
+const EXAMPLE_ITEM: Record<CardGameId, string> = {
   "match-up": `{ "prompt": "...", "answer": "...", "level": "easy", "explanation": "...", "sourcePage": 1, "sourceQuote": "...", "unsure": false }`,
   "fill-blank": `{ "prompt": "... ___ ...", "choices": ["...", "...", "..."], "answer": "...", "level": "easy", "explanation": "...", "sourcePage": 1, "sourceQuote": "...", "unsure": false }`,
   "quiz-show": `{ "prompt": "...", "choices": ["...", "...", "...", "..."], "answer": "...", "level": "easy", "explanation": "...", "sourcePage": 1, "sourceQuote": "...", "unsure": false }`,

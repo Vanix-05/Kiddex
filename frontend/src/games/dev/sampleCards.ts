@@ -5,7 +5,7 @@
 // (GET /api/student/games). sampleCards.test.ts checks that nothing else imports this file.
 // The card format is in src/content/questionCard.ts.
 
-import { MIN_CARDS, QuestionCardSchema, TEMPLATE_FOR_TYPE, type QuestionCard } from '../../content/questionCard'
+import { CARD_TYPE_FOR_GAME, GAME_IDS, MIN_CARDS, QuestionCardSchema, type QuestionCard } from '../../content/questionCard'
 import type { Mission } from '../../screens/Lobby/lobbyData'
 import { makeBoard, noMission, type PlayLesson } from '../studentData'
 import type { GameEntry, Progress } from '../studentGames'
@@ -179,13 +179,13 @@ export const longAnswerCards: QuestionCard[] = [
 
 // ---------- The sample lessons the dev pages play with ----------
 
-const GAME_ORDER: readonly GameId[] = ['quiz-show', 'match-up', 'fill-blank']
 
 /** A sample lesson as the games see it (like one assignment). Nothing is saved: no assignmentId. */
 function sampleLesson(id: string, name: string, added: string, cards: QuestionCard[]): PlayLesson {
   const approved = cards.filter((c) => c.status === 'approved')
-  const games: GameEntry[] = GAME_ORDER.map((game) => {
-    const have = approved.filter((c) => TEMPLATE_FOR_TYPE[c.type] === game).length
+  // Every game, in the usual order: Tumbang Lata plays the multiple-choice cards too.
+  const games: GameEntry[] = GAME_IDS.map((game) => {
+    const have = approved.filter((c) => c.type === CARD_TYPE_FOR_GAME[game]).length
     const playable = have >= MIN_CARDS[game]
     return { id: game, playable, ...(playable ? {} : { reason: `Needs at least ${MIN_CARDS[game]} approved cards.` }), bestStars: 0, done: false }
   })

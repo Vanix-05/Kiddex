@@ -18,7 +18,7 @@ import { Router, type Request } from "express";
 import mammoth from "mammoth";
 import { z } from "zod";
 import { currentTeacherId } from "../auth/currentTeacher";
-import type { TemplateId } from "../content/questionCard";
+import { GAME_IDS } from "../content/questionCard";
 import { uploadLesson } from "../middleware/uploadLesson";
 import { lessonErrors } from "../lessons/lessonErrors";
 import {
@@ -265,7 +265,9 @@ lessonsRouter.post("/api/lessons/:lessonId/restore", async (req, res) => {
 
 // ---------- Making questions ----------
 
-const GAMES = ["quiz-show", "match-up", "fill-blank"] as const satisfies readonly TemplateId[];
+// Any game can be picked (1 or 2); games that share a card type share one set of questions.
+const GAMES = GAME_IDS;
+const GAMES_TEXT = `${GAME_IDS.slice(0, -1).join(", ")} or ${GAME_IDS[GAME_IDS.length - 1]}`;
 
 const text = (field: string) =>
   z
@@ -283,7 +285,7 @@ const GenerateSchema = z.object({
     .min(3, "The grade must be a whole number from 3 to 6.")
     .max(6, "The grade must be a whole number from 3 to 6."),
   games: z
-    .array(z.enum(GAMES, { error: "The games can only be quiz-show, match-up or fill-blank." }), {
+    .array(z.enum(GAMES, { error: `The games can only be ${GAMES_TEXT}.` }), {
       error: "Please pick at least one game.",
     })
     .min(1, "Please pick at least one game.")

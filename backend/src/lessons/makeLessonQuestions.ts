@@ -3,7 +3,7 @@
 // The checks (not found, already making, has questions, not enough text, too many running)
 // happen right away, before anything starts. Only counts and timings are logged.
 import type { AiProviderName } from "../config/env";
-import type { TemplateId } from "../content/questionCard";
+import type { GameId } from "../content/questionCard";
 import { AppError } from "../middleware/AppError";
 import type { MakingStep } from "../store/lessonStore";
 import { countMaking, getLesson, listQuestions, saveQuestions, startMakingLesson, updateLesson } from "../store/lessonStore";
@@ -16,7 +16,7 @@ export interface MakeInput {
   topic: string;
   subject: string;
   grade: number;
-  games: TemplateId[];
+  games: GameId[];
   /** Overrides AI_ORDER (test command only). */
   order?: AiProviderName[];
 }

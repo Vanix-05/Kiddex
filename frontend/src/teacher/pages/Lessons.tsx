@@ -14,6 +14,7 @@ import {
   Gamepad2,
   Image,
   Info,
+  Link2,
   Lock,
   Package,
   Pencil,
@@ -40,7 +41,9 @@ import {
   type ArchivedLesson,
   type LessonWithCounts,
 } from '../data/useTeacherData'
-import type { FileType, TemplateId } from '../data/types'
+import { CARD_TYPE_FOR_GAME } from '../../content/questionCard'
+import { GameSlider } from '../components/GameSlider'
+import type { FileType, GameId } from '../data/types'
 import { GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
 import { lessonStepPath, type PageProps } from '../planner/pages'
 import { SHOW_PAGE_2, usePhonePages } from '../planner/phonePages'
@@ -56,6 +59,16 @@ import students from './StudentsWindow.module.css'
 
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_GAMES = 2
+
+/**
+ * "Quiz Show and Tumbang Lata share one set of questions." when 2 picked games play the same
+ * kind of question (they get one set), else ''.
+ */
+function sharedNote(games: readonly GameId[]): string {
+  const [a, b] = games
+  if (!a || !b || CARD_TYPE_FOR_GAME[a] !== CARD_TYPE_FOR_GAME[b]) return ''
+  return `${GAME_INFO[a].name} and ${GAME_INFO[b].name} share one set of questions.`
+}
 /** Below this many words the backend can't make questions (its minWords). */
 const ENOUGH_WORDS = 80
 /** The "almost no text" meter is full at this many words. */
@@ -617,7 +630,7 @@ export function UploadRight({ live }: PageProps) {
   const [serverError, setServerError] = useState('')
   const [topic, setTopic] = useState('')
   const [subject, setSubject] = useState('Math')
-  const [games, setGames] = useState<TemplateId[]>(['quiz-show'])
+  const [games, setGames] = useState<GameId[]>(['quiz-show'])
   const [gameHint, setGameHint] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [showText, setShowText] = useState(false)
@@ -692,7 +705,7 @@ export function UploadRight({ live }: PageProps) {
   }
 
   /** Up to 2 games; a third tap says "Unpick one first". */
-  const toggleGame = (g: TemplateId) => {
+  const toggleGame = (g: GameId) => {
     if (games.includes(g)) {
       setGames(games.filter((x) => x !== g))
       setGameHint(false)
@@ -703,6 +716,8 @@ export function UploadRight({ live }: PageProps) {
       setGameHint(false)
     }
   }
+
+  const shared = sharedNote(games)
 
   const answer = stage.kind === 'read' ? stage.answer : null
   const canMake = !!answer && answer.textLevel !== 'none' && topic.trim() !== '' && games.length > 0 && !!active && !busy
@@ -1025,7 +1040,7 @@ export function UploadRight({ live }: PageProps) {
             )}
           </span>
         </div>
-        <div className={styles.gamePics}>
+        <GameSlider tabIndex={tab}>
           {GAME_ORDER.map((g) => {
             const on = games.includes(g)
             const full = !on && games.length >= MAX_GAMES
@@ -1049,7 +1064,12 @@ export function UploadRight({ live }: PageProps) {
               </button>
             )
           })}
-        </div>
+        </GameSlider>
+        {shared && (
+          <p className={styles.shareNote}>
+            <Link2 size={16} aria-hidden="true" /> {shared}
+          </p>
+        )}
       </div>
 
       <Btn variant="primary" className={styles.makeButton} disabled={!canMake} tabIndex={tab} onClick={make} icon={<Sparkles size={24} aria-hidden="true" />}>

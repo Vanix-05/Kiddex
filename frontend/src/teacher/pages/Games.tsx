@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Check, FileText, ListChecks, Package, Pencil, Play } from 'lucide-react'
-import { MIN_CARDS } from '../../content/questionCard'
+import { CARD_TYPE_FOR_GAME, MIN_CARDS } from '../../content/questionCard'
 import { paths } from '../../routes/paths'
 import { previewGames, previewPath } from '../preview/previewCards'
 import { errorMessage } from '../api/client'
@@ -16,8 +16,8 @@ import {
   useSectionAssignments,
   useSectionProgress,
 } from '../data/useTeacherData'
-import type { TemplateId } from '../data/types'
-import { GAME_ICON, GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
+import type { GameId } from '../data/types'
+import { GAME_ICON, GAME_INFO, GAME_ORDER, gameThumbs, USES_CARDS_OF } from '../assets'
 import { lessonStepPath, type PageProps } from '../planner/pages'
 import { SHOW_PAGE_2 } from '../planner/phonePages'
 import { usePlannerActions } from '../planner/plannerActions'
@@ -53,14 +53,30 @@ function SavedLine({ state }: { state: 'justSaved' | 'saved' | 'changed' }) {
 }
 
 /** "6 questions", "1 pair" */
-const countOf = (n: number, g: TemplateId) => `${n} ${n === 1 ? GAME_INFO[g].unit : GAME_INFO[g].units}`
+const countOf = (n: number, g: GameId) => `${n} ${n === 1 ? GAME_INFO[g].unit : GAME_INFO[g].units}`
 
-/** Games with enough approved cards that are switched on: these go into the review pack. */
+/** A review pack has at most this many games (the backend checks it too). */
+const MAX_PACK_GAMES = 3
+
+/**
+ * Games with enough approved cards that are switched on: these go into the review pack. The
+ * games picked at upload start switched on; every other game shows too, switched off.
+ */
 function usePackGames(lessonId: string | undefined) {
   const lesson = useLesson(lessonId)
   const games = useLessonGames(lessonId)
-  const inPack = GAME_ORDER.filter((g) => games.ready.includes(g) && !!lesson?.games.includes(g))
-  return { lesson, games, inPack }
+  const inPack = GAME_ORDER.filter((g) => games.ready.includes(g) && !!lesson?.games.includes(g)).slice(0, MAX_PACK_GAMES)
+  return { lesson, games, inPack, listed: GAME_ORDER }
+}
+
+/**
+ * For a game that is not switched on and plays another game's questions: that game
+ * ("Uses the Quiz Show questions"). A switched-on game it shares with comes first.
+ */
+function usesQuestionsOf(g: GameId, picked: readonly GameId[]): GameId | undefined {
+  if (picked.includes(g)) return undefined
+  const sharing = GAME_ORDER.filter((x) => x !== g && CARD_TYPE_FOR_GAME[x] === CARD_TYPE_FOR_GAME[g])
+  return sharing.find((x) => picked.includes(x)) ?? USES_CARDS_OF[g]
 }
 
 const BackToLessons = ({ live }: { live: boolean }) => {
@@ -75,7 +91,7 @@ const BackToLessons = ({ live }: { live: boolean }) => {
 // ---------- Left page ----------
 
 export function GamesLeft({ lessonId, live }: PageProps) {
-  const { lesson, games, inPack } = usePackGames(lessonId)
+  const { lesson, games, inPack, listed } = usePackGames(lessonId)
   const { setPackGames } = useLessons()
   const navigate = useNavigate()
   const tab = live ? undefined : -1
@@ -94,7 +110,7 @@ export function GamesLeft({ lessonId, live }: PageProps) {
     )
   }
 
-  const toggle = (g: TemplateId) => {
+  const toggle = (g: GameId) => {
     const on = lesson.games.includes(g)
     setPackGames(lesson.id, GAME_ORDER.filter((x) => (x === g ? !on : lesson.games.includes(x))))
   }
@@ -108,12 +124,15 @@ export function GamesLeft({ lessonId, live }: PageProps) {
       </Sub>
 
       <ul className={styles.cards}>
-        {GAME_ORDER.map((g) => {
+        {listed.map((g) => {
           const n = games.approved[g]
           const min = games.min[g]
           const ready = games.ready.includes(g)
           const on = inPack.includes(g)
           const missing = Math.max(0, min - n)
+          // A pack holds at most 3 games: a 4th can't be switched on until one is off.
+          const full = !on && inPack.length >= MAX_PACK_GAMES
+          const uses = usesQuestionsOf(g, lesson.games)
           return (
             <li key={g} className={ready ? (on ? styles.card : `${styles.card} ${styles.cardOff}`) : `${styles.card} ${styles.cardShort}`}>
               <img src={gameThumbs[g]} alt="" className={styles.thumb} draggable={false} />
@@ -129,6 +148,8 @@ export function GamesLeft({ lessonId, live }: PageProps) {
                 <span className={styles.cardInfo}>
                   {GAME_INFO[g].how} · {ready ? countOf(n, g) : `${n} of ${countOf(min, g)}`}
                 </span>
+                {uses && <span className={styles.usesNote}>Uses the {GAME_INFO[uses].name} questions</span>}
+                {ready && full && <span className={styles.usesNote}>A pack has at most {MAX_PACK_GAMES} games. Switch one off first.</span>}
                 <span className={styles.squares} aria-hidden="true">
                   {Array.from({ length: n + missing }, (_, i) => (
                     <span key={i} className={i < n ? styles.square : `${styles.square} ${styles.squareEmpty}`} />
@@ -160,7 +181,7 @@ export function GamesLeft({ lessonId, live }: PageProps) {
                 role="switch"
                 aria-checked={on}
                 aria-label={`Use ${GAME_INFO[g].name}`}
-                disabled={!ready}
+                disabled={!ready || full}
                 tabIndex={tab}
                 className={styles.switch}
                 onClick={() => toggle(g)}
@@ -220,8 +241,8 @@ function PreviewButton({
   live,
 }: {
   lessonId: string
-  games: TemplateId[]
-  approved: Record<TemplateId, number>
+  games: GameId[]
+  approved: Record<GameId, number>
   live: boolean
 }) {
   const navigate = useNavigate()
@@ -249,7 +270,7 @@ function PreviewButton({
     }
   }, [shown])
 
-  const play = (g: TemplateId) => navigate(previewPath(lessonId, g))
+  const play = (g: GameId) => navigate(previewPath(lessonId, g))
 
   return (
     <div className={styles.tryWrap} ref={wrap}>
@@ -294,7 +315,7 @@ function PreviewButton({
 // ---------- Right page ----------
 
 export function GamesRight({ lessonId, live }: PageProps) {
-  const { lesson, games, inPack } = usePackGames(lessonId)
+  const { lesson, games, inPack, listed } = usePackGames(lessonId)
   const { assignLesson } = useLessons()
   const { sections, active } = useSection()
   const { lessonPopup } = usePlannerActions()
@@ -413,7 +434,7 @@ export function GamesRight({ lessonId, live }: PageProps) {
           Games in this pack
         </span>
         <ul className={styles.packGames}>
-          {[...inPack, ...GAME_ORDER.filter((g) => !inPack.includes(g))].map((g) => {
+          {[...inPack, ...listed.filter((g) => !inPack.includes(g))].map((g) => {
             const Icon = GAME_ICON[g]
             return inPack.includes(g) ? (
               <li key={g} className={`${styles.packGame} ${styles[`tone_${GAME_INFO[g].tone}`]}`}>

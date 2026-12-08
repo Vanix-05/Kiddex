@@ -2,27 +2,23 @@
 // Student's games (gameStore.ts) and the Teacher's reports (reportStore.ts), so
 // "playable" and "done" mean exactly the same for both.
 // Pure functions: no database.
-import { MIN_CARDS, TEMPLATE_FOR_TYPE, type CardType, type TemplateId } from "../content/questionCard";
+import { cardsPerGame, GAME_IDS, MIN_CARDS, type CardType, type GameId } from "../content/questionCard";
 import { dueDateText } from "../sections/dueDate";
 import { phDay } from "./streak";
 
-/** The games in their usual order. */
-export const GAMES = ["quiz-show", "match-up", "fill-blank"] as const satisfies readonly TemplateId[];
+/** The playable games in their usual order (Tumbang Lata plays the Quiz Show cards). */
+export const GAMES = GAME_IDS;
 
-/** Approved cards per game, from the lesson's approved questions. */
-export function cardCounts(questions: readonly { type: CardType }[]): Record<TemplateId, number> {
-  const counts: Record<TemplateId, number> = { "quiz-show": 0, "match-up": 0, "fill-blank": 0 };
-  for (const q of questions) counts[TEMPLATE_FOR_TYPE[q.type]]++;
-  return counts;
-}
+/** Approved cards per game, from the lesson's approved questions (counted by each game's card type). */
+export const cardCounts = (questions: readonly { type: CardType }[]): Record<GameId, number> => cardsPerGame(questions);
 
 /** The pack's assigned games in the usual order, each playable when it has MIN_CARDS cards. */
-export function packGames(assigned: readonly string[], counts: Record<TemplateId, number>) {
+export function packGames(assigned: readonly string[], counts: Record<GameId, number>) {
   return GAMES.filter((g) => assigned.includes(g)).map((id) => ({ id, playable: counts[id] >= MIN_CARDS[id] }));
 }
 
 /** Only the playable ones. */
-export const playableGames = (assigned: readonly string[], counts: Record<TemplateId, number>): TemplateId[] =>
+export const playableGames = (assigned: readonly string[], counts: Record<GameId, number>): GameId[] =>
   packGames(assigned, counts)
     .filter((g) => g.playable)
     .map((g) => g.id);
@@ -31,7 +27,7 @@ export const playableGames = (assigned: readonly string[], counts: Record<Templa
  * A pack is done when every playable game has a round with countsForMission.
  * A pack with no playable game is never done (it can't be played).
  */
-export const packDone = (playable: readonly TemplateId[], isDone: (game: TemplateId) => boolean) =>
+export const packDone = (playable: readonly GameId[], isDone: (game: GameId) => boolean) =>
   playable.length > 0 && playable.every(isDone);
 
 /**

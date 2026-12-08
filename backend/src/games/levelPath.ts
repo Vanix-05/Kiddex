@@ -11,7 +11,7 @@ export const CHECK_SIZE = 4;
 export const ROUNDS_SHOWN = 6;
 
 /** Only these games change the level during a round. Match Up never does. */
-const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "fill-blank"]);
+const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "fill-blank", "tumbang-lata"]);
 
 /** One saved answer, as the Teacher sees it: never the question or the choices. */
 export interface PathAnswer {

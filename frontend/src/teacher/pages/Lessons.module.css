@@ -867,12 +867,7 @@ button.lessonButton:hover .lessonTitle {
   color: var(--color-warn-text);
 }
 
-/* The 3 game picture cards. */
-.gamePics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
+/* The game picture cards (in a GameSlider). */
 
 .gamePic {
   position: relative;
@@ -936,6 +931,20 @@ button.lessonButton:hover .lessonTitle {
   border-radius: 50%;
   background: var(--color-ok-fill);
   color: var(--color-text-on-dark);
+}
+
+/* Two picked games that play the same questions. */
+.shareNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--color-text-subtle);
+}
+
+.shareNote svg {
+  flex: none;
 }
 
 .makeButton {

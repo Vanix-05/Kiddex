@@ -9,7 +9,7 @@
 import { randomInt } from "node:crypto";
 import { fromDb } from "../auth/authErrors";
 import { loginNeeded } from "../auth/accountLogin";
-import { MIN_CARDS, type CardType, type TemplateId } from "../content/questionCard";
+import { CARD_TYPE_FOR_GAME, MIN_CARDS, type GameId } from "../content/questionCard";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/AppError";
@@ -25,16 +25,11 @@ import { spinToday, WHEEL_STARS, wheelLock } from "../games/wheel";
 /** The games in their usual order (they live in src/games/packs.ts). */
 export { GAMES };
 
-const TYPE_FOR_GAME: Record<TemplateId, CardType> = {
-  "quiz-show": "multiple_choice",
-  "match-up": "matching_pair",
-  "fill-blank": "fill_blank",
-};
-
-const CARD_NOUN: Record<TemplateId, string> = {
+const CARD_NOUN: Record<GameId, string> = {
   "quiz-show": "questions",
   "match-up": "pairs",
   "fill-blank": "sentences",
+  "tumbang-lata": "questions",
 };
 
 export const gameErrors = {
@@ -98,7 +93,7 @@ type CardRow = Prisma.QuestionGetPayload<{ select: typeof CARD_FIELDS }>;
 const toCard = ({ explanation, ...card }: CardRow) => (explanation ? { ...card, explanation } : card);
 
 export interface GameEntry {
-  id: TemplateId;
+  id: GameId;
   playable: boolean;
   reason?: string;
   bestStars: number;
@@ -124,8 +119,8 @@ export interface StudentGames {
   mission: {
     assignmentId: string;
     state: "open" | "complete";
-    games: TemplateId[];
-    done: TemplateId[];
+    games: GameId[];
+    done: GameId[];
     maxXp: number;
     board: Board;
     /** The other open packs' assignment ids, next one first ([] when complete). */
@@ -193,7 +188,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
   }
 
   const candidates: MissionCandidate[] = [];
-  const extras = new Map<string, { counts: Record<TemplateId, number>; board: Board }>();
+  const extras = new Map<string, { counts: Record<GameId, number>; board: Board }>();
 
   const lessons = assignments.map((a) => {
     const { lesson } = a;
@@ -224,7 +219,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
     });
     extras.set(a.id, { counts, board: makeBoard(lesson.questions) });
 
-    const assignedTypes = new Set(assigned.map((g) => TYPE_FOR_GAME[g]));
+    const assignedTypes = new Set(assigned.map((g) => CARD_TYPE_FOR_GAME[g]));
     return {
       assignmentId: a.id,
       lessonId: lesson.id,
@@ -270,7 +265,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
 export interface RoundInput {
   clientRoundId: string;
   assignmentId: string;
-  game: TemplateId;
+  game: GameId;
   startedAt: Date;
   endedAt: Date;
   helpsUsed: number;
@@ -284,7 +279,7 @@ export interface RoundAnswerView {
     starsEarned: number;
     decision: Decision;
     countsForMission: boolean;
-    missionDone: TemplateId[];
+    missionDone: GameId[];
   };
   progress: Progress;
 }
@@ -314,7 +309,7 @@ async function missionDone(
   studentId: string,
   assignmentId: string | null,
   until?: Date,
-): Promise<TemplateId[]> {
+): Promise<GameId[]> {
   if (!assignmentId) return [];
   const rows = await db.gameRound.findMany({
     where: { studentId, assignmentId, countsForMission: true, ...(until ? { createdAt: { lte: until } } : {}) },
@@ -324,7 +319,7 @@ async function missionDone(
   return GAMES.filter((g) => rows.some((r) => r.game === g));
 }
 
-const answerOf = (round: SavedRound, done: TemplateId[], progress: Progress): RoundAnswerView => ({
+const answerOf = (round: SavedRound, done: GameId[], progress: Progress): RoundAnswerView => ({
   round: {
     xp: round.xp,
     stars: round.stars,
@@ -403,7 +398,7 @@ export async function saveRound(studentId: string, input: RoundInput, now = new 
   // comes from here, never from the browser.
   const questions = await fromDb(() =>
     prisma.question.findMany({
-      where: { id: { in: ids }, lessonId: assignment.lessonId, status: "approved", type: TYPE_FOR_GAME[input.game] },
+      where: { id: { in: ids }, lessonId: assignment.lessonId, status: "approved", type: CARD_TYPE_FOR_GAME[input.game] },
       select: { id: true, topic: true, level: true },
     }),
   );

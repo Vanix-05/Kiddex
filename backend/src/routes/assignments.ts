@@ -6,14 +6,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import { currentTeacherId } from "../auth/currentTeacher";
-import type { TemplateId } from "../content/questionCard";
+import { GAME_IDS } from "../content/questionCard";
 import { dueDateFromText } from "../sections/dueDate";
 import { sectionErrors } from "../sections/sectionErrors";
 import { listAssignments, saveAssignment } from "../store/assignmentStore";
 
 export const assignmentsRouter = Router();
 
-const GAMES = ["quiz-show", "match-up", "fill-blank"] as const satisfies readonly TemplateId[];
+/** Every playable game, in the usual order. Tumbang Lata plays the Quiz Show cards. */
+const GAMES = GAME_IDS;
 
 const AssignBody = z.object({
   name: z
@@ -22,7 +23,7 @@ const AssignBody = z.object({
     .min(1, "Please type a pack name.")
     .max(60, "The pack name can be at most 60 characters."),
   games: z
-    .array(z.enum(GAMES, { error: "The games can only be quiz-show, match-up or fill-blank." }), {
+    .array(z.enum(GAMES, { error: "The games can only be quiz-show, match-up, fill-blank or tumbang-lata." }), {
       error: "Please pick at least one game.",
     })
     .min(1, "Please pick at least one game.")

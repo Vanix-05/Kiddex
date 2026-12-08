@@ -2,8 +2,7 @@
 // The facts come from the Student's saved rounds (src/store/statsStore.ts).
 // The sticker ids must match frontend/src/screens/Lobby/stats/stickers.ts
 // (`npm run test-stats` checks it).
-import type { TemplateId } from "../content/questionCard";
-import { GAMES } from "./packs";
+import type { CardGameId } from "../content/questionCard";
 
 /** The 15 stickers, in the order the Stats page shows them (5 groups of 3). */
 export const STICKER_IDS = [
@@ -53,7 +52,12 @@ export interface StickerFacts {
   hardTopics: number;
 }
 
-const playedAll = (games: readonly string[]) => GAMES.every((g: TemplateId) => games.includes(g));
+/**
+ * "Tried them all" (hint: "Play all 3 games") means the 3 card-making games. Tumbang
+ * Lata is not needed for it, so the sticker is no harder to earn than before.
+ */
+const STICKER_GAMES: readonly CardGameId[] = ["quiz-show", "match-up", "fill-blank"];
+const playedAll = (games: readonly string[]) => STICKER_GAMES.every((g) => games.includes(g));
 
 /** When each sticker is earned. */
 export const STICKER_RULES: Record<StickerId, (f: StickerFacts) => boolean> = {

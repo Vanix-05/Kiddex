@@ -1,9 +1,11 @@
 // `npm run test-checks`: runs hand-made cards through checkCards with a made-up lesson and
-// prints PASS or FAIL for each rule. Makes NO AI call.
+// prints PASS or FAIL for each rule. Makes NO AI call (the request checks use a fake AI).
+import path from "node:path";
+import dotenv from "dotenv";
 import { gameRequestOrder, toRawCards } from "../ai/answerShape";
 import { noteTokenBudget, tokenWaitSeconds } from "../ai/providerHealth";
 import { createCardChecker, keepBest, type RejectReason } from "../lessons/checkCards";
-import type { QuestionCard, TemplateId } from "../content/questionCard";
+import { cardTypesFor, type QuestionCard, type CardGameId, type GameId } from "../content/questionCard";
 
 const lesson = {
   id: "test-lesson",
@@ -14,7 +16,7 @@ const lesson = {
   ],
 };
 
-function newChecker(games: TemplateId[]) {
+function newChecker(games: CardGameId[]) {
   return createCardChecker({ lesson, subject: "Science", topic: "Plants", grade: 4, games });
 }
 
@@ -148,5 +150,90 @@ try {
   check("game request order for quiz-show + match-up -> match-up, quiz-show", order === "match-up,quiz-show", order);
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks PASS");
-process.exitCode = failures ? 1 : 0;
+// 13. Games that share a card type need it once (tl-2).
+{
+  const types = (games: GameId[]) => cardTypesFor(games).join(",");
+  check(
+    "cardTypesFor: quiz-show + tumbang-lata -> one multiple_choice",
+    types(["quiz-show", "tumbang-lata"]) === "multiple_choice" && types(["tumbang-lata", "quiz-show"]) === "multiple_choice",
+    types(["quiz-show", "tumbang-lata"]),
+  );
+  check("cardTypesFor: tumbang-lata alone -> multiple_choice", types(["tumbang-lata"]) === "multiple_choice", types(["tumbang-lata"]));
+  check(
+    "cardTypesFor: tumbang-lata + match-up -> both types, in order",
+    types(["tumbang-lata", "match-up"]) === "multiple_choice,matching_pair",
+    types(["tumbang-lata", "match-up"]),
+  );
+}
+
+// 14. One AI request per card type. A fake AI answers, so no real AI is called.
+async function requestChecks() {
+  dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
+  if (!process.env.DATABASE_URL) {
+    console.log("SKIP  request checks (backend/.env is needed to load the AI code)");
+    return;
+  }
+  // Loaded only now: env.ts stops without its settings.
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { gemini } = require("../ai/providers/gemini") as typeof import("../ai/providers/gemini");
+  const { generateQuestions } = require("../lessons/generateQuestions") as typeof import("../lessons/generateQuestions");
+  const { MAX_OUTPUT_TOKENS_PER_GAME } = require("../lessons/limits") as typeof import("../lessons/limits");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+
+  const asked: { lists: string; tokens?: number }[] = [];
+  const realAsk = gemini.ask;
+  const realHasKey = gemini.hasKey;
+  gemini.hasKey = true;
+  gemini.ask = async (request) => {
+    asked.push({ lists: Object.keys(request.lists).join(","), tokens: request.maxOutputTokens });
+    const prompts = ["What do plants need to make food?", "What do leaves catch?", "What takes in water?", "Where does water go?"];
+    const quizShow = prompts.map((prompt) => {
+      const { type: _type, ...item } = mc(prompt);
+      return item;
+    });
+    const sent = { text: "Plants need sunlight to make food.", textWasCut: false, lastUnitUsed: 2, estimatedTokens: 100 };
+    return { json: { quizShow }, lesson: sent as never };
+  };
+  const run = (games: GameId[]) =>
+    generateQuestions({
+      lesson: { ...lesson, unitLabel: "page", textLevel: "ok" } as never,
+      subject: "Science",
+      topic: "Plants",
+      grade: 4,
+      games,
+      order: ["gemini"],
+    });
+  try {
+    asked.length = 0;
+    const alone = await run(["tumbang-lata"]);
+    check(
+      "tumbang-lata alone -> one multiple-choice request with the Quiz Show token limit",
+      asked.length === 1 && asked[0]!.lists === "quiz-show" && asked[0]!.tokens === MAX_OUTPUT_TOKENS_PER_GAME["quiz-show"],
+      JSON.stringify(asked),
+    );
+    check(
+      "tumbang-lata alone -> the summary has Tumbang Lata with its cards",
+      Object.keys(alone.summary.games).join(",") === "tumbang-lata" && (alone.summary.games["tumbang-lata"]?.count ?? 0) >= 3,
+      JSON.stringify(alone.summary.games),
+    );
+    asked.length = 0;
+    const both = await run(["tumbang-lata", "quiz-show"]);
+    check("quiz-show + tumbang-lata -> one multiple-choice request", asked.length === 1 && asked[0]!.lists === "quiz-show", JSON.stringify(asked));
+    check(
+      "quiz-show + tumbang-lata -> both in the summary with the same cards",
+      Object.keys(both.summary.games).join(",") === "quiz-show,tumbang-lata" &&
+        both.summary.games["quiz-show"]?.count === both.summary.games["tumbang-lata"]?.count,
+      JSON.stringify(both.summary.games),
+    );
+  } catch (err) {
+    check("request checks ran without a crash", false, err instanceof Error ? err.message : "error");
+  } finally {
+    gemini.ask = realAsk;
+    gemini.hasKey = realHasKey;
+  }
+}
+
+void requestChecks().then(() => {
+  console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks PASS");
+  process.exitCode = failures ? 1 : 0;
+});

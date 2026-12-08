@@ -6,6 +6,9 @@ import {
   formFor,
   formProblems,
   groupCards,
+  groupGames,
+  groupOfGame,
+  groupsFor,
   groupCountLabel,
   insertAtGroupEnd,
   levelLine,
@@ -131,5 +134,27 @@ describe('grey lines and the edit form', () => {
     const filled = { ...emptyForm('multiple_choice'), prompt: 'Why?', choices: ['a', 'b', 'c', 'd'] }
     expect(formProblems(filled, quiz).answer).toMatch(/round mark/)
     expect(formProblems({ ...filled, rightIndex: 1 }, quiz)).toEqual({})
+  })
+})
+
+describe('groups by kind of question', () => {
+  it('one group for Quiz Show and Tumbang Lata, named after both', () => {
+    expect(groupsFor(['quiz-show', 'tumbang-lata'])).toEqual(['quiz-show'])
+    expect(groupGames('quiz-show', ['quiz-show', 'tumbang-lata'])).toEqual(['quiz-show', 'tumbang-lata'])
+  })
+
+  it('Tumbang Lata alone: its group is named Tumbang Lata', () => {
+    expect(groupsFor(['tumbang-lata'])).toEqual(['quiz-show'])
+    expect(groupGames('quiz-show', ['tumbang-lata'])).toEqual(['tumbang-lata'])
+  })
+
+  it('a group no picked game plays is named after the game that makes it', () => {
+    expect(groupGames('match-up', ['quiz-show'])).toEqual(['match-up'])
+  })
+
+  it('?game= finds the group of its questions', () => {
+    expect(groupOfGame('tumbang-lata')).toBe('quiz-show')
+    expect(groupOfGame('fill-blank')).toBe('fill-blank')
+    expect(groupOfGame('nope')).toBeNull()
   })
 })

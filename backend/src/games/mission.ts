@@ -1,5 +1,5 @@
 // Today's mission: which assignment the Lobby puts first. Pure function: no database.
-import type { TemplateId } from "../content/questionCard";
+import type { GameId } from "../content/questionCard";
 import { dueDateText } from "../sections/dueDate";
 import { phDay } from "./streak";
 
@@ -9,9 +9,9 @@ export interface MissionCandidate {
   /** When the assignment was made (newest wins a tie). */
   createdAt: Date;
   /** Its playable games, in the usual order. */
-  games: readonly TemplateId[];
+  games: readonly GameId[];
   /** Which of those are done (a round with countsForMission exists). */
-  done: readonly TemplateId[];
+  done: readonly GameId[];
   /** When the last of its done games was finished, or null. */
   lastDoneAt: Date | null;
 }

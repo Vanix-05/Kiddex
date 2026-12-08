@@ -211,7 +211,7 @@ export const theme = {
     lobbyXpStripe: '#7DBB6C',
     lobbyKeyEdge: '#C8B39C', // bottom edge of a keyboard key
 
-    // Mini games (src/games). Quiz Show is purple, Match Up is teal, Fill the Blank is green.
+    // Mini games (src/games). Quiz Show is purple, Match Up is teal, Fill the Blank is green, Tumbang Lata is orange.
     gameQuiz: '#7F74D6', // chip square, board frame, podium
     gameQuizEdge: '#5D53B0',
     gameQuizSoft: '#E8E5FA', // board header row
@@ -221,6 +221,8 @@ export const theme = {
     // Fill the Blank is green: the chip square and the classroom chalkboard.
     gameBlank: '#3E8C5F', // chip square (white pencil 4.4:1), number chip ring
     gameBlankEdge: '#2B6B47',
+    gameLata: '#D9673B', // Tumbang Lata: chip square (white tin can 3.5:1), Results band, number chip
+    gameLataEdge: '#B4522C',
     gameChalkboard: '#3D7258', // the board inside the wooden frame
     gameChalkDot: '#477E62', // the chalkboard's soft dotted texture
     gameBulb: '#FFE07A', // marquee bulbs, footlights
@@ -244,6 +246,27 @@ export const theme = {
     gameSpotlight: 'rgba(255, 246, 214, 0.55)',
     gameShadow: 'rgba(74, 52, 38, 0.22)', // soft floor shadows
     gameDim: 'rgba(60, 40, 25, 0.5)', // behind the Pause card
+    // Tumbang Lata's street (scenes/LataScene.tsx) and its play area (tumbang-lata/LataBoard.tsx)
+    lataSkyTop: '#CDEBF6',
+    lataSkyLow: '#FFEBCC',
+    lataSun: '#FFE3A3',
+    lataHillFar: '#CFE6BE',
+    lataHillNear: '#B9DCA6',
+    lataString: '#B89A80', // the flag string
+    lataFlag1: '#F2B8A8',
+    lataFlag2: '#F7DC8F',
+    lataFlag3: '#A9CFEF',
+    lataFlag4: '#B9DFB0',
+    lataFlag5: '#F5C79A',
+    lataGround: '#EED9B6',
+    lataGroundEdge: '#D9BE94',
+    lataPlank: '#D9A574',
+    lataLeg: '#D6D1C8', // the plank's stone legs
+    lataTin: '#C9CED3', // a can's metal
+    lataSlipper: '#6FB7E0', // the tsinelas
+    lataSlipperLight: '#A9DCF2',
+    lataBurst: '#FFE07A', // the KLANG! burst
+    lataBurstText: '#C9483A',
     // Theater stage
     stageCurtain: '#E0584E',
     stageCurtainDark: '#B8413A',

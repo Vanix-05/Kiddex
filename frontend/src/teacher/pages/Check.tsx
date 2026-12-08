@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Plus, X } from 'lucide-react'
 import { paths } from '../../routes/paths'
-import type { TemplateId } from '../../content/questionCard'
+import type { CardGameId } from '../../content/questionCard'
 import { ApiError, errorMessage } from '../api/client'
 import { useCards, useCheckSeenEnd, useLessonLoad, type LessonDetail } from '../data/useTeacherData'
 import { GAME_INFO, gameThumbs } from '../assets'
@@ -18,6 +18,9 @@ import {
   formProblems,
   formToEdit,
   groupCards,
+  groupGames,
+  groupOfGame,
+  groupsFor,
   groupCountLabel,
   markedList,
   type CardForm,
@@ -131,7 +134,7 @@ export function CheckLeft({ lessonId, live }: PageProps) {
 
 // ---------- Right page: the list and the bar ----------
 
-type EditTarget = { kind: 'card'; id: string } | { kind: 'new'; game: TemplateId }
+type EditTarget = { kind: 'card'; id: string } | { kind: 'new'; game: CardGameId }
 
 interface Editing {
   target: EditTarget
@@ -250,7 +253,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   // From the left page ("Go →", ?q=) or the Games page (?game=match-up).
   const askedCard = query.get('q')
   const askedAt = query.get('t')
-  const askedGame = query.get('game')
+  const askedGame = groupOfGame(query.get('game') ?? '')
   useEffect(() => {
     if (!live || !hasCards) return
     if (askedCard) {
@@ -290,8 +293,12 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
     )
   }
 
-  const games = lesson.games
+  // One group per kind of question the picked games play (Quiz Show and Tumbang Lata share one).
+  const games = groupsFor(lesson.games)
   const groups = groupCards(cards, games)
+  /** "Tumbang Lata", "Quiz Show · Tumbang Lata": the picked games that play a group's questions. */
+  const groupName = (g: CardGameId) => groupGames(g, lesson.games).map((x) => GAME_INFO[x].name).join(' · ')
+  const groupThumb = (g: CardGameId) => gameThumbs[groupGames(g, lesson.games)[0]!]
   const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved })
 
   // ---------- Editing ----------
@@ -367,7 +374,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   const editorFor = (target: EditTarget, number?: number) =>
     editing && sameTarget(editing.target, target) ? (
       <QuestionEditor
-        title={target.kind === 'card' ? `Editing question ${number}` : `New ${GAME_INFO[(target as { game: TemplateId }).game].name} question`}
+        title={target.kind === 'card' ? `Editing question ${number}` : `New ${groupName((target as { game: CardGameId }).game)} question`}
         number={number}
         form={editing.form}
         problems={editing.problems}
@@ -428,10 +435,10 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
               )}
 
               {groups.map((g) => (
-                <section key={g.game} data-group={g.game} className={styles.group} aria-label={GAME_INFO[g.game].name}>
+                <section key={g.game} data-group={g.game} className={styles.group} aria-label={groupName(g.game)}>
                   <h3 className={styles.groupHead}>
-                    <img src={gameThumbs[g.game]} alt="" className={styles.groupThumb} draggable={false} />
-                    <span className={styles.groupName}>{GAME_INFO[g.game].name}</span>
+                    <img src={groupThumb(g.game)} alt="" className={styles.groupThumb} draggable={false} />
+                    <span className={styles.groupName}>{groupName(g.game)}</span>
                     <span className={styles.groupCount}>{groupCountLabel(g.game, g.cards.length)}</span>
                   </h3>
                   <ol className={styles.cards}>
@@ -469,8 +476,8 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
                   <span className={styles.chooseLabel}>Which game?</span>
                   {games.map((g) => (
                     <button key={g} type="button" className={styles.gameChip} onClick={() => requestEdit({ kind: 'new', game: g })}>
-                      <img src={gameThumbs[g]} alt="" className={styles.gameChipThumb} draggable={false} />
-                      {GAME_INFO[g].name}
+                      <img src={groupThumb(g)} alt="" className={styles.gameChipThumb} draggable={false} />
+                      {groupName(g)}
                     </button>
                   ))}
                   <button type="button" className={styles.iconBtn} aria-label="Cancel" onClick={() => setChoosingGame(false)}>

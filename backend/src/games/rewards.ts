@@ -1,12 +1,13 @@
 // XP, stars and levels for a finished round. Pure functions: no database.
 // The backend works these out when a round is saved; the browser never sends them.
-import type { TemplateId } from "../content/questionCard";
+import type { GameId } from "../content/questionCard";
 
 /** Cards in one round of each game. Must match GAMES (roundSize) in frontend/src/games/session.ts. */
-export const ROUND_SIZE: Record<TemplateId, number> = {
+export const ROUND_SIZE: Record<GameId, number> = {
   "quiz-show": 8,
   "match-up": 5,
   "fill-blank": 8,
+  "tumbang-lata": 8,
 };
 
 /** 5 XP per right answer (2 if the buddy helped) + 10 for finishing. Same as frontend xpFor. */
@@ -40,7 +41,7 @@ export function levelFromXp(xp: number) {
  * The most XP a mission can give (the Lobby's "Up to +85 XP"): for each mission
  * game, a perfect unhelped round of min(ROUND_SIZE, approved cards) cards.
  */
-export function missionMaxXp(games: readonly { game: TemplateId; cards: number }[]): number {
+export function missionMaxXp(games: readonly { game: GameId; cards: number }[]): number {
   return games.reduce((sum, { game, cards }) => sum + xpFor(Math.min(ROUND_SIZE[game], cards)), 0);
 }
 

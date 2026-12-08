@@ -5,7 +5,7 @@
 import type { LessonFileState, ServerFileType, ServerUnitLabel } from '../api/lessonsApi'
 import type { AssignInput } from '../api/sectionsApi'
 import { unitsText, uploadedText } from '../data/lessonMapping'
-import type { TemplateId } from '../data/types'
+import type { GameId } from '../data/types'
 
 // ---------- The lesson file window ----------
 
@@ -49,7 +49,7 @@ export const zoomOut = (zoom: number) => Math.max(ZOOM_MIN, Math.round((zoom - Z
 /** What the pack form holds now, or what is saved. */
 export type PackForm = AssignInput & { sectionId: string }
 
-const sameGames = (a: TemplateId[], b: TemplateId[]) => a.length === b.length && a.every((g) => b.includes(g))
+const sameGames = (a: GameId[], b: GameId[]) => a.length === b.length && a.every((g) => b.includes(g))
 
 /**
  * "Save changes" is on only when the name, games, due date (or section) differ from

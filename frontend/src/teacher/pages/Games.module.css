@@ -149,6 +149,12 @@
   color: var(--color-planner-ink);
 }
 
+.usesNote {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-subtle);
+}
+
 .cardInfo {
   font-size: 15px;
   color: var(--color-text-subtle);

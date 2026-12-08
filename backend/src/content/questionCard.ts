@@ -48,30 +48,72 @@ export const QuestionCardSchema = z
 export type QuestionCard = z.infer<typeof QuestionCardSchema>
 export type CardType = QuestionCard['type']
 
-/** The mini game each card type is played in. */
-export type TemplateId = 'quiz-show' | 'match-up' | 'fill-blank'
+/** The games that make cards: the Teacher's upload pick, the AI prompts, the review page sections. */
+export type CardGameId = 'quiz-show' | 'match-up' | 'fill-blank'
 
-export const TEMPLATE_FOR_TYPE: Record<CardType, TemplateId> = {
+/**
+ * Every game that can be played and assigned. Tumbang Lata makes no cards of its
+ * own: it plays the Quiz Show (multiple-choice) cards.
+ */
+export type GameId = CardGameId | 'tumbang-lata'
+
+/** Is this one of the games that make cards (not Tumbang Lata)? */
+export const isCardGame = (game: string): game is CardGameId => game === 'quiz-show' || game === 'match-up' || game === 'fill-blank'
+
+/** The card-making game for each card type. */
+export const TEMPLATE_FOR_TYPE: Record<CardType, CardGameId> = {
   multiple_choice: 'quiz-show',
   matching_pair: 'match-up',
   fill_blank: 'fill-blank',
 }
 
+/** The card type each playable game plays. */
+export const CARD_TYPE_FOR_GAME: Record<GameId, CardType> = {
+  'quiz-show': 'multiple_choice',
+  'match-up': 'matching_pair',
+  'fill-blank': 'fill_blank',
+  'tumbang-lata': 'multiple_choice',
+}
+
+/** Every playable game, in the usual order. */
+export const GAME_IDS = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata'] as const satisfies readonly GameId[]
+
 /**
  * Fewest approved cards a game needs to be playable (and to be put in an assigned
  * review pack). Must match MIN_CARDS in frontend/src/content/questionCard.ts.
  */
-export const MIN_CARDS: Record<TemplateId, number> = {
+export const MIN_CARDS: Record<GameId, number> = {
   'quiz-show': 3,
   'match-up': 4,
   'fill-blank': 3,
+  'tumbang-lata': 3,
+}
+
+/**
+ * Cards each playable game can use, counted by card type (Quiz Show and Tumbang
+ * Lata share the multiple-choice cards). Pass only approved cards.
+ */
+export function cardsPerGame(cards: readonly { type: CardType }[]): Record<GameId, number> {
+  const counts = Object.fromEntries(GAME_IDS.map((g) => [g, 0])) as Record<GameId, number>
+  for (const card of cards) for (const g of GAME_IDS) if (CARD_TYPE_FOR_GAME[g] === card.type) counts[g]++
+  return counts
 }
 
 /** The games that have enough approved cards to play. Draft cards don't count. */
-export function availableTemplates(cards: readonly QuestionCard[]): TemplateId[] {
-  const counts: Record<TemplateId, number> = { 'quiz-show': 0, 'match-up': 0, 'fill-blank': 0 }
-  for (const card of cards) {
-    if (card.status === 'approved') counts[TEMPLATE_FOR_TYPE[card.type]]++
+export function availableGames(cards: readonly QuestionCard[]): GameId[] {
+  const counts = cardsPerGame(cards.filter((c) => c.status === 'approved'))
+  return GAME_IDS.filter((g) => counts[g] >= MIN_CARDS[g])
+}
+
+/**
+ * The card types a set of games needs, each once, in the order of the games. Games that share a
+ * card type (Quiz Show and Tumbang Lata) share one set of questions, so they make one AI request.
+ */
+export function cardTypesFor(games: readonly GameId[]): CardType[] {
+  const types: CardType[] = []
+  for (const game of games) {
+    const type = CARD_TYPE_FOR_GAME[game]
+    if (!types.includes(type)) types.push(type)
   }
-  return (Object.keys(MIN_CARDS) as TemplateId[]).filter((t) => counts[t] >= MIN_CARDS[t])
+  return types
 }

@@ -8,7 +8,7 @@ import type { ServerQuestion } from '../api/lessonsApi'
 import { lessonStepPath } from '../planner/pages'
 
 /** The order the games are offered in. */
-const PREVIEW_ORDER: readonly GameId[] = ['quiz-show', 'match-up', 'fill-blank']
+const PREVIEW_ORDER: readonly GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata']
 
 /** The games "Preview as a student" offers: built, with enough approved cards. */
 export function previewGames(questions: readonly QuestionCard[]): GameId[] {

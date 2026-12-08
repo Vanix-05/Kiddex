@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { TEMPLATE_FOR_TYPE } from '../../content/questionCard'
+import { CARD_TYPE_FOR_GAME } from '../../content/questionCard'
 import { GAMES, xpFor } from '../../games/session'
 import { assignmentOrder, makeBoard, noMission } from '../../games/studentData'
 import { sectionKeys, sectionsApi } from '../../teacher/api/sectionsApi'
@@ -35,7 +35,7 @@ export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherNa
   const mission = useMemo((): Mission => {
     if (!pick || !lesson) return noMission(teacherName, (assignments.data?.length ?? 0) > 0)
     const approved = lesson.questions.filter((q) => q.status === 'approved')
-    const count = (game: (typeof pick.games)[number]) => approved.filter((q) => TEMPLATE_FOR_TYPE[q.type] === game).length
+    const count = (game: (typeof pick.games)[number]) => approved.filter((q) => q.type === CARD_TYPE_FOR_GAME[game]).length
     return {
       state: 'open',
       assignmentId: pick.id,

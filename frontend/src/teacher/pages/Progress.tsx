@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Gamepad2, Link2, Mic, Pencil, PartyPopper, Target, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarDays, Gamepad2, Link2, Mic, Pencil, PartyPopper, Target, Users } from 'lucide-react'
+import { TinCanIcon } from '../../games/TinCanIcon'
 import { paths } from '../../routes/paths'
 import { errorMessage } from '../api/client'
 import type { ProgressPack, SectionProgress } from '../api/sectionsApi'
-import { buddyHeads, GAME_INFO } from '../assets'
+import { buddyHeads, GAME_INFO, type GameIconComponent } from '../assets'
 import { dueChip, nobodyPlayed, orderPacks, weekLabel } from '../data/reports'
-import type { TemplateId } from '../data/types'
+import type { GameId } from '../data/types'
 import { toBuddyHead, useSection, useSectionProgress } from '../data/useTeacherData'
 import { studentPagePath, studentsPath, type PageProps } from '../planner/pages'
 import { Bar, Btn, Chip, EmptyLine, Heading, PageBody, Sub, Title } from '../planner/ui'
@@ -21,7 +22,7 @@ import styles from './Progress.module.css'
 /** School ID chips shown on a pack before "+N more". */
 const CHIPS_SHOWN = 8
 
-const GAME_ICON: Record<TemplateId, LucideIcon> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil }
+const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon }
 
 const NOTHING_YET = 'Nothing here yet. It fills in as your students play.'
 

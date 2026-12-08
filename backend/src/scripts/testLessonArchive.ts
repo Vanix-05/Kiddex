@@ -340,6 +340,24 @@ async function databaseWalkthrough() {
     check("delete forever: TopicLevel is kept", same(levelsAfter, levelsBefore) && levelsAfter.length === 2);
     const gone = await call("POST", `/api/lessons/${lesson.id}/restore`, token);
     check("delete forever: the deleted lesson is not found any more → 404", gone.status === 404, errorOf(gone));
+
+    // Making questions (tl-2): any game can be picked, Tumbang Lata too. A lesson id that does
+    // not exist is used, so the body is checked but nothing is made (no AI call).
+    const missing = `/api/lessons/${randomUUID()}/generate`;
+    const input = { topic: "Fractions", subject: "Math", grade: 4 };
+    const lataOnly = await call("POST", missing, token, { ...input, games: ["tumbang-lata"] });
+    check("generate: tumbang-lata alone is accepted (then 404 for the missing lesson)", codeOf(lataOnly) === "LESSON_NOT_FOUND", errorOf(lataOnly));
+    const lataQuiz = await call("POST", missing, token, { ...input, games: ["quiz-show", "tumbang-lata"] });
+    check("generate: quiz-show + tumbang-lata is accepted", codeOf(lataQuiz) === "LESSON_NOT_FOUND", errorOf(lataQuiz));
+    const bogus = await call("POST", missing, token, { ...input, games: ["bogus"] });
+    const bogusText = String(bogus.body?.error?.message ?? "");
+    check(
+      "generate: an unknown game → 400 naming the real games",
+      bogus.status === 400 && bogusText.includes("tumbang-lata") && bogusText.includes("quiz-show"),
+      `${errorOf(bogus)} ${bogusText}`,
+    );
+    const three = await call("POST", missing, token, { ...input, games: ["quiz-show", "match-up", "tumbang-lata"] });
+    check("generate: 3 games → TOO_MANY_GAMES", codeOf(three) === "TOO_MANY_GAMES", errorOf(three));
   } catch (err) {
     check("archive walkthrough ran without a crash", false, err instanceof Error ? err.name : "error");
   } finally {

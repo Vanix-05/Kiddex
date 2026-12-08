@@ -3,6 +3,7 @@ import type { QuestionCard } from '../content/questionCard'
 import { FillBlank } from './fill-blank/FillBlank'
 import { MatchUp } from './match-up/MatchUp'
 import { QuizShow } from './quiz-show/QuizShow'
+import { TumbangLata } from './tumbang-lata/TumbangLata'
 import { GAMES } from './session'
 import type { PlayLesson } from './studentData'
 import type { DemoState, GameFrom, GameId, GameLesson, Player } from './types'
@@ -73,7 +74,7 @@ export function GameRoute({
 }
 
 /**
- * The game itself (Quiz Show, Match Up or Fill the Blank), the same for a Student, the dev
+ * The game itself (Quiz Show, Match Up, Fill the Blank or Tumbang Lata), the same for a Student, the dev
  * pages and a Teacher preview (`preview`: nothing is saved, see roundEnd.ts).
  */
 export function GameScreen({
@@ -105,6 +106,7 @@ export function GameScreen({
   const key = `${gameId}:${lesson.id}:${demo ?? ''}:${preview ? 'preview' : ''}`
   if (gameId === 'match-up') return <MatchUp key={key} {...props} />
   if (gameId === 'fill-blank') return <FillBlank key={key} {...props} />
+  if (gameId === 'tumbang-lata') return <TumbangLata key={key} {...props} />
   return <QuizShow key={key} {...props} />
 }
 

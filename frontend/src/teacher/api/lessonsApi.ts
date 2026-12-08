@@ -2,7 +2,7 @@
  * Typed calls for every lesson and question address in backend/README.md.
  * Screens don't call these directly: they use the hooks in src/teacher/data/useTeacherData.ts.
  */
-import type { QuestionCard, TemplateId } from '../../content/questionCard'
+import type { QuestionCard, GameId } from '../../content/questionCard'
 import { getToken } from '../../session/authToken'
 import { api, API_URL, apiFile, checkLoginEnded, errorFromBody, networkError } from './client'
 
@@ -64,7 +64,7 @@ export interface ServerLessonItem {
   unitCountIsEstimate: boolean
   wordCount: number
   status: ServerLessonStatus
-  games: TemplateId[]
+  games: GameId[]
   createdAt: string
   counts: LessonCounts
   /** The original file is kept (GET /api/lessons/:id/file works). */
@@ -110,7 +110,7 @@ export interface ServerLesson extends ServerLessonItem {
   /** Seconds since making started (only while making). */
   seconds: number | null
   error: { code: string; message: string } | null
-  summary: Partial<Record<TemplateId, { count: number; needed: number; enough: boolean }>>
+  summary: Partial<Record<GameId, { count: number; needed: number; enough: boolean }>>
   questions: ServerQuestion[]
   units?: LessonUnit[]
   /** Missing on a backend from before lesson files were kept: treat as "old". */
@@ -121,7 +121,7 @@ export interface GenerateInput {
   topic: string
   subject: string
   grade: number
-  games: TemplateId[]
+  games: GameId[]
 }
 
 /** The fields the Teacher can edit on a question. */

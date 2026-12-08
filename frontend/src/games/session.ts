@@ -1,23 +1,27 @@
 // Building rounds and scoring them: shared by every mini game. Pure functions.
-import { MIN_CARDS, TEMPLATE_FOR_TYPE, type QuestionCard } from '../content/questionCard'
+import { CARD_TYPE_FOR_GAME, MIN_CARDS, type QuestionCard } from '../content/questionCard'
 import type { Decision } from './difficulty'
 import { starsFor } from './stars'
 import type { AnswerRecord, GameId, GameResult } from './types'
 
-/** Each game's name, its card type and its round size. */
+/** Each game's name, its card type and its round size. Must match ROUND_SIZE in backend/src/games/rewards.ts. */
 export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; roundSize: number; built: boolean }> = {
   'quiz-show': { name: 'Quiz Show', type: 'multiple_choice', roundSize: 8, built: true },
   'match-up': { name: 'Match Up', type: 'matching_pair', roundSize: 5, built: true },
   'fill-blank': { name: 'Fill the Blank', type: 'fill_blank', roundSize: 8, built: true },
+  'tumbang-lata': { name: 'Tumbang Lata', type: 'multiple_choice', roundSize: 8, built: true },
 }
 
 export { MISSION_GAMES } from './mission'
 
 export const isGameId = (value: unknown): value is GameId => typeof value === 'string' && value in GAMES
 
-/** A game can be played with a lesson's approved cards when there are at least MIN_CARDS. */
+/**
+ * A game can be played with a lesson's approved cards of its card type when there
+ * are at least MIN_CARDS (Quiz Show and Tumbang Lata both play the multiple-choice cards).
+ */
 export const playableCards = (cards: readonly QuestionCard[], game: GameId) =>
-  cards.filter((c) => c.status === 'approved' && TEMPLATE_FOR_TYPE[c.type] === game)
+  cards.filter((c) => c.status === 'approved' && c.type === CARD_TYPE_FOR_GAME[game])
 
 export const hasEnough = (cards: readonly QuestionCard[], game: GameId) => playableCards(cards, game).length >= MIN_CARDS[game]
 

@@ -238,7 +238,7 @@ model Assignment {
   sectionId String
   section   Section     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   name      String // the pack name, 1 to 60 characters
-  games     String[] // 1 to 3 of quiz-show | match-up | fill-blank
+  games     String[] // 1 to 3 of quiz-show | match-up | fill-blank | tumbang-lata (Tumbang Lata plays the multiple-choice cards)
   dueDate   DateTime? // the date only, saved as noon Philippine time (04:00 UTC) so it never slips a day
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
@@ -279,7 +279,7 @@ model GameRound {
   lesson           Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   assignmentId     String?
   assignment       Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
-  game             String // quiz-show | match-up | fill-blank
+  game             String // quiz-show | match-up | fill-blank | tumbang-lata
   topic            String
   startLevel       Level
   endLevel         Level

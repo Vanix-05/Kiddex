@@ -1,0 +1,92 @@
+/* A row of game cards that slides sideways (GameSlider.tsx). */
+.slider {
+  position: relative;
+}
+
+/*
+ * The cards. 12px of room on top (taken back with the margin) so a card's tick is not cut off;
+ * 2px on the sides and bottom for the borders.
+ */
+.row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 2px;
+  padding: 12px 2px 2px;
+  margin: -12px 0 -2px;
+  scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+/* 3 cards and a bit of the 4th show; each card snaps to its start. */
+.row > * {
+  flex: 0 0 calc((100% - 36px) / 3.3);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* Nothing to slide: the cards share the row. */
+.slider:not([data-slides]) .row > * {
+  flex: 1 1 0;
+}
+
+/* A soft fade on each side that has more cards. */
+.slider[data-more-left]::before,
+.slider[data-more-right]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 56px;
+  pointer-events: none;
+}
+
+.slider[data-more-left]::before {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--color-card-bg));
+}
+
+.slider[data-more-right]::after {
+  right: 0;
+  background: linear-gradient(to right, transparent, var(--color-card-bg));
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -18px;
+  padding: 0;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-input-bg);
+  color: var(--color-planner-ink);
+  box-shadow: 0 3px 0 rgba(74, 52, 38, 0.2);
+  cursor: pointer;
+}
+
+.arrow:hover {
+  background: var(--color-card-bg);
+}
+
+.arrow:focus-visible {
+  outline: 3px solid var(--color-planner-ink);
+  outline-offset: 2px;
+}
+
+.prev {
+  left: -14px;
+}
+
+.next {
+  right: -14px;
+}

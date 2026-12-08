@@ -1,7 +1,7 @@
 // Assignments (review packs): a Teacher gives an approved lesson to one of their
 // sections. Every function takes the Teacher's id: another Teacher's section or
 // lesson is "not found". If the database can't be reached: 503 DB_UNAVAILABLE.
-import { MIN_CARDS, TEMPLATE_FOR_TYPE, type TemplateId } from "../content/questionCard";
+import { CARD_TYPE_FOR_GAME, cardsPerGame, MIN_CARDS, type GameId } from "../content/questionCard";
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
 import type { Assignment as AssignmentRow } from "../generated/prisma/client";
@@ -14,21 +14,22 @@ export interface AssignmentView {
   id: string;
   lessonId: string;
   name: string;
-  games: TemplateId[];
+  games: GameId[];
   /** "2026-11-27", or null. */
   dueDate: string | null;
   createdAt: string;
 }
 
-const GAME_NAMES: Record<TemplateId, string> = {
+const GAME_NAMES: Record<GameId, string> = {
   "quiz-show": "Quiz Show",
   "match-up": "Match Up",
   "fill-blank": "Fill the Blank",
+  "tumbang-lata": "Tumbang Lata",
 };
 
 export const assignmentErrors = {
   lessonNotReady: () => new AppError(409, "LESSON_NOT_READY", "Check and approve the questions first."),
-  gameNotReady: (game: TemplateId) =>
+  gameNotReady: (game: GameId) =>
     new AppError(
       409,
       "GAME_NOT_READY",
@@ -40,7 +41,7 @@ const view = (a: AssignmentRow): AssignmentView => ({
   id: a.id,
   lessonId: a.lessonId,
   name: a.name,
-  games: a.games as TemplateId[],
+  games: a.games as GameId[],
   dueDate: a.dueDate ? dueDateText(a.dueDate) : null,
   createdAt: a.createdAt.toISOString(),
 });
@@ -85,7 +86,7 @@ export function saveAssignment(
   teacherId: string,
   sectionId: string,
   lessonId: string,
-  pack: { name: string; games: TemplateId[]; dueDate: Date | null },
+  pack: { name: string; games: GameId[]; dueDate: Date | null },
 ): Promise<AssignmentView> {
   return db(async () => {
     await ownSection(teacherId, sectionId);
@@ -102,8 +103,9 @@ export function saveAssignment(
       where: { lessonId, status: "approved" },
       _count: { _all: true },
     });
-    const approved: Record<TemplateId, number> = { "quiz-show": 0, "match-up": 0, "fill-blank": 0 };
-    for (const c of counts) approved[TEMPLATE_FOR_TYPE[c.type]] += c._count._all;
+    // Counted by each game's card type: Quiz Show and Tumbang Lata share the multiple-choice cards.
+    const approved = cardsPerGame([]);
+    for (const c of counts) for (const g of pack.games) if (CARD_TYPE_FOR_GAME[g] === c.type) approved[g] += c._count._all;
     const short = pack.games.find((g) => approved[g] < MIN_CARDS[g]);
     if (short) throw assignmentErrors.gameNotReady(short);
 

@@ -5,6 +5,7 @@ import type { PlayLesson } from './studentData'
 const quiz = catalogGame('quiz-show')!
 const match = catalogGame('match-up')!
 const blank = catalogGame('fill-blank')!
+const lata = catalogGame('tumbang-lata')!
 
 const lesson: PlayLesson = {
   id: 'L1',
@@ -33,6 +34,18 @@ describe('canPlay', () => {
   it('a game the Teacher didn’t put in the lesson can’t be played', () => {
     expect(canPlay(blank, lesson)).toEqual({ ok: false, reason: 'Not in this lesson' })
     expect(canPlay(quiz, undefined)).toEqual({ ok: false, reason: 'Not in this lesson' })
+  })
+
+  it('Tumbang Lata is in the catalog with the multiple-choice cards and its own picture', () => {
+    expect(lata).toMatchObject({ name: 'Tumbang Lata', line: 'Knock down the right can', cardType: 'multiple_choice' })
+    expect(lata.thumb).toBeTruthy()
+  })
+
+  it('a lesson with Quiz Show and Tumbang Lata plays both', () => {
+    const both: PlayLesson = { ...lesson, games: [...lesson.games, { id: 'tumbang-lata', playable: true, bestStars: 0, done: false }] }
+    expect(canPlay(quiz, both)).toEqual({ ok: true })
+    expect(canPlay(lata, both)).toEqual({ ok: true })
+    expect(canPlay(lata, lesson)).toEqual({ ok: false, reason: 'Not in this lesson' })
   })
 
   it('lists every built game once', () => {

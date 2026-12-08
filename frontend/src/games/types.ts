@@ -1,12 +1,12 @@
 // Shared shapes for every mini game. Each game sends the same GameResult,
 // so the difficulty engine never needs to know which game was played.
-import type { QuestionCard, TemplateId } from '../content/questionCard'
+import type { GameId, QuestionCard } from '../content/questionCard'
 import type { Avatar } from '../setup/avatar'
 import type { Look } from '../setup/customizeData'
 import type { BuddyId } from '../setup/quizData'
 
-/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank'. */
-export type GameId = TemplateId
+/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata'. */
+export type { GameId }
 
 export type Level = QuestionCard['level']
 
@@ -16,7 +16,7 @@ export interface AnswerRecord {
   level: Level
   /** Quiz Show: the first pick was right. Match Up: tied on the first try. */
   right: boolean
-  /** Picks until it was right (Quiz Show is always 1: one pick per question). */
+  /** Picks until it was right (Quiz Show is always 1: one pick per question). Tumbang Lata: throws, whiffs included. */
   tries: number
   /** From when the card could be answered to the (first) answer. */
   ms: number
@@ -77,6 +77,8 @@ export type DemoState =
   | 'results'
   | 'picked'
   | 'miss'
+  // Tumbang Lata: the tsinelas missed every can.
+  | 'whiff'
   // Buddy Help: Quiz Show with a help ready, just used, just earned, or none left; Match Up with a help used.
   | 'help-ready'
   | 'help-used'
@@ -91,6 +93,7 @@ export const DEMO_STATES: readonly DemoState[] = [
   'results',
   'picked',
   'miss',
+  'whiff',
   'help-ready',
   'help-used',
   'help-earned',

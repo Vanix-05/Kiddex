@@ -456,6 +456,7 @@ async function databaseWalkthrough() {
     teacher3Id?: string;
     sectionId?: string;
     section3Id?: string;
+    sectionTlId?: string;
     lessonId?: string;
   } = {};
   const server = app.listen(0, "127.0.0.1");
@@ -735,6 +736,85 @@ async function databaseWalkthrough() {
     // Back to 0 wheel stars, so the checks below count game stars only.
     await prisma.student.update({ where: { id: student.id }, data: { wheelStars: 0 } });
 
+    // ---------- Tumbang Lata: plays the Quiz Show cards, saved like any round ----------
+    // Its own section and Student, so the rounds counted below stay the same.
+    const sectionTl = await prisma.section.create({
+      data: { teacherId: teacher.id, grade: 4, name: `${tag}-tl`, nameKey: `${tag}-tl`, color: "yellow", icon: "flower" },
+    });
+    made.sectionTlId = sectionTl.id;
+    const thrower = await prisma.student.create({ data: { schoolId: schoolId(), sectionId: sectionTl.id } });
+    const throwerToken = makeStudentToken({ id: thrower.id, tokenVersion: 0 });
+    const tlTeacherToken = makeTeacherToken({ id: teacher.id, tokenVersion: 0 });
+    const packTl = await call("PUT", `/api/sections/${sectionTl.id}/assignments/${lesson.id}`, tlTeacherToken, {
+      name: `${tag}-tl-pack`,
+      games: ["tumbang-lata", "quiz-show"],
+      dueDate: null,
+    });
+    check(
+      "tumbang-lata: a pack with Quiz Show and Tumbang Lata is saved (usual order)",
+      packTl.status === 200 && same(packTl.body.assignment?.games, ["quiz-show", "tumbang-lata"]),
+      `status ${packTl.status} ${code(packTl)}`,
+    );
+    const tlGames = await call("GET", "/api/student/games", throwerToken);
+    const tlLesson = tlGames.body.lessons?.[0];
+    check(
+      "tumbang-lata: playable with the 4 multiple-choice cards, and in the mission",
+      tlLesson?.games?.some((g: any) => g.id === "tumbang-lata" && g.playable) &&
+        tlLesson?.cards?.length === 4 &&
+        same(tlGames.body.mission?.games, ["quiz-show", "tumbang-lata"]) &&
+        tlGames.body.mission?.maxXp === 60,
+      JSON.stringify(tlGames.body.mission?.games),
+    );
+    // 4 of 4 right; the second question took 3 throws (2 whiffs), which is not wrong.
+    const tlRound = round(
+      mcs.map((q) => q.id),
+      { assignmentId: packTl.body.assignment?.id, game: "tumbang-lata" },
+    );
+    (tlRound.answers as { tries: number }[])[1]!.tries = 3;
+    const t1 = await call("POST", "/api/student/rounds", throwerToken, tlRound);
+    check("tumbang-lata: round saved (200)", t1.status === 200, `status ${t1.status} ${code(t1)}`);
+    check(
+      "tumbang-lata: 4 right → 30 XP, 3★, +3 stars",
+      t1.body.round?.xp === 30 && t1.body.round?.stars === 3 && t1.body.round?.starsEarned === 3,
+    );
+    check(
+      "tumbang-lata: counts for the mission (Tumbang Lata done, Quiz Show still to play)",
+      t1.body.round?.countsForMission === true && same(t1.body.round?.missionDone, ["tumbang-lata"]),
+      JSON.stringify(t1.body.round?.missionDone),
+    );
+    check(
+      "tumbang-lata: the level check runs every 4 answers (easy → medium)",
+      t1.body.round?.decision?.level === "medium" && t1.body.round?.decision?.change === "up",
+    );
+    const tlTries = await prisma.roundAnswer.findMany({
+      where: { round: { studentId: thrower.id } },
+      orderBy: { position: "asc" },
+      select: { tries: true },
+    });
+    check("tumbang-lata: throws are saved as tries", same(tlTries.map((a) => a.tries), [1, 3, 1, 1]));
+    const t2 = await call("POST", "/api/student/rounds", throwerToken, tlRound);
+    const tlCount = await prisma.gameRound.count({ where: { studentId: thrower.id } });
+    check(
+      "tumbang-lata: the same round twice is saved once",
+      t2.status === 200 && same(t2.body, t1.body) && tlCount === 1,
+      `${tlCount} rounds`,
+    );
+    const tlTooMany = await call("POST", "/api/student/rounds", throwerToken, round([...mcs.map((q) => q.id), ...mcs.map((q) => q.id)].slice(0, 9), { assignmentId: packTl.body.assignment?.id, game: "tumbang-lata" }));
+    check("tumbang-lata: more than 8 answers → 400 BAD_ROUND", tlTooMany.status === 400 && code(tlTooMany) === "BAD_ROUND");
+    const tlAfter = await call("GET", "/api/student/games", throwerToken);
+    check(
+      "tumbang-lata: the mission is still open until Quiz Show is played",
+      tlAfter.body.mission?.state === "open" && same(tlAfter.body.mission?.done, ["tumbang-lata"]),
+    );
+    const tlLevels = await call("GET", `/api/students/${thrower.id}/levels`, tlTeacherToken);
+    check(
+      "tumbang-lata: the Teacher's levels page shows the check",
+      same(tlLevels.body.topics?.[0]?.rounds?.[0]?.checks?.map((c: any) => [c.from, c.to, c.change]), [[1, 4, "up"]]),
+      JSON.stringify(tlLevels.body.topics?.[0]?.rounds?.[0]?.checks),
+    );
+    // Its rounds go now, so the lesson's round count below is the same as before.
+    await prisma.gameRound.deleteMany({ where: { studentId: thrower.id } });
+
     // ---------- The Teacher's levels page (step 8) ----------
     const teacherToken = makeTeacherToken({ id: teacher.id, tokenVersion: 0 });
     const lv = await call("GET", `/api/students/${student.id}/levels`, teacherToken);
@@ -903,9 +983,11 @@ async function databaseWalkthrough() {
     // Always clean up, even when a check failed. Students first (their rounds go with them).
     try {
       if (made.sectionId) await prisma.student.deleteMany({ where: { sectionId: made.sectionId } });
+      if (made.sectionTlId) await prisma.student.deleteMany({ where: { sectionId: made.sectionTlId } });
       if (made.lessonId) await prisma.lesson.deleteMany({ where: { id: made.lessonId } });
       if (made.teacher2Id) await prisma.lesson.deleteMany({ where: { ownerId: made.teacher2Id } });
       if (made.sectionId) await prisma.section.deleteMany({ where: { id: made.sectionId } });
+      if (made.sectionTlId) await prisma.section.deleteMany({ where: { id: made.sectionTlId } });
       if (made.teacherId) await prisma.teacher.deleteMany({ where: { id: made.teacherId } });
       if (made.teacher2Id) await prisma.teacher.deleteMany({ where: { id: made.teacher2Id } });
       if (made.section3Id) await prisma.section.deleteMany({ where: { id: made.section3Id } });

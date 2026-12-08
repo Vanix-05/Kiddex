@@ -7,7 +7,7 @@ import {
   TEMPLATE_FOR_TYPE,
   type CardType,
   type QuestionCard,
-  type TemplateId,
+  type CardGameId,
 } from "../content/questionCard";
 import type { Lesson } from "../store/lessonStore";
 
@@ -16,7 +16,7 @@ export interface CheckContext {
   subject: string;
   topic: string;
   grade: number;
-  games: TemplateId[];
+  games: CardGameId[];
 }
 
 export type RejectReason =
@@ -28,7 +28,7 @@ export type RejectReason =
   | "repeated question"
   | "pair side used twice";
 
-export const GAME_ORDER: TemplateId[] = ["quiz-show", "match-up", "fill-blank"];
+export const GAME_ORDER: CardGameId[] = ["quiz-show", "match-up", "fill-blank"];
 const LEVEL_ORDER = { easy: 0, medium: 1, hard: 2 } as const;
 
 /** Lowercase, no punctuation, single spaces: for finding a quote in the lesson. */
@@ -56,7 +56,7 @@ export function createCardChecker(context: CheckContext) {
 
   const cards: QuestionCard[] = [];
   const rejected: Partial<Record<RejectReason, number>> = {};
-  const rejectedByGame: Partial<Record<TemplateId, number>> = {};
+  const rejectedByGame: Partial<Record<CardGameId, number>> = {};
   const seenPrompts = new Set<string>();
   const leftSides = new Set<string>();
   const rightSides = new Set<string>();
@@ -145,7 +145,7 @@ export function createCardChecker(context: CheckContext) {
     cards: () => cards,
     rejected: () => rejected,
     rejectedByGame: () => rejectedByGame,
-    count(game: TemplateId): number {
+    count(game: CardGameId): number {
       return cards.filter((card) => TEMPLATE_FOR_TYPE[card.type] === game).length;
     },
   };

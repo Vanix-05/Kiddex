@@ -18,13 +18,13 @@ import {
   Star,
   TrendingUp,
   X,
-  type LucideIcon,
 } from 'lucide-react'
+import { TinCanIcon } from '../../games/TinCanIcon'
 import { errorMessage } from '../api/client'
 import type { LevelAnswer, LevelCheck, LevelName, LevelRound, LevelTopic, StudentLevelsAnswer } from '../api/sectionsApi'
-import { buddyHeads, GAME_INFO, gameThumbs } from '../assets'
+import { buddyHeads, GAME_INFO, gameThumbs, type GameIconComponent } from '../assets'
 import { checkLine, endLine, LEVEL_NAME, phTime, playedLabel, reasonScore, roundMinutes, streakShown } from '../data/levels'
-import type { Student, TemplateId } from '../data/types'
+import type { Student, GameId } from '../data/types'
 import { toBuddyHead, useStudentLevels } from '../data/useTeacherData'
 import { Btn, Chip, Pills, Title } from '../planner/ui'
 import { StatStrip } from './Home'
@@ -35,9 +35,9 @@ import { averageScore, lessonOrder, recentLine, roughly, standingOf, type Standi
 import { PrintReportButton } from './StudentReport'
 
 /** The game icons on the path dots and in the key. */
-const GAME_ICON: Record<TemplateId, LucideIcon> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil }
-const gameIcon = (g: string) => GAME_ICON[g as TemplateId] ?? Mic
-const gameName = (g: string) => GAME_INFO[g as TemplateId]?.name ?? 'Game'
+const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon }
+const gameIcon = (g: string) => GAME_ICON[g as GameId] ?? Mic
+const gameName = (g: string) => GAME_INFO[g as GameId]?.name ?? 'Game'
 
 const TONE: Record<LevelName, string> = { easy: styles.easy, medium: styles.medium, hard: styles.hard }
 
@@ -701,7 +701,7 @@ function CheckBox({ c }: { c: LevelCheck }) {
 
 function RoundDetail({ topic, round, onClose }: { topic: string; round: LevelRound; onClose: () => void }) {
   const end = endLine(round)
-  const game = round.game as TemplateId
+  const game = round.game as GameId
   return (
     <aside className={`${styles.side} ${styles.detail}`} aria-label="Round detail">
       <div className={styles.detailTop}>

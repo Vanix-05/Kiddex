@@ -3,7 +3,7 @@
 // Functions return plain objects with dates as ISO text, so the answers look exactly as before.
 // If the database can't be reached, functions throw 503 DB_UNAVAILABLE (lessonErrors.dbUnavailable).
 // Never log lesson or question text here, only counts.
-import { TEMPLATE_FOR_TYPE, type QuestionCard, type TemplateId } from "../content/questionCard";
+import { TEMPLATE_FOR_TYPE, type QuestionCard, type CardGameId, type GameId } from "../content/questionCard";
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
 import type { Prisma, Lesson as LessonRow, Question as QuestionRow } from "../generated/prisma/client";
@@ -12,7 +12,7 @@ import type { FileNote } from "../lessons/lessonFiles";
 import type { LessonText } from "../lessons/readLessonFile";
 
 /** The order of the games in the Check list. */
-const GAME_ORDER: TemplateId[] = ["quiz-show", "match-up", "fill-blank"];
+const GAME_ORDER: CardGameId[] = ["quiz-show", "match-up", "fill-blank"];
 
 /** A lesson still "making" this long after it started was cut off by a server restart (a job never runs over 3 minutes). */
 const STALE_MAKING_MS = 5 * 60 * 1000;
@@ -26,7 +26,7 @@ export interface Lesson {
   topic: string | null;
   subject: string | null;
   grade: number | null;
-  games: TemplateId[];
+  games: GameId[];
   fileName: string;
   fileType: LessonText["fileType"];
   sizeBytes: number;
@@ -114,7 +114,7 @@ function toSummary(row: Omit<LessonRow, "units">): LessonSummary {
     topic: row.topic,
     subject: row.subject,
     grade: row.grade,
-    games: row.games as TemplateId[],
+    games: row.games as GameId[],
     fileName: row.fileName,
     fileType: row.fileType as Lesson["fileType"],
     sizeBytes: row.sizeBytes,

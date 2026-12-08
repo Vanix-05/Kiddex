@@ -1,6 +1,7 @@
 // A Quiz Show round as plain data, changed only by these pure functions.
 // Fill the Blank plays the same round (one card at a time, pick one of the
 // choices); only its round size and its Buddy Help differ (see fill-blank/blankRound.ts).
+// Tumbang Lata plays it exactly like Quiz Show, with cans to throw at instead of tiles.
 import type { QuestionCard } from '../../content/questionCard'
 import { afterAnswer, canSpend, spendHelp, startHelp, type HelpEvent, type HelpState } from '../buddyHelp'
 import { decideDuringRound, nextCard } from '../difficulty'
@@ -15,7 +16,7 @@ export interface QuizQuestion {
   level: Level
   picked: string | null
   right: boolean | null
-  /** Buddy Help (Quiz Show): the wrong choice the buddy knocked away (it can't be picked). */
+  /** Buddy Help (Quiz Show, Tumbang Lata): the wrong choice the buddy knocked away (it can't be picked). */
   removed: string | null
   /** Buddy Help (Fill the Blank): the buddy whispered the first letter. */
   hinted: boolean
@@ -25,7 +26,7 @@ export interface QuizQuestion {
 }
 
 /** The games that play this kind of round. */
-export type QuizGame = 'quiz-show' | 'fill-blank'
+export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata'
 
 export interface QuizRound {
   /** The round's id (clientRoundId), made when it starts. */
@@ -77,14 +78,14 @@ export function helpBlocked(round: QuizRound): 'none-left' | 'used' | 'two-choic
   const q = current(round)
   if (!q || q.picked !== null) return 'answered'
   if (wasHelped(q)) return 'used'
-  if (round.game === 'quiz-show' && q.choices.length <= 2) return 'two-choices'
+  if (round.game !== 'fill-blank' && q.choices.length <= 2) return 'two-choices'
   if (!canSpend(round.help)) return 'none-left'
   return null
 }
 
 /**
- * Buddy Help, and the help is spent. Quiz Show: one random wrong choice is
- * knocked away. Fill the Blank: the buddy whispers the answer's first letter.
+ * Buddy Help, and the help is spent. Quiz Show and Tumbang Lata: one random wrong
+ * choice is knocked away. Fill the Blank: the buddy whispers the answer's first letter.
  */
 export function takeBuddyHelp(round: QuizRound, random = Math.random): QuizRound {
   if (helpBlocked(round)) return round

@@ -3,7 +3,7 @@
  * class's progress come from the backend (src/teacher/api); which To dos were
  * ticked and the open section tab are kept in memory (TeacherDataProvider).
  */
-import type { QuestionCard, TemplateId } from '../../content/questionCard'
+import type { QuestionCard, GameId } from '../../content/questionCard'
 
 /** Buddy heads shown in the student list (src/assets/teacher/h_*.png). */
 export type BuddyHead = 'axolotl' | 'dog' | 'fox' | 'kitty' | 'monkey' | 'otter' | 'raccoon' | 'ram'
@@ -87,8 +87,11 @@ export interface Student {
   needsHelp?: boolean
 }
 
-/** The mini games, named the same everywhere: 'quiz-show' | 'match-up' | 'fill-blank'. */
-export type { QuestionCard, TemplateId } from '../../content/questionCard'
+/**
+ * The mini games, named the same everywhere. CardGameId: the 3 that make cards
+ * ('quiz-show' | 'match-up' | 'fill-blank'); GameId: those and 'tumbang-lata' (plays the Quiz Show cards).
+ */
+export type { QuestionCard, CardGameId, GameId } from '../../content/questionCard'
 export type FileType = 'PDF' | 'PPT' | 'DOC'
 
 /**
@@ -116,8 +119,8 @@ export interface Lesson {
   uploaded: string
   topic: string
   subject: string
-  /** The games picked at upload, and later the ones switched on for the review pack. */
-  games: TemplateId[]
+  /** The games picked at upload, and later the ones switched on for the review pack (Tumbang Lata too). */
+  games: GameId[]
   status: LessonStatus
   /** Assigned to the open section (from the server): "Due Fri, Dec 4", "Past due · Nov 27" or "Assigned · no due date". */
   assignedNote?: string
@@ -132,7 +135,7 @@ export interface Lesson {
 /** A small note the screen keeps on top of a server lesson (in memory) until the backend has it. */
 export interface LessonNote {
   /** The games switched on for the review pack (Games page), until Assign saves them. */
-  games?: TemplateId[]
+  games?: GameId[]
 }
 
 export type Level = QuestionCard['level']

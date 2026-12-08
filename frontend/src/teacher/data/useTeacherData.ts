@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { availableTemplates, MIN_CARDS, TEMPLATE_FOR_TYPE } from '../../content/questionCard'
+import { availableGames, cardsPerGame, MIN_CARDS, TEMPLATE_FOR_TYPE } from '../../content/questionCard'
 import { ApiError } from '../api/client'
 import {
   lessonKeys,
@@ -37,7 +37,8 @@ import type {
   SectionIcon,
   Student,
   TeacherData,
-  TemplateId,
+  CardGameId,
+  GameId,
   TodoItem,
 } from './types'
 
@@ -454,7 +455,7 @@ export function useLessons() {
   )
 
   /** The games switched on for the review pack (screen only for now). */
-  const setPackGames = useCallback((id: string, games: TemplateId[]) => update((d) => withNote(d, id, { games })), [update])
+  const setPackGames = useCallback((id: string, games: GameId[]) => update((d) => withNote(d, id, { games })), [update])
 
   return { lessons, loading: query.isPending, error: query.error, assignLesson, setPackGames }
 }
@@ -661,7 +662,7 @@ export function useTodos() {
 // ---------- Question cards ----------
 
 /** Positions 1, 2, 3… after a card is added or removed (Quiz Show, Match Up, Fill the Blank). */
-const CARD_GAME_ORDER: TemplateId[] = ['quiz-show', 'match-up', 'fill-blank']
+const CARD_GAME_ORDER: CardGameId[] = ['quiz-show', 'match-up', 'fill-blank']
 const renumberCards = (cards: ServerQuestion[]) =>
   [...cards]
     .sort(
@@ -789,20 +790,16 @@ export function useCheckSeenEnd(lessonId: string | undefined) {
   return { seen, markSeen }
 }
 
-/** Per game: approved cards, cards still to check, and whether it has enough to play (MIN_CARDS). */
+/** Per game: approved cards, cards still to check, and whether it has enough to play (MIN_CARDS). Tumbang Lata counts the Quiz Show cards. */
 export function useLessonGames(lessonId: string | undefined) {
   const { cards } = useCards(lessonId)
   return useMemo(() => {
-    const count = (status: QuestionCard['status']) => {
-      const n: Record<TemplateId, number> = { 'quiz-show': 0, 'match-up': 0, 'fill-blank': 0 }
-      for (const c of cards) if (c.status === status) n[TEMPLATE_FOR_TYPE[c.type]]++
-      return n
-    }
+    const count = (status: QuestionCard['status']) => cardsPerGame(cards.filter((c) => c.status === status))
     const approved = count('approved')
     return {
       approved,
       toCheck: count('draft'),
-      ready: availableTemplates(cards),
+      ready: availableGames(cards),
       min: MIN_CARDS,
       approvedTotal: cards.filter((c) => c.status === 'approved').length,
       toCheckTotal: cards.filter((c) => c.status === 'draft').length,

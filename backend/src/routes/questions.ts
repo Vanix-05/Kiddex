@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { currentTeacherId } from "../auth/currentTeacher";
-import { QuestionCardSchema, TEMPLATE_FOR_TYPE, type QuestionCard } from "../content/questionCard";
+import { CARD_TYPE_FOR_GAME, QuestionCardSchema, type QuestionCard } from "../content/questionCard";
 import { lessonErrors } from "../lessons/lessonErrors";
 import { lessonDetail } from "../lessons/lessonView";
 import {
@@ -92,7 +92,7 @@ questionsRouter.post("/api/lessons/:lessonId/questions", async (req, res) => {
   }
 
   const body = parseBody(NewSchema, req.body);
-  if (lesson.games.length && !lesson.games.includes(TEMPLATE_FOR_TYPE[body.type])) {
+  if (lesson.games.length && !lesson.games.some((game) => CARD_TYPE_FOR_GAME[game] === body.type)) {
     throw lessonErrors.badRequest("This lesson does not use that game.");
   }
   const card = checkCard({
