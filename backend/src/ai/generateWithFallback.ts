@@ -14,10 +14,12 @@
 //     last 2 minutes, try that one first (this one moves to the back of the line); otherwise
 //     wait until the budget is full again (at most MAX_RATE_LIMIT_WAIT_S), then call.
 //   - Nothing starts or waits past the job's deadline (MAX_JOB_SECONDS).
+//   - Gemini retries and tries its backup models itself (see providers/gemini.ts), so none of
+//     the "one more try" rules above apply to it: when it fails, the next provider is used.
 // Which provider answered is for the server console and the test command only, never the browser.
 import { env, type AiProviderName } from "../config/env";
 import { lessonErrors } from "../lessons/lessonErrors";
-import { MAX_RATE_LIMIT_WAIT_S } from "../lessons/limits";
+import { MAX_RATE_LIMIT_WAIT_S, MIN_AI_CALL_MS } from "../lessons/limits";
 import { AiError, type AiErrorKind } from "./aiError";
 import { markDown, markOk, tokenWaitSeconds, wasRecentlyDown } from "./providerHealth";
 import { gemini } from "./providers/gemini";
@@ -33,8 +35,6 @@ function listSizes(json: Record<string, unknown>): string {
 
 const LAST_PROVIDER_TIMEOUT_MS = 45_000;
 const BUSY_RETRY_WAIT_S = 3;
-/** Do not start a call with less time than this left before the deadline. */
-const MIN_CALL_MS = 10_000;
 
 const PROVIDERS: Record<AiProviderName, AiProvider> = { gemini, groq };
 
@@ -106,20 +106,20 @@ export async function generateWithFallback(
   /** One call. Returns the answer, or the AiError after logging it. */
   async function tryOnce(provider: AiProvider, timeoutMs: number): Promise<AiAnswer | AiError> {
     const timeLeft = deadline - Date.now();
-    if (timeLeft < MIN_CALL_MS) {
+    if (timeLeft < MIN_AI_CALL_MS) {
       console.warn(`[ai] job time limit reached, not calling ${provider.name}`);
       return new AiError("timeout", "job time limit reached");
     }
     const callStart = Date.now();
     try {
-      const { json, lesson } = await provider.ask(request, Math.min(timeoutMs, timeLeft));
+      const { json, lesson, model } = await provider.ask(request, Math.min(timeoutMs, timeLeft), deadline);
       markOk(provider.name);
       const usedBackup = provider.name !== order[0];
       const answer: AiAnswer = {
         json,
         lesson,
         provider: provider.name,
-        model: provider.model,
+        model: model ?? provider.model,
         seconds: secondsSince(callStart),
         totalSeconds: secondsSince(startedAt),
         usedBackup,
@@ -128,7 +128,7 @@ export async function generateWithFallback(
         waitReasons,
       };
       console.log(
-        `[ai] ${provider.name} answered in ${answer.seconds} s (total ${answer.totalSeconds} s)` +
+        `[ai] ${provider.name} (${answer.model}) answered in ${answer.seconds} s (total ${answer.totalSeconds} s)` +
           `${usedBackup ? ` (backup; first AI: ${backupReason})` : ""}; list sizes: ${listSizes(json)}`,
       );
       return answer;
@@ -144,7 +144,7 @@ export async function generateWithFallback(
 
   /** Waits `seconds` unless that would pass the deadline. Returns false if it did not wait. */
   async function waitFor(seconds: number, provider: AiProvider, why = "one more try"): Promise<boolean> {
-    if (Date.now() + seconds * 1000 + MIN_CALL_MS > deadline) {
+    if (Date.now() + seconds * 1000 + MIN_AI_CALL_MS > deadline) {
       console.warn(`[ai] not waiting ${seconds} s for ${provider.name}: it would pass the job time limit`);
       return false;
     }
@@ -205,6 +205,8 @@ export async function generateWithFallback(
 
     const first = await tryOnce(provider, timeoutMs);
     if (!(first instanceof AiError)) return first;
+    // Gemini already retried and tried its other models: never ask it again in this request.
+    if (provider.retriesItself) continue;
 
     if (!isLast) {
       if (first.kind === "rate_limited") rateLimited.push({ provider, error: first, failedAt: Date.now() });

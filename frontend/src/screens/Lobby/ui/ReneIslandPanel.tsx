@@ -10,6 +10,8 @@ import {
   type IslandLandmarkId,
   type IslandPt,
 } from '../game/islandMapData'
+import { MEDAL_ON_SIDE, isBuildingFinished } from '../game/islandBadges'
+import { BuildingMedal, MiniMedal } from './BuildingMedal'
 import { IslandIcon } from './islandIcons'
 import styles from './ReneIslandPanel.module.css'
 
@@ -28,6 +30,7 @@ export function ReneIslandPanel({
   onAllGames,
   onMyRoom,
   onBuilding,
+  badges = [],
 }: {
   /** The section's island: "Sampaguita Island". */
   island: string
@@ -38,7 +41,11 @@ export function ReneIslandPanel({
   onMyRoom: () => void
   /** Go inside an island building (the Health Center). None: its card says Coming soon instead. */
   onBuilding?: (id: IslandLandmarkId) => void
+  /** The Student's earned building badges ('health'). Finished buildings get a medal on the map. */
+  badges?: readonly string[]
 }) {
+  const finished = (id: IslandLandmarkId) => isBuildingFinished(id, badges)
+  const badgeCount = ISLAND_LANDMARKS.filter((lm) => finished(lm.id)).length
   const overlayRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const gameRef = useRef<IslandMapGame | null>(null)
@@ -145,6 +152,14 @@ export function ReneIslandPanel({
             <IslandIcon name="palm" size={24} />
             <span>{island}</span>
           </div>
+          {badgeCount > 0 && (
+            <div className={styles.badgeChip} aria-label={`${badgeCount} building badge${badgeCount === 1 ? '' : 's'}`}>
+              <MiniMedal />
+              <span>
+                <b>{badgeCount}</b> {badgeCount === 1 ? 'badge' : 'badges'}
+              </span>
+            </div>
+          )}
         </header>
 
         <div className={styles.labelsLayer}>
@@ -163,6 +178,7 @@ export function ReneIslandPanel({
 
           {ISLAND_LANDMARKS.map((lm) => {
             const isActive = activeId === lm.id || openedId === lm.id
+            const done = finished(lm.id)
             return (
               <button
                 key={lm.id}
@@ -175,10 +191,16 @@ export function ReneIslandPanel({
                 aria-label={lm.comingSoon ? `${lm.label} (Coming soon)` : lm.label}
                 onClick={() => handleSelect(lm.id)}
               >
-                <span className={styles.mapPill}>
+                <span className={`${styles.mapPill} ${done ? styles.mapPillDone : ''}`}>
                   <IslandIcon name={lm.icon} />
                   <span>{lm.label}</span>
-                  {lm.comingSoon && <span className={styles.soonBadge}>Coming soon</span>}
+                  {lm.comingSoon && !done && <span className={styles.soonBadge}>Coming soon</span>}
+                  {done && <span className={styles.doneTag}>✓ Finished</span>}
+                  {done && (
+                    <span className={`${styles.floatMedal} ${MEDAL_ON_SIDE.has(lm.id) ? styles.floatMedalSide : ''}`} aria-hidden="true" style={{ animationDelay: `${-(ISLAND_LANDMARKS.indexOf(lm) * 0.37) % 2.6}s` }}>
+                      <BuildingMedal id={lm.id} />
+                    </span>
+                  )}
                 </span>
               </button>
             )
@@ -215,7 +237,12 @@ export function ReneIslandPanel({
               <IslandIcon name={opened.icon} size={42} />
             </div>
             <span className={styles.focusTag}>{opened.focusTitle}</span>
-            {opened.comingSoon && <p className={styles.soonBanner}>Coming soon</p>}
+            {opened.comingSoon && !finished(opened.id) && <p className={styles.soonBanner}>Coming soon</p>}
+            {finished(opened.id) && (
+              <p className={styles.doneBanner}>
+                <BuildingMedal id={opened.id} /> Badge earned!
+              </p>
+            )}
             <h2 className={styles.cardTitle}>{opened.label}</h2>
             <ul className={styles.topics}>
               {opened.topics.map((topic) => (

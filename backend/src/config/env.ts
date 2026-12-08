@@ -64,7 +64,20 @@ const schema = z.object({
       ),
   ),
   GEMINI_API_KEY: optionalText,
-  GEMINI_MODEL: textWithDefault("gemini-3.5-flash"),
+  // Gemini models to try, in order, separated by commas.
+  GEMINI_MODELS: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .default("gemini-3.8-flash,gemini-3.6-flash")
+      .transform((text) => text.split(",").map((name) => name.trim()).filter(Boolean))
+      .pipe(
+        z
+          .array(z.string())
+          .min(1, "must list at least one model, like gemini-3.8-flash,gemini-3.6-flash")
+          .refine((names) => new Set(names).size === names.length, "lists the same model twice"),
+      ),
+  ),
   GROQ_API_KEY: optionalText,
   GROQ_MODEL: textWithDefault("qwen/qwen3.8-27b"),
   AI_TIMEOUT_MS: wholeNumber(60000),
@@ -126,7 +139,8 @@ export const env = {
   /** True on the real server (Render sets NODE_ENV=production). */
   isProduction: parsed.data.NODE_ENV === "production",
   geminiApiKey: parsed.data.GEMINI_API_KEY,
-  geminiModel: parsed.data.GEMINI_MODEL,
+  /** Gemini models to try, in order (first one first). */
+  geminiModels: parsed.data.GEMINI_MODELS,
   groqApiKey: parsed.data.GROQ_API_KEY,
   groqModel: parsed.data.GROQ_MODEL,
   aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,

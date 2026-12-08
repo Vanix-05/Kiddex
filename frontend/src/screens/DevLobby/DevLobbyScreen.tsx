@@ -66,7 +66,7 @@ export function DevLobbyScreen() {
   const [savedLook, setSavedLook] = useState<Look | null>(null)
   const [nameShown, setNameShown] = useState(params.has('shown'))
   // &hc: the Health Center is finished (Dress Up unlocks the doctor coat and the stethoscope).
-  const badges = params.has('hc') ? ['health'] : []
+  const badges = params.has('allBadges') ? ['health','wildlife','track','construction','barangay','library','activity','palengke','heritage','science','weather','space','farm','marine'] : params.has('hc') ? ['health'] : []
   // &owned=bigbow,banig: Star Shop items already bought (the shop's Buy keeps more on this page).
   const owned = (params.get('owned') ?? '').split(',').filter(Boolean)
   const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? preset.look, badges, owned }

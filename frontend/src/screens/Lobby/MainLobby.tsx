@@ -597,6 +597,7 @@ export function MainLobby({
               onAllGames={() => allGames(null)}
               onMyRoom={() => (student ? setCard({ type: 'myRoom' }) : close())}
               onBuilding={student && !viewer ? onBuilding : undefined}
+              badges={student?.badges}
             />
           )}
           {card?.type === 'mission' && (

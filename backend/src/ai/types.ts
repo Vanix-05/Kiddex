@@ -26,13 +26,24 @@ export interface AiProvider {
   model: string;
   hasKey: boolean;
   /**
+   * True when `ask` already retries and tries its backup models itself (Gemini). Then
+   * generateWithFallback never asks it a second time in the same request.
+   */
+  retriesItself?: boolean;
+  /**
    * Only for a provider with a per-minute token budget (Groq): the estimated size of this
    * request in tokens, the same estimate the provider uses to fit the lesson text.
    */
   estimateTokens?(request: AiRequest): number;
   /**
    * Sends the request and returns the parsed JSON answer (an object) and the lesson text sent.
-   * Throws an AiError (busy, rate_limited, timeout, bad_key, bad_answer). Never retries by itself.
+   * Throws an AiError (busy, rate_limited, timeout, bad_key, bad_answer). Retries only when
+   * `retriesItself` is true, and then never past `deadline` (ms since 1970).
+   * `timeoutMs` is the limit for ONE call. `model` = the model that answered, when it can differ.
    */
-  ask(request: AiRequest, timeoutMs: number): Promise<{ json: Record<string, unknown>; lesson: SentLesson }>;
+  ask(
+    request: AiRequest,
+    timeoutMs: number,
+    deadline: number,
+  ): Promise<{ json: Record<string, unknown>; lesson: SentLesson; model?: string }>;
 }

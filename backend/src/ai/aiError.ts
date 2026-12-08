@@ -14,6 +14,8 @@ export class AiError extends Error {
     public readonly detail: string,
     /** Only for "rate_limited": how long the AI asked us to wait. */
     public readonly retryAfterSeconds?: number,
+    /** Only for "rate_limited": the message says a daily quota is used up (waiting will not help today). */
+    public readonly dailyQuota = false,
   ) {
     super(`${kind}: ${detail}`);
     this.name = "AiError";
@@ -70,7 +72,11 @@ export function toAiError(err: unknown, timedOut: boolean): AiError {
   if (status === 404) return new AiError("bad_key", "model not found (HTTP 404)");
   if (status === 400 || status === 422) return new AiError("bad_answer", `request refused (HTTP ${status})`);
   if (status === 429) {
+    // Gemini names the quota in the message, e.g. "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
     const wait = retryAfterSeconds(err);
+    if (/per ?day|daily/i.test(message)) {
+      return new AiError("rate_limited", `HTTP 429, daily quota used up (asks to wait ${wait} s)`, wait, true);
+    }
     return new AiError("rate_limited", `HTTP 429, asks to wait ${wait} s`, wait);
   }
   if (status === 408 || (typeof status === "number" && status >= 500)) {

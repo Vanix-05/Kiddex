@@ -12,6 +12,7 @@ export const MAX_WORDS_TO_AI = 6000;         // longer lessons are cut to this m
 
 export const MAX_RATE_LIMIT_WAIT_S = 65;     // longest wait when an AI says "too many requests"
 export const MAX_JOB_SECONDS = 240;          // one question job never runs longer than this
+export const MIN_AI_CALL_MS = 10_000;        // no AI call starts with less time than this left in the job
 
 export const GROQ_TOKENS_PER_MINUTE = 8000;   // Groq free plan; change if we upgrade
 export const GROQ_MAX_LESSON_WORDS = 2500;    // lesson text sent to Groq is cut to this

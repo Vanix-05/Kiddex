@@ -150,3 +150,8 @@ export function IslandIcon({ name, size = 18 }: { name: IslandIconName; size?: n
     </svg>
   )
 }
+
+/** The bare icon drawing (24x24 units), to place inside another picture such as a badge medal. */
+export function IslandIconArt({ name }: { name: IslandIconName }) {
+  return <>{ICONS[name]}</>
+}
