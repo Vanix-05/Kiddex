@@ -13,6 +13,7 @@ import {
   clampPull,
   landing,
   landingPoint,
+  MAX_PULL,
   ORIGIN,
   PLANK_Y,
   pointAt,
@@ -55,8 +56,12 @@ const LABEL_ROOM = 78
 const LABEL_PAD = 10
 /** A tag above a can never goes higher than this (it stays in the play area). */
 const TAG_TOP = 24
-/** A pointer down this close to the tsinelas starts a pull, even above the bottom third. */
-const GRAB_RADIUS = 70
+/** The furthest the drawn tsinelas moves back on a full pull (design px): it stays inside the play area. */
+const SLIPPER_BACK = 34
+/** Screen px kept free at the screen's bottom edge (Android's gesture bar, the phone's rounded corner). */
+const EDGE_PX = 16
+/** A full pull never needs less finger room than this (screen px), so it doesn't get twitchy. */
+const MIN_ROOM_PX = 40
 /** Text on the play area is never smaller than this on screen. */
 const MIN_SCREEN_PX = 14
 
@@ -157,7 +162,7 @@ export function LataBoard(props: LataBoardProps) {
   }, [q.choices, q.removed, minText, measure])
 
   // ---------- Throwing ----------
-  const [drag, setDrag] = useState<{ id: number; start: Point; pull: Point } | null>(null)
+  const [drag, setDrag] = useState<{ id: number; start: Point; pull: Point; gain: number } | null>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
   const [progress, setProgress] = useState(0)
   const [whiffAt, setWhiffAt] = useState<Point | null>(() => (demoWhiff ? { x: 756, y: 330 } : null))
@@ -236,17 +241,26 @@ export function LataBoard(props: LataBoardProps) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!ready || drag || !boxRef.current) return
+    // A pull can start anywhere in the play area (on the tsinelas, the ground, even over the cans):
+    // the tsinelas follows the finger's pull from wherever it went down.
     const p = toDesign(e)
-    // On the tsinelas, or anywhere in the bottom third.
-    if (p.y < (VIEW.h * 2) / 3 && Math.hypot(p.x - ORIGIN.x, p.y - ORIGIN.y) > GRAB_RADIUS) return
+    // Short screens: the tsinelas sits near the screen's bottom edge, with no room to pull a full
+    // MAX_PULL down. The down-pull then counts more, so a full pull always fits between the finger
+    // and the bottom edge (laptops: gain 1, nothing changes).
+    const unit = boxRef.current.getBoundingClientRect().height / VIEW.h
+    const screenBottom = window.visualViewport?.height ?? window.innerHeight
+    const room = Math.max(MIN_ROOM_PX, screenBottom - EDGE_PX - e.clientY)
+    const gain = Math.max(1, (MAX_PULL * unit) / room)
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
-    setDrag({ id: e.pointerId, start: p, pull: { x: 0, y: 0 } })
+    setDrag({ id: e.pointerId, start: p, pull: { x: 0, y: 0 }, gain })
   }
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag || e.pointerId !== drag.id) return
     const p = toDesign(e)
-    setDrag({ ...drag, pull: { x: p.x - drag.start.x, y: p.y - drag.start.y } })
+    // Only the down-pull (the throw's distance) gets the gain; left and right (the aim) stay 1:1.
+    const dy = p.y - drag.start.y
+    setDrag({ ...drag, pull: { x: p.x - drag.start.x, y: dy > 0 ? dy * drag.gain : dy } })
   }
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag || e.pointerId !== drag.id) return
@@ -281,8 +295,10 @@ export function LataBoard(props: LataBoardProps) {
     slipper = pickedRight ? { x: can.x + 22, y: PLANK_Y - 8, r: 78, s: 0.7 } : { x: can.x - 6, y: PLANK_Y + 4, r: -80, s: 0.6 }
   } else {
     const pull = drag ? clampPull(drag.pull) : { x: 0, y: 0 }
-    // Pulled back: it leans the way it will fly.
-    slipper = { x: ORIGIN.x + pull.x, y: ORIGIN.y + pull.y, r: -20 - pull.x * 0.25, s: 0.85 }
+    // Pulled back: it moves back (never below the play area, so it stays in sight) and leans
+    // the way it will fly. The dotted aim line shows the throw itself.
+    const back = SLIPPER_BACK / MAX_PULL
+    slipper = { x: ORIGIN.x + pull.x * back, y: ORIGIN.y + pull.y * back, r: -20 - pull.x * 0.25, s: 0.85 }
   }
 
   const tagSize = Math.max(19, minText)

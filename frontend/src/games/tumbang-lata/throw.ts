@@ -17,14 +17,18 @@ export const CAN_H = 150
 /** The middle of the plank: the cans are centered on it. */
 export const CENTER_X = 400
 /** Where the tsinelas rests, ready to throw. */
-export const ORIGIN = { x: CENTER_X, y: 362 } as const
+export const ORIGIN = { x: CENTER_X, y: 336 } as const
 
 /** A pull shorter than this cancels: no throw. */
 export const MIN_PULL = 20
 /** Pulling further than this throws no harder. */
 export const MAX_PULL = 165
-/** Throw speed (px/s) per px of pull. */
-export const POWER = 7
+/**
+ * Throw speed (px/s) per px of pull. A full pull straight back lands on the
+ * cans (near the top of a usual can), never over them: "pull all the way back"
+ * always reaches, and the skill is aiming left and right.
+ */
+export const POWER = 6.15
 export const MAX_SPEED = MAX_PULL * POWER
 /** Seconds in the air. */
 export const FLIGHT_S = 0.9

@@ -194,3 +194,26 @@ describe('can labels', () => {
     expect(fitsWell(fitLabels(['the denominator'], 140, 72, 24, 24, half), ['the denominator'], 72)).toBe(true)
   })
 })
+
+describe('a full pull straight back (tl-3)', () => {
+  const full = throwFromPull({ x: 0, y: MAX_PULL })!
+  const p = landingPoint(full)
+
+  it('lands in the can row, never above the cans', () => {
+    // A usual can reaches from its lid (plus a little, see inReach) down to the plank.
+    const [can] = canLayout(1, 0)
+    expect(landing(full, [can])).toEqual({ kind: 'hit', index: 0 })
+    expect(p.y).toBeLessThanOrEqual(PLANK_Y)
+    expect(p.y).toBeGreaterThanOrEqual(PLANK_Y - can.h * 1.2)
+    expect(p.x).toBeCloseTo(ORIGIN.x, 6)
+  })
+
+  it('hits the middle can; with an even count it lands between two cans only because of x', () => {
+    expect(landing(full, canLayout(3, 0))).toEqual({ kind: 'hit', index: 1 })
+    // Four cans: the middle is a gap. The same throw a little to the side hits B or C.
+    const four = canLayout(4, 0)
+    const side = (dx: number) => landing(throwFromPull({ x: dx, y: MAX_PULL })!, four)
+    expect(side(-25)).toEqual({ kind: 'hit', index: 2 })
+    expect(side(25)).toEqual({ kind: 'hit', index: 1 })
+  })
+})
