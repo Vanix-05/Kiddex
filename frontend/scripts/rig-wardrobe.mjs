@@ -196,6 +196,66 @@ function topCut(id) {
   }
 }
 
+/**
+ * Shoulder caps (every top): a round joint, like a paper puppet's. The arm turns
+ * around the shoulder pivot, so the body keeps a copy of the top's cloth within
+ * CAP_RADIUS of each pivot, drawn behind the arm, ending in an outline along the
+ * circle. At rest the sleeve covers it; when the arm lifts or swings, the shoulder
+ * stays round and outlined instead of opening a notch or a hole.
+ * Pivots: kidPivots.ts shoulderLeft / shoulderRight (PNG px).
+ */
+const CAP_PIVOTS = [[2050, 2899], [2945, 2899]]
+const CAP_RADIUS = 150 // PNG px (about the shoulder's own roundness)
+// The raincoat's puffy sleeves cover much more of the coat: a bigger cap.
+const CAP_RADII = { 'top/raincoat': 300 }
+const CAP_LINE = 22 // PNG px, as thick as the art's outline
+/**
+ * Also: each sleeve's inner edge (where it meets the torso drawn in front of it,
+ * bodyFront) has no outline in the art. The sleeve reaches CAP_LINE under bodyFront
+ * and that strip is painted outline: hidden at rest, the sleeve's own edge once it lifts.
+ * Returns the arms' paint (1 = arm pixel drawn in the outline colour).
+ */
+function shoulderCaps({ w, h, rgba, masks }, paint, CAP_RADIUS) {
+  const armPaint = new Uint8Array(w * h)
+  const torso = Uint8Array.from(masks.body, (b, i) => b || (masks.bodyFront?.[i] ?? 0))
+  for (const [cx, cy] of CAP_PIVOTS) {
+    const side = cx < w / 2 ? 'armLeft' : 'armRight'
+    for (let y = Math.max(0, cy - CAP_RADIUS); y <= Math.min(h - 1, cy + CAP_RADIUS); y++)
+      for (let x = Math.max(0, cx - CAP_RADIUS); x <= Math.min(w - 1, cx + CAP_RADIUS); x++) {
+        const i = y * w + x
+        const d = Math.hypot(x - cx, y - cy)
+        if (d > CAP_RADIUS || !rgba[i * 4 + 3]) continue
+        if (masks[side][i] && !masks.body[i]) masks.body[i] = 1
+        else if (!masks[side][i] && !paint[i]) continue
+        // Inside the cap the body is the art's own cloth (closeCuts' square outline would show); its edge is the circle.
+        // The circle gets an outline only where the torso doesn't go on past it (there the arm's lift shows the torso).
+        const k = (CAP_RADIUS + 6) / Math.max(d, 1)
+        const X = Math.round(cx + (x - cx) * k), Y = Math.round(cy + (y - cy) * k)
+        const past = X >= 0 && Y >= 0 && X < w && Y < h ? torso[Y * w + X] && !masks[side][Y * w + X] : 0
+        paint[i] = d > CAP_RADIUS - CAP_LINE && masks[side][i] && !past ? 1 : 0
+      }
+    if (!masks.bodyFront) continue
+    // The sleeve's inner edge: bodyFront pixels within CAP_LINE of this arm, outside the cap.
+    const r = CAP_LINE
+    const add = []
+    for (let i = 0; i < w * h; i++) {
+      if (!masks.bodyFront[i] || masks[side][i]) continue
+      const x = i % w, y = (i / w) | 0
+      if ((cx < w / 2) !== (x < w / 2)) continue
+      if (Math.hypot(x - cx, y - cy) <= CAP_RADIUS) continue
+      let near = false
+      for (let dy = -r; dy <= r && !near; dy += 2) for (let dx = -r; dx <= r; dx += 2) {
+        if (dx * dx + dy * dy > r * r) continue
+        const X = x + dx, Y = y + dy
+        if (X >= 0 && Y >= 0 && X < w && Y < h && masks[side][Y * w + X] && !armPaint[Y * w + X]) { near = true; break }
+      }
+      if (near) add.push(i)
+    }
+    for (const i of add) { masks[side][i] = 1; armPaint[i] = 1 }
+  }
+  return armPaint
+}
+
 /** The My Room hairstyles (drawn clean, see CUTS.hairRoom). */
 const ROOM_HAIR = new Set(['spacebuns', 'sidebraid', 'highpony'].map((n) => `hair/girl-${n}-front`).concat(['spiky', 'bowlcut', 'minihawk'].map((n) => `hair/boy-${n}-front`)))
 
@@ -322,13 +382,14 @@ for (const id of ids) {
   const cut = kind === 'top' ? topCut(id) : CUTS[kind]
   const masks = partMasks(png, cut)
   const paint = CLOSE_CUTS.has(kind) ? closeCuts({ w, h, rgba, masks }) : null
+  const armPaint = kind === 'top' ? shoulderCaps({ w, h, rgba, masks }, paint, CAP_RADII[id] ?? CAP_RADIUS) : null
 
   const result = {}
   const lines = []
   let dropped = 0
   for (const name of Object.keys(cut)) {
     if (!masks[name].some(Boolean)) continue // nothing of this piece in that part
-    const masked = cutPart(rgba, masks[name], name === 'body' ? paint : null, OUTLINE)
+    const masked = cutPart(rgba, masks[name], name === 'body' ? paint : name.startsWith('arm') ? armPaint : null, OUTLINE)
     const { shapes } = traceShapes(masked, w, h, (fill, bb) => subgroup(id, fill, bb))
     const kept = shapes.filter((s) => s[2] !== null)
     dropped += shapes.length - kept.length

@@ -288,8 +288,9 @@ export function useSpringRig(
           const on = smooth(t / 0.2) * (1 - smooth((t - 2.2) / 0.2))
           const beat = Math.sin((TAU * t) / 1.2)
           rootRot += 7 * beat * on
-          armLeft += (13 + 25 * beat) * on
-          armRight += (-13 + 25 * beat) * on
+          // Arms swing out in turn, never in across the shirt.
+          armLeft += 19 * (1 + beat) * on
+          armRight += -19 * (1 - beat) * on
           const stepLeft = Math.max(0, beat) * on
           const stepRight = Math.max(0, -beat) * on
           legLeftY = -140 * stepLeft
@@ -303,8 +304,9 @@ export function useSpringRig(
           if (t < 0.2) {
             squashX = 1.1
             squashY = 0.88
-            armLeft = -18
-            armRight = 18
+            // Crouch: arms a little out (tucked in, they would cross the shirt).
+            armLeft = 10
+            armRight = -10
             headY += 25
           } else if (!move.launched) {
             move.launched = true

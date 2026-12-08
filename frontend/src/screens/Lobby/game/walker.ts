@@ -98,8 +98,8 @@ const STEP_RATE = 10.5
 const STEP_LIFT = 0.085
 /** A stepping leg tips out a little, degrees. */
 const STEP_TIP = 6
-/** Arms swing, degrees. */
-const ARM_SWING = 22
+/** Arms swing out from the side, degrees (never in across the body). */
+const ARM_SWING = 14
 /** The body's small bob on each step, px on screen. */
 const STEP_BOB = 2.5
 /** Walking: the body leans toward where it goes, radians. */
@@ -771,9 +771,10 @@ export function walkPose(
     // The lifted leg comes toward us (a knee up), so it looks a little shorter.
     limbs.legLeft.scale.y = 1 - 0.12 * left
     limbs.legRight.scale.y = 1 - 0.12 * right
-    // Each arm swings with the other side's leg.
-    limbs.armLeft.angle = -s * ARM_SWING * w
-    limbs.armRight.angle = -s * ARM_SWING * w
+    // Each arm swings out with the other side's leg. Only outward: the kid faces us, so an
+    // arm swinging in would cross the shirt (flat art has nothing to show that).
+    limbs.armLeft.angle = Math.max(0, -s) * ARM_SWING * w
+    limbs.armRight.angle = -Math.max(0, s) * ARM_SWING * w
     // The head turns to look where the kid goes, a lot while walking and a little once stopped.
     limbs.look += (f.face - limbs.look) * Math.min(1, dt * (still ? 60 : LOOK_RATE))
     const looking = limbs.look * (0.35 + 0.65 * w)
