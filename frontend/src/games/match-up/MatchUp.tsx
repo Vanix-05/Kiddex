@@ -26,10 +26,14 @@ import {
 } from './matchRound'
 import styles from './MatchUp.module.css'
 
-/** Card rows and columns inside the board, in design px (normal and short windows). */
+/**
+ * Card rows and columns inside the board, in design px (normal and short windows).
+ * cardW is the left column's width, cardWR the right's: on short windows the right
+ * one stays wider (the long definitions usually sit there), for a wide gap between.
+ */
 const GEO = {
-  normal: { cardTop: 112, cardH: 70, step: 82, leftX: 66, rightX: 470, cardW: 260 },
-  short: { cardTop: 70, cardH: 48, step: 52, leftX: 30, rightX: 324, cardW: 250 },
+  normal: { cardTop: 112, cardH: 70, step: 82, leftX: 66, rightX: 500, cardW: 230, cardWR: 230 },
+  short: { cardTop: 70, cardH: 48, step: 52, leftX: 30, rightX: 344, cardW: 178, cardWR: 230 },
 }
 
 /**
@@ -324,7 +328,7 @@ export function MatchUp({ player, lesson, cards, lessonCanPlay, demo, preview, l
         data-side={side}
         data-long={longAttr(cardSize(text))}
         className={`${styles.card} ${side === 'left' ? styles.cardL : styles.cardR} ${state}`}
-        style={{ left: side === 'left' ? geo.leftX : geo.rightX, top: rowY(i), width: geo.cardW, height: geo.cardH }}
+        style={{ left: side === 'left' ? geo.leftX : geo.rightX, top: rowY(i), width: side === 'left' ? geo.cardW : geo.cardWR, height: geo.cardH }}
         aria-pressed={isPicked}
         aria-disabled={tied || !!miss}
         aria-label={`${text}${tied ? ', tied' : ''}${isMiss ? ', not partners' : ''}${isHint ? `, ${player.buddyName} says this is the partner` : ''}`}
