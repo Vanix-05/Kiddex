@@ -13,7 +13,7 @@ export type ServerUnitLabel = 'page' | 'slide'
 export type TextLevel = 'none' | 'low' | 'ok'
 export type ServerLessonStatus = 'uploaded' | 'making' | 'ready' | 'failed' | 'approved'
 /** queued = waiting in line for the AI (one lesson at a time). */
-export type MakingStep = 'queued' | 'writing' | 'checking' | 'waiting'
+export type MakingStep = 'queued' | 'pictures' | 'writing' | 'checking' | 'waiting'
 
 /** One page or slide of lesson text ("" when it has no text). */
 export interface LessonUnit {
@@ -47,7 +47,15 @@ export interface UploadAnswer {
   unitCountIsEstimate: boolean
   wordCount: number
   tablesRead: number | null
+  /** Pictures found (icons and logos not counted). */
   picturesSkipped: number | null
+  /** Word / PowerPoint charts written into the text from their own numbers. Missing on an older backend. */
+  chartsRead?: number | null
+  /** The original file was kept (needed to read its pictures later). */
+  fileKept?: boolean
+  /** The AI will read up to `maxPictures` of the pictures when making questions. */
+  picturesReadable?: boolean
+  maxPictures?: number
   textLevel: TextLevel
   minWords: number
   units: LessonUnit[]
@@ -101,6 +109,11 @@ export interface ServerLesson extends ServerLessonItem {
   sizeBytes: number
   tablesRead: number | null
   picturesSkipped: number | null
+  /** How many pictures the AI described (null = not tried yet). */
+  picturesRead?: number | null
+  chartsRead?: number | null
+  /** The AI may still read this lesson's pictures. */
+  picturesReadable?: boolean
   textLevel: TextLevel
   textWasCut: boolean
   errorCode: string | null

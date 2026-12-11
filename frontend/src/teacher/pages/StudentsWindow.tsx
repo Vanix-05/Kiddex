@@ -511,6 +511,7 @@ function SheetContent({
   const current = Math.min(page, pages - 1)
   const rows = found.slice(current * PER_PAGE, current * PER_PAGE + PER_PAGE)
   const count = (f: StudentFilter) => students.filter((s) => matches(s, f)).length
+  const lockedCount = students.filter((s) => s.pinLocked).length
 
   return (
     <div className={styles.content}>
@@ -564,6 +565,12 @@ function SheetContent({
             { value: 'help', label: `Need help ${count('help')}` },
           ]}
         />
+        {lockedCount > 0 && (
+          <span className={styles.lockNote}>
+            <Lock size={15} strokeWidth={2.6} aria-hidden="true" />{' '}
+            {lockedCount === 1 ? '1 PIN code' : `${lockedCount} PIN codes`} locked after 10 wrong tries · tap <b>New code</b>
+          </span>
+        )}
       </div>
 
       <table className={styles.table}>
@@ -713,7 +720,11 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
         <NameCell s={s} />
       </td>
       <td>
-        {s.registered ? (
+        {s.pinLocked ? (
+          <span className={styles.lockedChip}>
+            <Lock size={14} strokeWidth={2.6} aria-hidden="true" /> PIN locked
+          </span>
+        ) : s.registered ? (
           <Chip tone="ok" className={styles.loginChip} icon={<Check size={15} strokeWidth={3} aria-hidden="true" />}>
             Registered
           </Chip>
@@ -758,8 +769,8 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
             <>
               <Btn
                 variant="link"
-                className={styles.quietLink}
-                aria-label={`New code for ${s.schoolId}`}
+                className={s.pinLocked ? styles.newCodeHot : styles.quietLink}
+                aria-label={`New code for ${s.schoolId}${s.pinLocked ? ' (PIN code locked)' : ''}`}
                 onClick={onNewCode}
               >
                 <KeyRound size={16} aria-hidden="true" /> New code

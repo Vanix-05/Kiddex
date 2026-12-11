@@ -28,6 +28,7 @@ import {
   Type,
   Users,
   X,
+  ChartColumn,
 } from 'lucide-react'
 import { paths } from '../../routes/paths'
 import { errorMessage } from '../api/client'
@@ -726,7 +727,7 @@ export function UploadRight({ live }: PageProps) {
   const shared = sharedNote(games)
 
   const answer = stage.kind === 'read' ? stage.answer : null
-  const canMake = !!answer && answer.textLevel !== 'none' && topic.trim() !== '' && games.length > 0 && !!active && !busy && !usedUp
+  const canMake = !!answer && (answer.textLevel !== 'none' || !!answer.picturesReadable) && topic.trim() !== '' && games.length > 0 && !!active && !busy && !usedUp
 
   const make = async () => {
     if (!answer || !active || !canMake) return
@@ -919,7 +920,8 @@ export function UploadRight({ live }: PageProps) {
   const words = plural(read.wordCount, 'word')
 
   // Almost no text (r2): no topic, no games, no Make questions.
-  if (read.textLevel === 'none') {
+  // Almost no text: blocked, unless the AI can read its pictures (a scanned page).
+  if (read.textLevel === 'none' && !read.picturesReadable) {
     const fill = Math.min(1, read.wordCount / METER_FULL_WORDS)
     const where = read.unitCountIsEstimate ? 'this file' : unitsRead
     return (
@@ -1002,7 +1004,18 @@ export function UploadRight({ live }: PageProps) {
   // Read OK (r1), or low text.
   const extras = [
     read.tablesRead ? { icon: <Table2 size={16} aria-hidden="true" />, text: `${plural(read.tablesRead, 'table')} read as text` } : null,
-    read.picturesSkipped ? { icon: <Image size={16} aria-hidden="true" />, text: `${plural(read.picturesSkipped, 'picture')} skipped` } : null,
+    read.chartsRead ? { icon: <ChartColumn size={16} aria-hidden="true" />, text: `${plural(read.chartsRead, 'chart')} read as text` } : null,
+    read.picturesSkipped
+      ? read.picturesReadable
+        ? {
+            icon: <Image size={16} aria-hidden="true" />,
+            text: `${plural(read.picturesSkipped, 'picture')} · the AI reads ${
+              read.picturesSkipped > (read.maxPictures ?? 3) ? `${read.maxPictures ?? 3} of them` : read.picturesSkipped === 1 ? 'it' : 'them'
+            } next`,
+            pics: true,
+          }
+        : { icon: <Image size={16} aria-hidden="true" />, text: `${plural(read.picturesSkipped, 'picture')} skipped` }
+      : null,
   ].filter((x) => x !== null)
 
   return (
@@ -1024,7 +1037,7 @@ export function UploadRight({ live }: PageProps) {
         </p>
         <div className={styles.readExtras}>
           {extras.map((x) => (
-            <span key={x.text} className={styles.extraChip}>
+            <span key={x.text} className={'pics' in x ? `${styles.extraChip} ${styles.extraPics}` : styles.extraChip}>
               {x.icon}
               {x.text}
             </span>
@@ -1207,13 +1220,28 @@ export function MakingRight({ lessonId, live }: PageProps) {
   const step = inLine ? 2 : making ? (lesson.makingStep === 'checking' ? 4 : 3) : failed ? 3 : 6
   const waiting = making && lesson.makingStep === 'waiting'
   const place = lesson.queue
+  // Pictures (gq-4): read by the AI right before it writes the questions.
+  const readingNow = making && lesson.makingStep === 'pictures'
+  const pictureNote =
+    lesson.picturesRead !== null && lesson.picturesFound
+      ? `${plural(lesson.picturesRead, 'picture')} read by the AI`
+      : lesson.picturesFound
+        ? plural(lesson.picturesFound, 'picture')
+        : ''
   const steps = [
     { title: 'File uploaded', detail: `${TYPE_NAME[lesson.fileType]}${lesson.fileSize ? ` · ${lesson.fileSize}` : ''}` },
-    { title: 'Read the lesson text', detail: `${lesson.size} · ${plural(lesson.wordCount, 'word')}` },
+    {
+      title: 'Read the lesson text',
+      detail: `${lesson.size} · ${plural(lesson.wordCount, 'word')}${pictureNote ? ` · ${pictureNote}` : ''}`,
+    },
     { title: 'Waiting in line', detail: 'Lessons go to the AI one at a time, in order', line: true },
     {
-      title: 'AI is writing questions',
-      detail: waiting ? 'The AI is busy. We’re still trying, please wait.' : 'This usually takes under a minute',
+      title: readingNow ? 'AI is reading the pictures' : 'AI is writing questions',
+      detail: waiting
+        ? 'The AI is busy. We’re still trying, please wait.'
+        : readingNow
+          ? 'Charts, diagrams and scanned pages, then it writes questions'
+          : 'This usually takes under a minute',
       ai: true,
     },
     { title: 'Checking every question', detail: 'Each question is checked against your lesson text' },
@@ -1332,7 +1360,7 @@ export function MakingRight({ lessonId, live }: PageProps) {
         </Btn>
       )}
 
-      {!inLine && <OllieNote>The AI only writes drafts. Students see nothing until you check and approve each question.</OllieNote>}
+      {!making && <OllieNote>The AI only writes drafts. Students see nothing until you check and approve each question.</OllieNote>}
     </PageBody>
   )
 }

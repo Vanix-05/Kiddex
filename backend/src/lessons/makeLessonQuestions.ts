@@ -27,6 +27,7 @@ import {
 } from "../store/lessonStore";
 import { generateQuestions, type GenerateResult } from "./generateQuestions";
 import { lessonErrors } from "./lessonErrors";
+import { canReadPictures, readLessonPictures } from "./pictures/readLessonPictures";
 
 /** More lessons than this waiting at once: "try again in a few minutes" (LINE_FULL). */
 export const MAX_IN_LINE = 30;
@@ -74,7 +75,8 @@ export async function startMaking(
   if (!lesson) throw lessonErrors.lessonNotFound();
   if (lesson.status === "making") throw lessonErrors.alreadyMaking();
   if ((await listQuestions(ownerId, lessonId)).length) throw lessonErrors.alreadyHasQuestions();
-  if (lesson.textLevel === "none") throw lessonErrors.notEnoughText();
+  // Almost no text (a scanned page): only OK when the AI can read its pictures first.
+  if (lesson.textLevel === "none" && !canReadPictures(lesson)) throw lessonErrors.notEnoughText();
 
   const now = new Date();
   const today = startOfPhDay(now);
@@ -153,8 +155,16 @@ async function makeNow(making: Lesson, input: MakeInput): Promise<MakeOutcome> {
 
   console.log(`[questions] making started: ${input.games.join(", ")}, grade ${input.grade}, ${making.wordCount} words`);
   try {
+    // Pictures first (gq-4). Never fails the lesson: on any problem it gives the text only.
+    let lesson = making;
+    if (canReadPictures(making)) {
+      saveStep("pictures");
+      await stepSaves;
+      lesson = await readLessonPictures(making);
+      saveStep("writing");
+    }
     const result = await generateQuestions({
-      lesson: making,
+      lesson,
       topic: input.topic,
       subject: input.subject,
       grade: input.grade,

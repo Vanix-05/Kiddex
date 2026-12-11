@@ -63,6 +63,8 @@ export interface ServerStudent {
   mastery: number | null
   /** A topic under 50%. */
   needsHelp: boolean
+  /** 10 wrong tries in a row: can't log in until the Teacher gives a New code. */
+  pinLocked?: boolean
 }
 
 // ---------- A Student's levels (GET /api/students/:id/levels, step 8) ----------

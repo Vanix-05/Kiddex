@@ -1,8 +1,12 @@
 // Reads the text of a Word (.docx) file with mammoth. The whole file is one unit.
-// Table cells of one row come out on one line, separated by " | ". Pictures are dropped.
+// Table cells of one row come out on one line, separated by " | ". Charts (Insert > Chart)
+// are written out from their own numbers. Pictures are counted; the AI reads them when making.
 import type JSZip from "jszip";
 import mammoth from "mammoth";
 import { countTags, decodeXmlEntities } from "../cleanText";
+import { picturePaths } from "./officeParts";
+import { countReadable } from "./readPptx";
+import { chartTexts } from "./readCharts";
 import type { ReaderResult } from "./types";
 
 export async function readDocx(buffer: Buffer, zip: JSZip): Promise<ReaderResult> {
@@ -15,10 +19,13 @@ export async function readDocx(buffer: Buffer, zip: JSZip): Promise<ReaderResult
     { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) },
   );
 
+  // Charts go at the end of the text (the Word file is one block anyway).
+  const charts = await chartTexts(zip, "word/document.xml", documentXml);
   return {
-    units: [htmlToText(html)],
+    units: [[htmlToText(html), ...charts].filter(Boolean).join("\n\n")],
     tablesRead: countTags(documentXml, "w:tbl"),
-    picturesSkipped: countTags(documentXml, "w:drawing"),
+    picturesSkipped: await countReadable(zip, await picturePaths(zip, "word/document.xml", documentXml)),
+    chartsRead: charts.length,
   };
 }
 

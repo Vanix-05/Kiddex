@@ -40,8 +40,14 @@ function fitLesson(request: AiRequest): SentLesson {
   }
 }
 
+/** The one Groq client (both models and picture reading share the key). */
+export function groqClient(): Groq {
+  client ??= new Groq({ apiKey: env.groqApiKey, maxRetries: 0 });
+  return client;
+}
+
 /** Saves the token budget Groq reported in a good answer's headers (numbers only). */
-function saveBudget(name: AiProviderName, headers: Headers): void {
+export function saveBudget(name: AiProviderName, headers: Headers): void {
   const remaining = Number(headers.get("x-ratelimit-remaining-tokens") ?? NaN);
   const reset = parseDuration(headers.get("x-ratelimit-reset-tokens"));
   if (!Number.isFinite(remaining) || reset === undefined) return;
@@ -65,8 +71,7 @@ function makeGroq(name: AiProviderName, model: string | undefined): AiProvider {
   estimateTokens: (request) => fitLesson(request).estimatedTokens,
 
   async ask(request, timeoutMs) {
-    client ??= new Groq({ apiKey: env.groqApiKey, maxRetries: 0 });
-    const ai = client;
+    const ai = groqClient();
 
     const lesson = fitLesson(request);
     console.log(`[ai] ${name} request estimate: ${lesson.estimatedTokens} tokens`);

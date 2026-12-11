@@ -588,6 +588,14 @@ button.lessonButton:hover .lessonTitle {
   color: var(--color-text-muted);
 }
 
+.extraPics {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-ai, #7c6bd6) 45%, transparent);
+  background: color-mix(in srgb, var(--color-ai, #7c6bd6) 9%, transparent);
+  color: #5a4bb3;
+  font-weight: 600;
+}
+
 .seeText {
   display: inline-flex;
   align-items: center;

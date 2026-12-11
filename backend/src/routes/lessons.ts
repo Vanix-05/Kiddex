@@ -33,6 +33,8 @@ import {
 import { archivedListItem, lessonDetail, lessonListItem } from "../lessons/lessonView";
 import { MIN_WORDS_TO_MAKE_QUESTIONS } from "../lessons/limits";
 import { lessonsLeftToday, startMaking } from "../lessons/makeLessonQuestions";
+import { canReadPictures } from "../lessons/pictures/readLessonPictures";
+import { MAX_PICTURES } from "../lessons/pictures/pictureRules";
 import { readLessonFile } from "../lessons/readLessonFile";
 import {
   archiveLesson,
@@ -64,10 +66,14 @@ function uploadAnswer(lesson: Lesson) {
     wordCount: lesson.wordCount,
     tablesRead: lesson.tablesRead,
     picturesSkipped: lesson.picturesSkipped,
+    chartsRead: lesson.chartsRead,
     textLevel: lesson.textLevel,
     minWords: MIN_WORDS_TO_MAKE_QUESTIONS,
     units: lesson.units,
     fileKept: Boolean(lesson.fileKey),
+    // gq-4: the AI will read (up to maxPictures of) the pictures when making questions.
+    picturesReadable: canReadPictures(lesson),
+    maxPictures: MAX_PICTURES,
   };
 }
 
@@ -91,6 +97,7 @@ lessonsRouter.post("/api/lessons/extract", uploadLesson, async (req, res) => {
       wordCount: read.wordCount,
       tablesRead: read.tablesRead,
       picturesSkipped: read.picturesSkipped,
+      chartsRead: read.chartsRead,
       textLevel: read.textLevel,
       units: read.units,
     });

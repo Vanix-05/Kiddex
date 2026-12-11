@@ -71,6 +71,8 @@ const schema = z.object({
   // Backup model (text only, a Groq "production" model), used when the main one is busy,
   // rate limited or gone. "off" = no backup. Each Groq model has its own per-minute budget.
   GROQ_BACKUP_MODEL: textWithDefault("openai/gpt-oss-120b"),
+  // Reads the pictures, charts and scanned pages of a lesson (Groq vision model). "off" = skip pictures.
+  GROQ_PICTURE_MODEL: textWithDefault("qwen/qwen3.8-27b"),
   AI_TIMEOUT_MS: wholeNumber(60000),
   // How many lessons each Teacher may send to the AI per PH day (Groq's free plan has a daily token budget).
   TEACHER_DAILY_LESSONS: wholeNumber(15),
@@ -129,6 +131,8 @@ export const env = {
   teacherDailyLessons: parsed.data.TEACHER_DAILY_LESSONS,
   /** The backup Groq model, or undefined when it is "off" or the same as the main one. */
   groqBackupModel: backupModel(parsed.data.GROQ_BACKUP_MODEL, parsed.data.GROQ_MODEL),
+  /** The model that reads lesson pictures, or undefined when picture reading is off. */
+  groqPictureModel: parsed.data.GROQ_PICTURE_MODEL.toLowerCase() === "off" ? undefined : parsed.data.GROQ_PICTURE_MODEL,
   /** Main model first, then the backup (when there is one). */
   aiOrder: (backupModel(parsed.data.GROQ_BACKUP_MODEL, parsed.data.GROQ_MODEL) ? ["groq", "groq-backup"] : ["groq"]) as AiProviderName[],
   /** Never print or log this: anyone with it can read and delete the kept lesson files. */

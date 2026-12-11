@@ -246,6 +246,7 @@ async function backupChecks() {
   const { groq, groqBackup, thinkingFor } = require("../ai/providers/groq") as typeof import("../ai/providers/groq");
   const { generateWithFallback } = require("../ai/generateWithFallback") as typeof import("../ai/generateWithFallback");
   const { AiError } = require("../ai/aiError") as typeof import("../ai/aiError");
+  const { markOk } = require("../ai/providerHealth") as typeof import("../ai/providerHealth");
   const { env } = require("../config/env") as typeof import("../config/env");
   /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -268,8 +269,12 @@ async function backupChecks() {
     const answer = await generateWithFallback(request, { order: ["groq", "groq-backup"] });
     check("main busy -> backup model answers", answer.provider === "groq-backup" && answer.usedBackup, answer.provider);
 
-    groq.ask = async () => { throw new AiError("bad_key", "model not found (HTTP 404)"); };
+    // Clear the "busy" note from the check above, so the main model is really asked this time.
+    markOk("groq");
+    let mainAsked = false;
+    groq.ask = async () => { mainAsked = true; throw new AiError("bad_key", "model not found (HTTP 404)"); };
     const gone = await generateWithFallback(request, { order: ["groq", "groq-backup"] });
+    check("main model removed (404) -> main was asked", mainAsked, "main was skipped");
     check("main model removed (404) -> backup model answers", gone.provider === "groq-backup", gone.provider);
   } catch (err) {
     check("backup checks ran without a crash", false, err instanceof Error ? err.message : "error");

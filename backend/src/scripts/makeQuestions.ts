@@ -97,6 +97,7 @@ async function main(): Promise<void> {
       wordCount: lesson.wordCount,
       tablesRead: lesson.tablesRead,
       picturesSkipped: lesson.picturesSkipped,
+      chartsRead: lesson.chartsRead,
       textLevel: lesson.textLevel,
       units: lesson.units,
     });

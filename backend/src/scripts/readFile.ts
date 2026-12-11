@@ -23,7 +23,8 @@ async function main(): Promise<void> {
     console.log(`${`${unitWord}:`.padEnd(18)}${lesson.unitCount}${lesson.unitCountIsEstimate ? " (estimate)" : ""}`);
     console.log(`Words:            ${lesson.wordCount}`);
     console.log(`Tables read:      ${lesson.tablesRead ?? "unknown"}`);
-    console.log(`Pictures skipped: ${lesson.picturesSkipped ?? "unknown"}`);
+    console.log(`Charts read:      ${lesson.chartsRead ?? "unknown"}`);
+    console.log(`Pictures found:   ${lesson.picturesSkipped ?? "unknown"} (the AI reads up to 3 when making questions)`);
     console.log(`Text level:       ${lesson.textLevel} (at least ${lesson.minWords} words needed)`);
 
     for (const unit of lesson.units) {

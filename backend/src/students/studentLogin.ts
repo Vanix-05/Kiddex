@@ -7,12 +7,14 @@
 // - /login runs a bcrypt check against a dummy hash for an unknown School ID or a
 //   Student with no PIN code yet, so the answer takes about as long.
 // - One-time codes are compared with crypto.timingSafeEqual. A code works once.
-// - Each wrong code or PIN code for a real Student counts; 5 in a row lock them
-//   for 5 minutes (429 TOO_MANY_TRIES). A right login clears the count.
+// - Each wrong code or PIN code for a real Student counts (in a row). Every 5th wrong try
+//   makes them wait 5 minutes (429 TOO_MANY_TRIES). The 10th wrong try in a row LOCKS the
+//   login (423 PIN_LOCKED) until the Teacher gives a New code (src/sections/newCode.ts).
+//   NIST SP 800-63B-4 sec. 3.2.10: at most 10 failed tries for a PIN. A right login clears the count.
 // Never log a School ID, code, PIN code or hash.
 import { timingSafeEqual } from "node:crypto";
 import { AppError } from "../middleware/AppError";
-import { DUMMY_HASH, isLockedNow, wrongTryChanges } from "../auth/accountLogin";
+import { DUMMY_HASH, isLockedNow, LOCK_MS, MAX_FAILED_LOGINS } from "../auth/accountLogin";
 import { tooManyTries } from "../auth/authErrors";
 import { checkPassword, hashPassword } from "../auth/passwords";
 import { cleanSchoolId } from "../sections/schoolId";
@@ -26,12 +28,15 @@ export interface StudentLoginRow {
   pinHash: string | null;
   failedLogins: number;
   lockedUntil: Date | null;
+  /** Set on the 10th wrong try in a row: locked until the Teacher's New code. */
+  pinLockedAt: Date | null;
   registeredAt: Date | null;
 }
 
 export interface StudentLoginChanges {
   failedLogins?: number;
   lockedUntil?: Date | null;
+  pinLockedAt?: Date | null;
   lastLoginAt?: Date;
   pinHash?: string;
   oneTimeCode?: null;
@@ -48,6 +53,24 @@ export interface StudentLoginStore {
    * code can't be used twice (two taps at once). False = it was already used.
    */
   useCode(id: string, code: string, changes: StudentLoginChanges): Promise<boolean>;
+}
+
+/** Wrong tries in a row before the login locks until a New code (NIST SP 800-63B-4, 3.2.10). */
+export const MAX_WRONG_PIN_TRIES = 10;
+
+/** 423: the login is locked until the Teacher gives a New code. */
+export const pinLocked = () =>
+  new AppError(423, "PIN_LOCKED", "Your PIN code is locked. Ask your Teacher for a new code.");
+
+/**
+ * What to save after one more wrong try: the count in a row; every 5th try a 5-minute wait;
+ * the 10th the lock until a New code.
+ */
+export function studentWrongTryChanges(failedLogins: number, now = Date.now()): StudentLoginChanges {
+  const next = failedLogins + 1;
+  if (next >= MAX_WRONG_PIN_TRIES) return { failedLogins: next, pinLockedAt: new Date(now), lockedUntil: null };
+  if (next % MAX_FAILED_LOGINS === 0) return { failedLogins: next, lockedUntil: new Date(now + LOCK_MS) };
+  return { failedLogins: next };
 }
 
 /** The one answer for every wrong School ID, code or PIN code. */
@@ -69,13 +92,18 @@ function sameCode(typed: string, saved: string): boolean {
 }
 
 export function studentLogin(store: StudentLoginStore) {
-  /** One more wrong try for a real Student (maybe the 5th: then the lock). */
-  const countWrongTry = (row: StudentLoginRow) => store.update(row.id, wrongTryChanges(row.failedLogins));
+  /** One more wrong try for a real Student. The 10th in a row answers PIN_LOCKED right away. */
+  const countWrongTry = async (row: StudentLoginRow) => {
+    const changes = studentWrongTryChanges(row.failedLogins);
+    await store.update(row.id, changes);
+    if (changes.pinLockedAt) throw pinLocked();
+  };
 
-  /** The Student with this School ID, or null. Throws 429 while they are locked. */
+  /** The Student with this School ID, or null. Throws 423 when locked, 429 while waiting. */
   async function findStudent(rawSchoolId: string): Promise<StudentLoginRow | null> {
     const schoolId = cleanSchoolId(rawSchoolId);
     const row = schoolId ? await store.find(schoolId) : null;
+    if (row?.pinLockedAt) throw pinLocked();
     if (row && isLockedNow(row.lockedUntil)) throw tooManyTries();
     return row;
   }
@@ -113,6 +141,7 @@ export function studentLogin(store: StudentLoginStore) {
         lastLoginAt: now,
         failedLogins: 0,
         lockedUntil: null,
+        pinLockedAt: null,
       });
       // Another tap used the code a moment ago.
       if (!used) throw studentWrongLogin();
@@ -134,7 +163,7 @@ export function studentLogin(store: StudentLoginStore) {
         await countWrongTry(row);
         throw studentWrongLogin();
       }
-      await store.update(row.id, { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null });
+      await store.update(row.id, { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null, pinLockedAt: null });
       return row;
     },
   };

@@ -92,13 +92,15 @@ model Lesson {
   unitCountIsEstimate Boolean
   wordCount           Int
   tablesRead          Int?
-  picturesSkipped     Int?
+  picturesSkipped     Int? // pictures found at upload (icons and logos not counted); the AI reads up to 3 when making
+  picturesRead        Int? // how many pictures the AI described when making (null = not tried yet)
+  chartsRead          Int? // Word / PowerPoint charts written into the text from their own numbers
   textLevel           String // none | low | ok
   units               Json // [{ number, text }], the lesson text only
   textWasCut          Boolean      @default(false)
   status              LessonStatus @default(uploaded)
   errorCode           String?
-  makingStep          String? // queued | writing | checking | waiting
+  makingStep          String? // queued | pictures | writing | checking | waiting
   makingStartedAt     DateTime? // when the AI work really started (null while queued)
   queuedAt            DateTime? // when Make questions was tapped: the line is in this order
   approvedAt          DateTime?
@@ -181,8 +183,9 @@ model Student {
   codeMadeAt   DateTime?
   pinHash      String? // bcrypt hash of the 4-digit PIN code, null until the Student makes one
   tokenVersion Int       @default(0) // goes up on "New code", so old Student logins stop working
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
+  failedLogins Int       @default(0) // wrong tries IN A ROW (a right login sets it back to 0)
+  lockedUntil  DateTime? // every 5th wrong try: a 5-minute wait
+  pinLockedAt  DateTime? // 10 wrong tries in a row: locked until the Teacher gives a New code (NIST SP 800-63B-4)
   registeredAt DateTime?
   lastLoginAt  DateTime?
   removedAt    DateTime? // set by Remove: can't log in, hidden from lists and counts. null = active.

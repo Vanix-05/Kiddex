@@ -21,7 +21,10 @@ export interface LessonText {
   unitCountIsEstimate: boolean;
   wordCount: number;
   tablesRead: number | null;
+  /** Pictures the AI may read when making questions (at most MAX_PICTURES of them). */
   picturesSkipped: number | null;
+  /** Word / PowerPoint charts written into the text from their own numbers. */
+  chartsRead: number | null;
   textLevel: TextLevel;
   minWords: number;
   units: { number: number; text: string }[];
@@ -57,6 +60,7 @@ export async function readLessonFile(buffer: Buffer, fileName: string): Promise<
     wordCount,
     tablesRead: raw.tablesRead,
     picturesSkipped: raw.picturesSkipped,
+    chartsRead: raw.chartsRead,
     textLevel: wordCount < MIN_WORDS_TO_MAKE_QUESTIONS ? "none" : wordCount < LOW_TEXT_WORDS ? "low" : "ok",
     minWords: MIN_WORDS_TO_MAKE_QUESTIONS,
     units,

@@ -85,6 +85,8 @@ export interface Student {
   mastery?: number
   streak?: number
   needsHelp?: boolean
+  /** 10 wrong tries in a row: can't log in until a New code. */
+  pinLocked?: boolean
 }
 
 /**

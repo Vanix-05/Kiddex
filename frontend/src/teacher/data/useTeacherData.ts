@@ -98,6 +98,7 @@ export const toStudent = (s: ServerStudent, now: Date = new Date()): Student => 
   streak: streakShown(s.streakDays),
   mastery: s.mastery ?? undefined,
   needsHelp: s.needsHelp,
+  pinLocked: s.pinLocked ?? false,
 })
 
 /**
@@ -380,6 +381,11 @@ export interface ArchivedLesson {
 export interface LessonDetail extends LessonWithCounts {
   textLevel: TextLevel
   makingStep: MakingStep | null
+  /** Pictures found at upload, and how many the AI read (null = not yet). */
+  picturesFound: number
+  picturesRead: number | null
+  /** The AI will read pictures first when making. */
+  picturesReadable: boolean
   /** Seconds since making started, as the server said at `fetchedAt` (ms). */
   makingSeconds: number | null
   fetchedAt: number
@@ -486,6 +492,9 @@ export function useLessonLoad(id: string | undefined) {
       pack: assignment,
       textLevel: server.textLevel,
       makingStep: server.makingStep,
+      picturesFound: server.picturesSkipped ?? 0,
+      picturesRead: server.picturesRead ?? null,
+      picturesReadable: server.picturesReadable ?? false,
       makingSeconds: server.seconds,
       fetchedAt,
       queue: server.queue ?? null,

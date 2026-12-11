@@ -28,7 +28,7 @@ import { newCodeChanges } from "../sections/newCode";
 import { makeOneTimeCode, makeUniqueCodes, showOneTimeCode } from "../sections/oneTimeCode";
 import { planAdd } from "../sections/planAdd";
 import { cleanSchoolId, showSchoolId } from "../sections/schoolId";
-import { studentLogin, type StudentLoginRow, type StudentLoginStore } from "../students/studentLogin";
+import { studentLogin, studentWrongTryChanges, type StudentLoginRow, type StudentLoginStore } from "../students/studentLogin";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
 
@@ -177,6 +177,7 @@ async function loginChecks() {
       pinHash: null,
       failedLogins: 0,
       lockedUntil: null,
+      pinLockedAt: null,
       registeredAt: null,
       ...extra,
     });
@@ -240,6 +241,28 @@ async function loginChecks() {
   check("login: the lock lasts 5 minutes", minutes > 4.9 && minutes <= 5);
   row("old").lockedUntil = new Date(Date.now() - 1000); // 5 minutes later
   check("login: after the lock the right PIN code works again", (await failsWith(login.login({ schoolId: "2026-0192", pin: "1234" }))) === "");
+
+  // 10 wrong in a row → PIN_LOCKED until the Teacher's New code (NIST SP 800-63B-4, 3.2.10)
+  const ten: string[] = [];
+  for (let i = 0; i < 5; i++) ten.push(await failsWith(login.login({ schoolId: "2026-0192", pin: "0000" })));
+  row("old").lockedUntil = new Date(Date.now() - 1000); // the 5-minute wait is over
+  for (let i = 0; i < 4; i++) ten.push(await failsWith(login.login({ schoolId: "2026-0192", pin: "0000" })));
+  check("pin lock: wrong tries 1–9 answer WRONG_LOGIN", ten.every((a) => a === "WRONG_LOGIN"), ten.join(","));
+  check("pin lock: the 10th wrong try in a row → 423 PIN_LOCKED", (await failsWith(login.login({ schoolId: "2026-0192", pin: "0000" }))) === "PIN_LOCKED");
+  check("pin lock: saved with the time", row("old").pinLockedAt instanceof Date && row("old").failedLogins === 10);
+  check("pin lock: even the right PIN code → PIN_LOCKED", (await failsWith(login.login({ schoolId: "2026-0192", pin: "1234" }))) === "PIN_LOCKED");
+  row("old").lockedUntil = null;
+  check("pin lock: waiting does not unlock it", (await failsWith(login.login({ schoolId: "2026-0192", pin: "1234" }))) === "PIN_LOCKED");
+  check("pin lock: the code page says PIN_LOCKED too", (await failsWith(login.checkCode({ schoolId: "2026-0192", code: "123456" }))) === "PIN_LOCKED");
+  check("pin lock: an unknown School ID still → WRONG_LOGIN", (await failsWith(login.login({ schoolId: "2026-9998", pin: "1234" }))) === "WRONG_LOGIN");
+  check(
+    "pin lock: New code clears the lock and the count",
+    newCodeChanges("111222", new Date()).pinLockedAt === null && newCodeChanges("111222", new Date()).failedLogins === 0,
+  );
+  check("pin lock: studentWrongTryChanges 4 → 5 makes the 5-minute wait", !!studentWrongTryChanges(4).lockedUntil && !studentWrongTryChanges(4).pinLockedAt);
+  check("pin lock: studentWrongTryChanges 9 → 10 locks", !!studentWrongTryChanges(9).pinLockedAt);
+  Object.assign(row("old"), newCodeChanges("481516", new Date()));
+  check("pin lock: after New code the Student can make a new PIN code", (await failsWith(login.firstLogin({ schoolId: "2026-0192", code: "481516", pin: "1234" }))) === "");
 
   // New code (Teacher): the old PIN code stops working, registeredAt is kept
   Object.assign(row("old"), newCodeChanges("730264", new Date()), { tokenVersion: 1 });

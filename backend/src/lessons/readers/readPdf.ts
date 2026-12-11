@@ -1,7 +1,8 @@
 // Reads the text of a PDF page by page with unpdf (a Node-ready build of Mozilla's pdf.js).
-// Pictures are ignored; a scanned page simply gives an empty string.
+// A scanned page gives an empty string here; its picture is read by the AI when making.
 import { getDocumentProxy } from "unpdf";
 import { lessonErrors } from "../lessonErrors";
+import { pdfPicturePages } from "../pictures/pdfPicturePages";
 import type { ReaderResult } from "./types";
 
 export async function readPdf(buffer: Buffer): Promise<ReaderResult> {
@@ -27,8 +28,10 @@ export async function readPdf(buffer: Buffer): Promise<ReaderResult> {
       units.push(text);
       page.cleanup();
     }
-    // A PDF cannot tell us reliably what is a table or a picture.
-    return { units, tablesRead: null, picturesSkipped: null };
+    // A PDF cannot tell us reliably what is a table. Pages with a scan, a picture or a
+    // drawn chart are counted; the AI reads (some of) them when making questions.
+    const picturePages = await pdfPicturePages(pdf).catch(() => []);
+    return { units, tablesRead: null, picturesSkipped: picturePages.length, chartsRead: null };
   } finally {
     // Frees the document and its worker memory.
     await pdf.loadingTask.destroy();

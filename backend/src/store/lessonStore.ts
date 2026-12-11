@@ -19,7 +19,7 @@ const STALE_MAKING_MS = 5 * 60 * 1000;
 
 export type LessonStatus = "uploaded" | "making" | "ready" | "failed" | "approved";
 /** queued = waiting in line for the AI (one lesson at a time); then writing, checking (waiting = AI busy, retrying). */
-export type MakingStep = "queued" | "writing" | "checking" | "waiting";
+export type MakingStep = "queued" | "pictures" | "writing" | "checking" | "waiting";
 
 export interface Lesson {
   id: string;
@@ -36,7 +36,12 @@ export interface Lesson {
   unitCountIsEstimate: boolean;
   wordCount: number;
   tablesRead: number | null;
+  /** Pictures found at upload; the AI reads up to MAX_PICTURES of them when making. */
   picturesSkipped: number | null;
+  /** How many pictures the AI described when making (null = not tried yet). */
+  picturesRead: number | null;
+  /** Word / PowerPoint charts written into the text from their own numbers. */
+  chartsRead: number | null;
   textLevel: LessonText["textLevel"];
   units: LessonText["units"];
   textWasCut: boolean;
@@ -75,6 +80,7 @@ export type NewLesson = Omit<
   | "grade"
   | "games"
   | "textWasCut"
+  | "picturesRead"
   | "status"
   | "errorCode"
   | "makingStep"
@@ -128,6 +134,8 @@ function toSummary(row: Omit<LessonRow, "units">): LessonSummary {
     wordCount: row.wordCount,
     tablesRead: row.tablesRead,
     picturesSkipped: row.picturesSkipped,
+    picturesRead: row.picturesRead,
+    chartsRead: row.chartsRead,
     textLevel: row.textLevel as Lesson["textLevel"],
     textWasCut: row.textWasCut,
     status: row.status,

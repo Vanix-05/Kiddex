@@ -4,6 +4,9 @@
 import path from "node:path";
 import type JSZip from "jszip";
 import { countTags, decodeXmlEntities } from "../cleanText";
+import { isReadablePicture } from "../pictures/pictureRules";
+import { picturePaths } from "./officeParts";
+import { chartTexts } from "./readCharts";
 import type { ReaderResult } from "./types";
 
 export async function readPptx(zip: JSZip): Promise<ReaderResult> {
@@ -11,16 +14,35 @@ export async function readPptx(zip: JSZip): Promise<ReaderResult> {
 
   const units: string[] = [];
   let tablesRead = 0;
-  let picturesSkipped = 0;
+  let chartsRead = 0;
+  const pictures = new Set<string>();
 
   for (const slidePath of slidePaths) {
     const xml = (await zip.file(slidePath)?.async("string")) ?? "";
     tablesRead += countTags(xml, "a:tbl");
-    picturesSkipped += countTags(xml, "p:pic");
-    units.push(slideText(xml));
+    for (const picture of await picturePaths(zip, slidePath, xml)) pictures.add(picture);
+    const charts = await chartTexts(zip, slidePath, xml);
+    chartsRead += charts.length;
+    units.push([slideText(xml), ...charts].filter(Boolean).join("\n\n"));
   }
 
-  return { units, tablesRead, picturesSkipped };
+  const picturesSkipped = await countReadable(zip, [...pictures]);
+  return { units, tablesRead, picturesSkipped, chartsRead };
+}
+
+/** How many of these picture files the AI could read (see pictureRules). */
+export async function countReadable(zip: JSZip, paths: string[]): Promise<number> {
+  let count = 0;
+  for (const picturePath of paths) {
+    const bytes = await zip.file(picturePath)?.async("uint8array");
+    if (bytes && isReadablePicture(picturePath, bytes.length)) count++;
+  }
+  return count;
+}
+
+/** The slide files in PowerPoint's own order (for the making step). */
+export async function slidePathsInOrder(zip: JSZip): Promise<string[]> {
+  return (await slidesInShowOrder(zip)) ?? slidesByFileNumber(zip);
 }
 
 // PowerPoint's own order: the <p:sldId r:id="..."> list in presentation.xml, where each

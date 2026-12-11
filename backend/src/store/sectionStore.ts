@@ -64,6 +64,8 @@ export interface StudentView {
   mastery: number | null;
   /** A topic under 50%. */
   needsHelp: boolean;
+  /** 10 wrong tries in a row: can't log in until the Teacher gives a New code. */
+  pinLocked: boolean;
 }
 
 const STUDENT_COLUMNS = {
@@ -79,6 +81,7 @@ const STUDENT_COLUMNS = {
   registeredAt: true,
   streakDays: true,
   lastPlayDay: true,
+  pinLockedAt: true,
 } satisfies Prisma.StudentSelect;
 
 type StudentRow = Prisma.StudentGetPayload<{ select: typeof STUDENT_COLUMNS }>;
@@ -107,6 +110,7 @@ function studentView(
     streakDays: shownStreak(s.lastPlayDay, s.streakDays, phDay(now)),
     mastery: report.mastery,
     needsHelp: report.needsHelp,
+    pinLocked: s.pinLockedAt !== null,
   };
 }
 

@@ -44,8 +44,11 @@ const LOCK_MS = 5 * 60 * 1000
 /** What went wrong on a step: shown in the red box (mockup 7). */
 interface LoginProblem {
   step: Step
-  /** wrong = didn't match; tries = 429; network = can't reach KIDDEX; other = the server's own message. */
-  kind: 'wrong' | 'tries' | 'network' | 'other'
+  /**
+   * wrong = didn't match; tries = 429 (wait 5 minutes); locked = 423 (10 wrong tries in a row:
+   * only the Teacher's New code helps); network = can't reach KIDDEX; other = the server's own message.
+   */
+  kind: 'wrong' | 'tries' | 'locked' | 'network' | 'other'
   message?: string
 }
 
@@ -140,7 +143,7 @@ export function StudentFlow({ onClose }: { onClose: () => void }) {
   const typing =
     (set: Dispatch<SetStateAction<string>>): Dispatch<SetStateAction<string>> =>
     (value) => {
-      setProblem((p) => (p && p.kind !== 'tries' ? null : p))
+      setProblem((p) => (p && p.kind !== 'tries' && p.kind !== 'locked' ? null : p))
       set(value)
     }
 
@@ -159,7 +162,9 @@ export function StudentFlow({ onClose }: { onClose: () => void }) {
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0
       const code = err instanceof ApiError ? err.code : ''
-      if (status === 429) {
+      if (status === 423) {
+        setProblem({ step: at, kind: 'locked' })
+      } else if (status === 429) {
         const t = Date.now()
         setNow(t)
         setLockedUntil(t + LOCK_MS)
@@ -328,10 +333,10 @@ export function StudentFlow({ onClose }: { onClose: () => void }) {
         ...page.code,
         hint: waking ?? page.code.hint,
         error: here ? problemText(here) : undefined,
-        bad: here?.kind === 'wrong' || here?.kind === 'tries',
+        bad: here?.kind === 'wrong' || here?.kind === 'tries' || here?.kind === 'locked',
         shakeKey,
         busy,
-        blocked,
+        blocked: blocked || here?.kind === 'locked',
         submitLabel: busy ? 'Checking…' : page.code.submitLabel,
         onChange: page.code.onChange === ignoreTyping ? ignoreTyping : typing(page.code.onChange),
       },
@@ -345,6 +350,13 @@ export function StudentFlow({ onClose }: { onClose: () => void }) {
       return (
         <>
           <strong>Too many tries.</strong> Wait {minutesLeft} {minutesLeft === 1 ? 'minute' : 'minutes'}, then try again.
+        </>
+      )
+    }
+    if (p.kind === 'locked') {
+      return (
+        <>
+          <strong>PIN code locked.</strong> Ask your Teacher for a new code.
         </>
       )
     }

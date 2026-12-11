@@ -16,6 +16,7 @@ const LOGIN_FIELDS = {
   pinHash: true,
   failedLogins: true,
   lockedUntil: true,
+  pinLockedAt: true,
   registeredAt: true,
 } satisfies Prisma.StudentSelect;
 

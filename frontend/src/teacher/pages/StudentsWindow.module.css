@@ -328,6 +328,37 @@
 
 .pills {
   margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* PIN code locked after 10 wrong tries: one calm red note. */
+.lockNote {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fdeaea;
+  color: #b23b3b;
+  font-size: 15px;
+}
+
+.lockedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 2px solid #e0a0a0;
+  background: #fdeaea;
+  color: #b23b3b;
+  font: 600 15px/1 var(--font-display);
+  white-space: nowrap;
 }
 
 /* ---------- Table ---------- */
@@ -605,6 +636,18 @@
 /* New code: a quiet grey link next to the orange Open. */
 .quietLink {
   color: var(--color-text-subtle);
+}
+
+/* New code turns orange when this Student's PIN code is locked. */
+.newCodeHot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px !important;
+  border-radius: 999px;
+  background: #e08a2c;
+  color: #fff !important;
+  text-decoration: none !important;
 }
 
 /* ---------- Footer ---------- */
@@ -1082,6 +1125,21 @@
   }
 
   .actions .quietLink svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .actions .newCodeHot {
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    padding: 0 !important;
+    font-size: 0;
+    border-radius: 50%;
+  }
+
+  .actions .newCodeHot svg {
     width: 26px;
     height: 26px;
   }
