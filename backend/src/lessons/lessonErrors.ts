@@ -53,6 +53,9 @@ export const lessonErrors = {
   badRequest: (message: string) => new AppError(400, "BAD_REQUEST", message),
   tooManyGames: () => new AppError(400, "TOO_MANY_GAMES", "Please pick up to 2 games."),
   aiBusy: () => new AppError(503, "AI_BUSY", "The AI is busy right now. Please try again in a few minutes."),
+  lineFull: () => new AppError(503, "LINE_FULL", "Many lessons are waiting for the AI right now. Please try again in a few minutes."),
+  dailyLimit: () =>
+    new AppError(429, "DAILY_LIMIT", "That’s all your lessons for today. Your file stays saved: make its questions tomorrow."),
   noGoodQuestions: () =>
     new AppError(
       422,

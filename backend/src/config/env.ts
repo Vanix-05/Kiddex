@@ -72,6 +72,8 @@ const schema = z.object({
   // rate limited or gone. "off" = no backup. Each Groq model has its own per-minute budget.
   GROQ_BACKUP_MODEL: textWithDefault("openai/gpt-oss-120b"),
   AI_TIMEOUT_MS: wholeNumber(60000),
+  // How many lessons each Teacher may send to the AI per PH day (Groq's free plan has a daily token budget).
+  TEACHER_DAILY_LESSONS: wholeNumber(15),
   // Test only: mark every Nth unmarked card "not_in_lesson". Empty = off.
   DEV_MARK_EVERY: z.preprocess(
     blankToUndefined,
@@ -123,6 +125,8 @@ export const env = {
   groqApiKey: parsed.data.GROQ_API_KEY,
   groqModel: parsed.data.GROQ_MODEL,
   aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,
+  /** Lessons each Teacher may send to the AI per PH day. */
+  teacherDailyLessons: parsed.data.TEACHER_DAILY_LESSONS,
   /** The backup Groq model, or undefined when it is "off" or the same as the main one. */
   groqBackupModel: backupModel(parsed.data.GROQ_BACKUP_MODEL, parsed.data.GROQ_MODEL),
   /** Main model first, then the backup (when there is one). */

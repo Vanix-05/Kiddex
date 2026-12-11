@@ -4,6 +4,7 @@
 import { CARD_TYPE_FOR_GAME, MIN_CARDS, type GameId } from "../content/questionCard";
 import type { Lesson, LessonSummary, Question } from "../store/lessonStore";
 import { messageForCode } from "./lessonErrors";
+import { MINUTES_PER_GAME } from "./limits";
 
 function counts(questions: Question[]) {
   return {
@@ -56,7 +57,12 @@ export function lessonFileState(lesson: Pick<LessonSummary, "fileKey" | "fileNot
 }
 
 /** GET /api/lessons/:id (and the answer of approve-all). */
-export function lessonDetail(lesson: Lesson, questions: Question[], withText: boolean) {
+export function lessonDetail(
+  lesson: Lesson,
+  questions: Question[],
+  withText: boolean,
+  line?: { position: number; gamesAhead: number },
+) {
   const { units, ownerId: _ownerId, fileKey: _fileKey, fileNote: _fileNote, ...fields } = lesson;
 
   const summary: Partial<Record<GameId, { count: number; needed: number; enough: boolean }>> = {};
@@ -70,6 +76,11 @@ export function lessonDetail(lesson: Lesson, questions: Question[], withText: bo
     seconds:
       lesson.status === "making" && lesson.makingStartedAt
         ? Math.round((Date.now() - Date.parse(lesson.makingStartedAt)) / 1000)
+        : null,
+    // Waiting in line: "#2 in line, about 2 minutes" (about 1 minute per game ahead, at least 1).
+    queue:
+      lesson.status === "making" && lesson.makingStep === "queued" && line
+        ? { position: line.position, minutes: Math.max(1, line.gamesAhead * MINUTES_PER_GAME) }
         : null,
     error: lesson.status === "failed" && lesson.errorCode
       ? { code: lesson.errorCode, message: messageForCode(lesson.errorCode) }

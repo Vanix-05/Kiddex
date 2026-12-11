@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { app } from "./app";
 import { lessonFilesStatus } from "./lessons/lessonFiles";
 import { attachLobby } from "./lobby/lobbySocket";
+import { pumpLine } from "./lessons/makeLessonQuestions";
 import { failStaleMaking } from "./store/lessonStore";
 
 /** How often to look for lessons cut off while "making". */
@@ -19,6 +20,8 @@ async function failCutOffLessons(): Promise<void> {
   } catch {
     // The database is not reachable right now (already logged); the next check tries again.
   }
+  // Lessons still waiting in line (for example after a restart) get their turn.
+  void pumpLine();
 }
 
 // One web server for both: the API (Express) and the live Lobby (Socket.IO, /socket.io/).

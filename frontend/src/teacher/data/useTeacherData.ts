@@ -383,6 +383,8 @@ export interface LessonDetail extends LessonWithCounts {
   /** Seconds since making started, as the server said at `fetchedAt` (ms). */
   makingSeconds: number | null
   fetchedAt: number
+  /** Waiting in line for the AI: place and minutes. null when not waiting. */
+  queue: { position: number; minutes: number } | null
   /** Why making questions didn't work, in the server's friendly words. */
   error: { code: string; message: string } | null
   questions: ServerQuestion[]
@@ -486,6 +488,7 @@ export function useLessonLoad(id: string | undefined) {
       makingStep: server.makingStep,
       makingSeconds: server.seconds,
       fetchedAt,
+      queue: server.queue ?? null,
       error: server.error,
       questions: [...server.questions].sort((a, b) => a.position - b.position),
     }
@@ -496,6 +499,12 @@ export function useLessonLoad(id: string | undefined) {
 
 export function useLesson(id: string | undefined) {
   return useLessonLoad(id).lesson
+}
+
+/** How many lessons the Teacher may still send to the AI today. Fresh each time the upload page shows. */
+export function useDailyLimit(enabled = true) {
+  const query = useQuery({ queryKey: lessonKeys.dailyLimit, queryFn: () => lessonsApi.dailyLimit(), enabled, staleTime: 0 })
+  return query.data
 }
 
 /** Upload, delete and "Make questions" for the Lessons pages. Each keeps the cached lessons fresh. */
@@ -522,7 +531,11 @@ export function useLessonActions() {
 
   const makeQuestions = useCallback(
     async (id: string, input: GenerateInput) => {
-      await lessonsApi.generate(id, input)
+      try {
+        await lessonsApi.generate(id, input)
+      } finally {
+        void queryClient.invalidateQueries({ queryKey: lessonKeys.dailyLimit })
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: lessonKeys.one(id) }),
         queryClient.invalidateQueries({ queryKey: lessonKeys.list }),

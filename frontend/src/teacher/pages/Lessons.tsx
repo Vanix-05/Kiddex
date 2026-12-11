@@ -12,25 +12,28 @@ import {
   Eye,
   FileUp,
   Gamepad2,
+  Hourglass,
   Image,
   Info,
   Link2,
-  Lock,
   Package,
   Pencil,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Table2,
   Trash2,
   TriangleAlert,
   Type,
+  Users,
   X,
 } from 'lucide-react'
 import { paths } from '../../routes/paths'
 import { errorMessage } from '../api/client'
 import type { UploadAnswer, UploadPhase } from '../api/lessonsApi'
 import { FILE_TYPE, fileSizeText, unitsText } from '../data/lessonMapping'
+import { useDailyLimit } from '../data/useTeacherData'
 import {
   useArchivedLessons,
   useLessonActions,
@@ -622,6 +625,9 @@ export function UploadRight({ live }: PageProps) {
   const { phone } = usePhonePages()
   const { active } = useSection()
   const { upload, removeLesson, makeQuestions } = useLessonActions()
+  // "12 of 15 left today" (asked only on the live page).
+  const daily = useDailyLimit(!!live)
+  const usedUp = !!daily && daily.left === 0
   const inputRef = useRef<HTMLInputElement>(null)
   const uploadRef = useRef<AbortController | null>(null)
   const ids = useId()
@@ -720,7 +726,7 @@ export function UploadRight({ live }: PageProps) {
   const shared = sharedNote(games)
 
   const answer = stage.kind === 'read' ? stage.answer : null
-  const canMake = !!answer && answer.textLevel !== 'none' && topic.trim() !== '' && games.length > 0 && !!active && !busy
+  const canMake = !!answer && answer.textLevel !== 'none' && topic.trim() !== '' && games.length > 0 && !!active && !busy && !usedUp
 
   const make = async () => {
     if (!answer || !active || !canMake) return
@@ -750,10 +756,55 @@ export function UploadRight({ live }: PageProps) {
     />
   )
 
+  // What the AI gets (NPC AI guidelines 2024: tell users plainly what AI processing does).
   const privacy = (
-    <p className={styles.privacy}>
-      <Lock size={16} aria-hidden="true" />
-      <span>Only the lesson text goes to the AI. Never student names or scores.</span>
+    <div className={styles.aiNote}>
+      <span className={styles.aiNoteIcon} aria-hidden="true">
+        <ShieldCheck size={20} strokeWidth={2.4} />
+      </span>
+      <div className={styles.aiNoteText}>
+        <strong>About the AI</strong>
+        <ul className={styles.aiNoteList}>
+          <li>
+            Your file’s text and pictures (charts, diagrams, scanned pages) go to <b>Groq</b>, an AI service, only to draft
+            questions.
+          </li>
+          <li>Please leave out Student names, photos and grades.</li>
+          <li>Students see nothing until you check and approve it.</li>
+        </ul>
+      </div>
+    </div>
+  )
+
+  // Under Make questions: the day's lessons left (a small bar) and where the file goes, or "That's all".
+  const quota = usedUp ? (
+    <div className={styles.quotaOut} role="status">
+      <span className={styles.quotaOutIcon} aria-hidden="true">
+        <Hourglass size={20} strokeWidth={2.4} />
+      </span>
+      <p>
+        <strong>That’s all {daily.limit} for today.</strong> Your file stays saved for tomorrow.
+      </p>
+    </div>
+  ) : (
+    <p className={styles.quota}>
+      {daily && (
+        <>
+          <span className={styles.quotaBar} aria-hidden="true">
+            <span style={{ width: `${(daily.left / Math.max(1, daily.limit)) * 100}%` }} />
+          </span>
+          <span>
+            <b>
+              {daily.left} of {daily.limit}
+            </b>{' '}
+            left today
+          </span>
+          <span className={styles.quotaSep} aria-hidden="true" />
+        </>
+      )}
+      <span className={styles.aiInline}>
+        <ShieldCheck size={16} aria-hidden="true" /> Goes to <b>Groq</b> (AI) · no Student info
+      </span>
     </p>
   )
 
@@ -814,26 +865,6 @@ export function UploadRight({ live }: PageProps) {
           </span>
         </div>
 
-        <div className={styles.fit}>
-          <div className={`${styles.fitBox} ${styles.fitYes}`}>
-            <span className={styles.fitIcon} aria-hidden="true">
-              <Check size={18} strokeWidth={3.2} />
-            </span>
-            <span>
-              <strong>Works great</strong>
-              Typed handouts, worksheets, slides
-            </span>
-          </div>
-          <div className={`${styles.fitBox} ${styles.fitNo}`}>
-            <span className={styles.fitIcon} aria-hidden="true">
-              <X size={18} strokeWidth={3.2} />
-            </span>
-            <span>
-              <strong>Not yet</strong>
-              Photos or scanned pages
-            </span>
-          </div>
-        </div>
         {privacy}
       </PageBody>
     )
@@ -1075,8 +1106,7 @@ export function UploadRight({ live }: PageProps) {
       <Btn variant="primary" className={styles.makeButton} disabled={!canMake} tabIndex={tab} onClick={make} icon={<Sparkles size={24} aria-hidden="true" />}>
         {busy ? 'Starting…' : 'Make questions'}
       </Btn>
-      <p className={styles.takes}>The AI writes questions only from the text we read. You check every one.</p>
-      {privacy}
+      {quota}
       {textWindow}
     </PageBody>
   )
@@ -1172,12 +1202,15 @@ export function MakingRight({ lessonId, live }: PageProps) {
 
   // Seconds from the server, ticking on between its answers.
   const seconds = lesson.makingSeconds === null ? 0 : lesson.makingSeconds + Math.max(0, now - lesson.fetchedAt) / 1000
-  // Which step is happening (0–4); 5 = all done.
-  const step = making ? (lesson.makingStep === 'checking' ? 3 : 2) : failed ? 2 : 5
+  // Which step is happening (0–5); 6 = all done. Step 2 = waiting in line for the AI.
+  const inLine = making && lesson.makingStep === 'queued'
+  const step = inLine ? 2 : making ? (lesson.makingStep === 'checking' ? 4 : 3) : failed ? 3 : 6
   const waiting = making && lesson.makingStep === 'waiting'
+  const place = lesson.queue
   const steps = [
     { title: 'File uploaded', detail: `${TYPE_NAME[lesson.fileType]}${lesson.fileSize ? ` · ${lesson.fileSize}` : ''}` },
     { title: 'Read the lesson text', detail: `${lesson.size} · ${plural(lesson.wordCount, 'word')}` },
+    { title: 'Waiting in line', detail: 'Lessons go to the AI one at a time, in order', line: true },
     {
       title: 'AI is writing questions',
       detail: waiting ? 'The AI is busy. We’re still trying, please wait.' : 'This usually takes under a minute',
@@ -1201,7 +1234,7 @@ export function MakingRight({ lessonId, live }: PageProps) {
             <li key={s.title} className={`${styles.step} ${styles[state]}`}>
               <span className={styles.stepDot} aria-hidden="true">
                 {state === 'done' && <Check size={20} strokeWidth={3} />}
-                {state === 'now' && <Sparkles size={18} strokeWidth={2.4} />}
+                {state === 'now' && ('line' in s ? <Hourglass size={18} strokeWidth={2.4} /> : <Sparkles size={18} strokeWidth={2.4} />)}
                 {state === 'failed' && <X size={18} strokeWidth={3} />}
               </span>
               <div className={styles.stepBody}>
@@ -1223,7 +1256,33 @@ export function MakingRight({ lessonId, live }: PageProps) {
                     {state === 'done' ? ' (done)' : state === 'now' ? ' (now)' : state === 'failed' ? ' (didn’t work)' : ''}
                   </span>
                 </p>
-                {state === 'failed' ? (
+                {'line' in s && state === 'now' ? (
+                  <div className={styles.lineBox}>
+                    <span className={styles.linePlace}>
+                      <span className={styles.lineHash}>#</span>
+                      {place?.position ?? '…'}
+                    </span>
+                    <span className={styles.lineText}>
+                      <strong>
+                        in line{place ? ` · about ${place.minutes} ${place.minutes === 1 ? 'minute' : 'minutes'}` : ''}
+                      </strong>
+                      {place && place.position > 1 && (
+                        <span className={styles.lineQueue} aria-hidden="true">
+                          <span className={`${styles.lineDot} ${styles.lineNow}`}>
+                            <Sparkles size={12} />
+                          </span>
+                          {Array.from({ length: Math.min(place.position - 2, 4) }, (_, i) => (
+                            <span key={i} className={styles.lineDot}>
+                              <Users size={12} />
+                            </span>
+                          ))}
+                          <span className={`${styles.lineDot} ${styles.lineMe}`}>You</span>
+                        </span>
+                      )}
+                      <span className={styles.lineNote}>One lesson at a time, so every Teacher gets a turn.</span>
+                    </span>
+                  </div>
+                ) : state === 'failed' ? (
                   <div className={styles.failedBox} role="alert">
                     <p className={styles.failedText}>{lesson.error?.message ?? 'Something went wrong. Please try again.'}</p>
                     <div className={styles.failedActions}>
@@ -1250,7 +1309,13 @@ export function MakingRight({ lessonId, live }: PageProps) {
         })}
       </ol>
       <p className="visually-hidden" aria-live={live ? 'polite' : undefined}>
-        {waiting ? 'The AI is busy. We’re still trying.' : making || failed ? '' : 'Your questions are ready to check.'}
+        {inLine && place
+          ? `Number ${place.position} in line, about ${place.minutes} ${place.minutes === 1 ? 'minute' : 'minutes'}.`
+          : waiting
+            ? 'The AI is busy. We’re still trying.'
+            : making || failed
+              ? ''
+              : 'Your questions are ready to check.'}
       </p>
 
       {making && (
@@ -1267,7 +1332,7 @@ export function MakingRight({ lessonId, live }: PageProps) {
         </Btn>
       )}
 
-      <OllieNote>The AI only writes drafts. Students see nothing until you check and approve each question.</OllieNote>
+      {!inLine && <OllieNote>The AI only writes drafts. Students see nothing until you check and approve each question.</OllieNote>}
     </PageBody>
   )
 }

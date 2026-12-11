@@ -98,8 +98,9 @@ model Lesson {
   textWasCut          Boolean      @default(false)
   status              LessonStatus @default(uploaded)
   errorCode           String?
-  makingStep          String? // writing | checking | waiting
-  makingStartedAt     DateTime?
+  makingStep          String? // queued | writing | checking | waiting
+  makingStartedAt     DateTime? // when the AI work really started (null while queued)
+  queuedAt            DateTime? // when Make questions was tapped: the line is in this order
   approvedAt          DateTime?
   archivedAt          DateTime? // set by Archive: hidden from Students and from the Teacher's lists. null = active.
   fileKey             String? // where the original file is kept in the private Blob store. null = not kept.
@@ -317,4 +318,15 @@ model RoundAnswer {
   helped     Boolean
 
   @@index([questionId])
+}
+
+/// One "Make questions" per lesson per PH day, for the per-Teacher daily limit (TEACHER_DAILY_LESSONS).
+/// No foreign keys on purpose: deleting a lesson does not give the Teacher a lesson back.
+model AiUse {
+  id        String   @id @default(cuid())
+  teacherId String
+  lessonId  String
+  createdAt DateTime @default(now())
+
+  @@index([teacherId, createdAt])
 }

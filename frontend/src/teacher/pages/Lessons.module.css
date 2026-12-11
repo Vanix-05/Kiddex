@@ -1466,3 +1466,202 @@ button.lessonButton:hover .lessonTitle {
     font-size: 20px;
   }
 }
+
+/* ---------- About the AI (upload) ---------- */
+.aiNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 2px solid color-mix(in srgb, var(--color-ai, #7c6bd6) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-ai, #7c6bd6) 8%, transparent);
+}
+.aiNoteIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--color-ai, #7c6bd6);
+}
+.aiNoteText {
+  font-size: 14.5px;
+  line-height: 1.38;
+  color: var(--color-planner-ink);
+}
+.aiNoteText strong {
+  display: block;
+  margin-bottom: 6px;
+  font: 600 17px/1.2 var(--font-display);
+}
+.aiNoteText b {
+  font-weight: 700;
+}
+.aiNoteList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aiNoteList li {
+  position: relative;
+  padding-left: 14px;
+}
+.aiNoteList li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-ai, #7c6bd6);
+}
+
+/* ---------- Under Make questions: lessons left today ---------- */
+.quota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  color: var(--color-text-subtle);
+}
+.quota b {
+  color: var(--color-planner-ink);
+}
+.quotaBar {
+  flex: none;
+  width: 64px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-planner-ink) 14%, transparent);
+}
+.quotaBar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #f0a24a;
+}
+.quotaSep {
+  width: 2px;
+  height: 16px;
+  background: color-mix(in srgb, var(--color-planner-ink) 18%, transparent);
+}
+.aiInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #5a4bb3;
+}
+.aiInline b {
+  font-weight: 700;
+}
+.quotaOut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 2px solid #f0c27a;
+  border-radius: 14px;
+  background: #fff4de;
+}
+.quotaOut p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--color-planner-ink);
+}
+.quotaOut strong {
+  font: 600 16px/1.2 var(--font-display);
+}
+.quotaOutIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: #e08a2c;
+}
+
+/* ---------- Making: waiting in line ---------- */
+.lineBox {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: 2px solid #f0c27a;
+  border-radius: 14px;
+  background: #fff4de;
+}
+.linePlace {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  color: #fff;
+  background: #e08a2c;
+  box-shadow: 0 3px 0 #b8691a;
+  font: 700 30px/1 var(--font-display);
+}
+.lineHash {
+  margin-right: 1px;
+  font-size: 18px;
+  opacity: 0.85;
+}
+.lineText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lineText strong {
+  font: 600 17px/1.2 var(--font-display);
+  color: var(--color-planner-ink);
+}
+.lineQueue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lineDot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--color-planner-ink);
+  background: color-mix(in srgb, var(--color-planner-ink) 14%, transparent);
+}
+.lineNow {
+  color: #fff;
+  background: var(--color-ai, #7c6bd6);
+}
+.lineMe {
+  width: auto;
+  padding: 0 9px;
+  border-radius: 13px;
+  color: #fff;
+  background: #e08a2c;
+  font: 600 13px/1 var(--font-display);
+}
+.lineNote {
+  font-size: 14px;
+  color: var(--color-text-subtle);
+}

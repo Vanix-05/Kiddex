@@ -11,6 +11,7 @@
     "read-file": "tsx src/scripts/readFile.ts",
     "make-questions": "tsx src/scripts/makeQuestions.ts",
     "test-checks": "tsx src/scripts/testChecks.ts",
+    "test-ai-line": "tsx src/scripts/testAiLine.ts",
     "test-students": "tsx src/scripts/testStudents.ts",
     "test-lobby": "tsx src/scripts/testLobby.ts",
     "test-teacher-password": "tsx src/scripts/testTeacherPassword.ts",

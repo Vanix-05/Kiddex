@@ -32,7 +32,7 @@ import {
 } from "../lessons/lessonFiles";
 import { archivedListItem, lessonDetail, lessonListItem } from "../lessons/lessonView";
 import { MIN_WORDS_TO_MAKE_QUESTIONS } from "../lessons/limits";
-import { startMaking } from "../lessons/makeLessonQuestions";
+import { lessonsLeftToday, startMaking } from "../lessons/makeLessonQuestions";
 import { readLessonFile } from "../lessons/readLessonFile";
 import {
   archiveLesson,
@@ -42,6 +42,7 @@ import {
   listArchivedLessons,
   listLessons,
   listQuestions,
+  placeInLine,
   restoreLesson,
   setLessonFile,
   type Lesson,
@@ -140,11 +141,17 @@ lessonsRouter.get("/api/lessons/archived", async (req, res) => {
   res.json(rows.map(({ lesson, questions, playedBy }) => archivedListItem(lesson, questions, playedBy)));
 });
 
+// How many lessons this Teacher may still send to the AI today: { used, limit, left }.
+lessonsRouter.get("/api/lessons/daily-limit", async (req, res) => {
+  res.json(await lessonsLeftToday(currentTeacherId(req)));
+});
+
 lessonsRouter.get("/api/lessons/:lessonId", async (req, res) => {
   const ownerId = currentTeacherId(req);
   const lesson = await getLesson(ownerId, req.params.lessonId);
   if (!lesson) throw lessonErrors.lessonNotFound();
-  res.json(lessonDetail(lesson, await listQuestions(ownerId, lesson.id), req.query.withText === "1"));
+  const line = lesson.status === "making" && lesson.makingStep === "queued" ? await placeInLine(lesson) : undefined;
+  res.json(lessonDetail(lesson, await listQuestions(ownerId, lesson.id), req.query.withText === "1", line));
 });
 
 // ---------- The original file (owner only; Students never) ----------

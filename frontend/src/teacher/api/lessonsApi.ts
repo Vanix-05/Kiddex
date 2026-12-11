@@ -12,7 +12,8 @@ export type ServerFileType = 'pdf' | 'docx' | 'pptx'
 export type ServerUnitLabel = 'page' | 'slide'
 export type TextLevel = 'none' | 'low' | 'ok'
 export type ServerLessonStatus = 'uploaded' | 'making' | 'ready' | 'failed' | 'approved'
-export type MakingStep = 'writing' | 'checking' | 'waiting'
+/** queued = waiting in line for the AI (one lesson at a time). */
+export type MakingStep = 'queued' | 'writing' | 'checking' | 'waiting'
 
 /** One page or slide of lesson text ("" when it has no text). */
 export interface LessonUnit {
@@ -107,8 +108,10 @@ export interface ServerLesson extends ServerLessonItem {
   makingStartedAt: string | null
   approvedAt: string | null
   updatedAt: string
-  /** Seconds since making started (only while making). */
+  /** Seconds since making started (only while making, not while waiting in line). */
   seconds: number | null
+  /** Waiting in line: "#2 in line, about 2 minutes". null otherwise. */
+  queue: { position: number; minutes: number } | null
   error: { code: string; message: string } | null
   summary: Partial<Record<GameId, { count: number; needed: number; enough: boolean }>>
   questions: ServerQuestion[]
@@ -202,6 +205,14 @@ export const lessonsApi = {
   file: (lessonId: string, signal?: AbortSignal) => apiFile(`/api/lessons/${enc(lessonId)}/file`, signal),
   /** A kept Word file as HTML, pictures included. Clean it (DOMPurify) before showing it. */
   filePage: (lessonId: string) => api<{ html: string }>(`/api/lessons/${enc(lessonId)}/file/page`),
+  /** How many lessons this Teacher may still send to the AI today (PH time). */
+  dailyLimit: () => api<DailyLimit>('/api/lessons/daily-limit'),
+}
+
+export interface DailyLimit {
+  used: number
+  limit: number
+  left: number
 }
 
 /** React Query keys for lesson data. */
@@ -214,4 +225,5 @@ export const lessonKeys = {
   /** The original file's bytes and the Word page: memory only, dropped when the window closes. */
   file: (lessonId: string) => ['lesson', lessonId, 'file'] as const,
   filePage: (lessonId: string) => ['lesson', lessonId, 'file-page'] as const,
+  dailyLimit: ['lesson-daily-limit'] as const,
 }

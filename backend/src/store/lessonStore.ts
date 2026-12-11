@@ -18,7 +18,8 @@ const GAME_ORDER: CardGameId[] = ["quiz-show", "match-up", "fill-blank"];
 const STALE_MAKING_MS = 5 * 60 * 1000;
 
 export type LessonStatus = "uploaded" | "making" | "ready" | "failed" | "approved";
-export type MakingStep = "writing" | "checking" | "waiting";
+/** queued = waiting in line for the AI (one lesson at a time); then writing, checking (waiting = AI busy, retrying). */
+export type MakingStep = "queued" | "writing" | "checking" | "waiting";
 
 export interface Lesson {
   id: string;
@@ -43,6 +44,8 @@ export interface Lesson {
   errorCode: string | null;
   makingStep: MakingStep | null;
   makingStartedAt: string | null;
+  /** When Make questions was tapped (the line's order). */
+  queuedAt: string | null;
   approvedAt: string | null;
   /** Set by Archive (hidden from Students and the Teacher's lists); null = active. */
   archivedAt: string | null;
@@ -76,6 +79,7 @@ export type NewLesson = Omit<
   | "errorCode"
   | "makingStep"
   | "makingStartedAt"
+  | "queuedAt"
   | "approvedAt"
   | "archivedAt"
   | "fileKey"
@@ -130,6 +134,7 @@ function toSummary(row: Omit<LessonRow, "units">): LessonSummary {
     errorCode: row.errorCode,
     makingStep: row.makingStep as MakingStep | null,
     makingStartedAt: iso(row.makingStartedAt),
+    queuedAt: iso(row.queuedAt),
     approvedAt: iso(row.approvedAt),
     archivedAt: iso(row.archivedAt),
     fileKey: row.fileKey,
@@ -170,10 +175,11 @@ function toQuestion(row: QuestionRow): Question {
 
 /** Lesson changes as database data (ISO text -> dates, the text as JSON). */
 function lessonData(changes: LessonChanges): Prisma.LessonUpdateManyMutationInput {
-  const { makingStartedAt, approvedAt, archivedAt, units, ...rest } = changes;
+  const { makingStartedAt, queuedAt, approvedAt, archivedAt, units, ...rest } = changes;
   return {
     ...rest,
     ...(makingStartedAt !== undefined ? { makingStartedAt: toDate(makingStartedAt) } : {}),
+    ...(queuedAt !== undefined ? { queuedAt: toDate(queuedAt) } : {}),
     ...(approvedAt !== undefined ? { approvedAt: toDate(approvedAt) } : {}),
     ...(archivedAt !== undefined ? { archivedAt: toDate(archivedAt) } : {}),
     ...(units !== undefined ? { units: units as unknown as Prisma.InputJsonValue } : {}),
@@ -402,13 +408,78 @@ export function startMakingLesson(ownerId: string, lessonId: string, changes: Le
   });
 }
 
-/** How many lessons (of any owner) are being made right now. */
+/** How many lessons (of any owner) are being made or waiting in line right now. */
 export function countMaking(): Promise<number> {
   return db(() => prisma.lesson.count({ where: { status: "making" } }));
 }
 
+// ---------- The line for the AI (one lesson at a time, oldest first) ----------
+
 /**
- * Lessons still "making" more than 5 minutes after they started were cut off
+ * Takes the oldest lesson waiting in line and marks it started (writing, makingStartedAt = now).
+ * Only one call can take it. Returns undefined when nobody is waiting.
+ */
+export function takeNextInLine(now = new Date()): Promise<Lesson | undefined> {
+  return db(async () => {
+    for (;;) {
+      const next = await prisma.lesson.findFirst({
+        where: { status: "making", makingStep: "queued" },
+        orderBy: [{ queuedAt: "asc" }, { id: "asc" }],
+        select: { id: true },
+      });
+      if (!next) return undefined;
+      const { count } = await prisma.lesson.updateMany({
+        where: { id: next.id, status: "making", makingStep: "queued" },
+        data: { makingStep: "writing", makingStartedAt: now },
+      });
+      if (!count) continue; // someone else took it: look again
+      const row = await prisma.lesson.findUnique({ where: { id: next.id } });
+      if (row) return toLesson(row);
+    }
+  });
+}
+
+/**
+ * Where a waiting lesson is in line: 1 + every lesson being made + every lesson that
+ * joined the line before it. `gamesAhead` = their games (about 1 minute each).
+ */
+export function placeInLine(lesson: Pick<Lesson, "id" | "queuedAt">): Promise<{ position: number; gamesAhead: number }> {
+  return db(async () => {
+    const queuedAt = lesson.queuedAt ? new Date(lesson.queuedAt) : new Date();
+    const ahead = await prisma.lesson.findMany({
+      where: {
+        status: "making",
+        id: { not: lesson.id },
+        OR: [{ makingStep: { not: "queued" } }, { makingStep: null }, { queuedAt: { lt: queuedAt } }],
+      },
+      select: { games: true },
+    });
+    return { position: ahead.length + 1, gamesAhead: ahead.reduce((sum, row) => sum + Math.max(1, row.games.length), 0) };
+  });
+}
+
+// ---------- The per-Teacher daily limit ----------
+
+/** How many lessons this Teacher sent to the AI since `since` (the start of today, PH time). */
+export function countAiUses(teacherId: string, since: Date): Promise<number> {
+  return db(() => prisma.aiUse.count({ where: { teacherId, createdAt: { gte: since } } }));
+}
+
+/** True when this lesson is already counted today. */
+export function wasCountedToday(teacherId: string, lessonId: string, since: Date): Promise<boolean> {
+  return db(async () => (await prisma.aiUse.count({ where: { teacherId, lessonId, createdAt: { gte: since } } })) > 0);
+}
+
+/** Counts this lesson for today, once (a "Try again" on the same day is free). */
+export function noteAiUse(teacherId: string, lessonId: string, since: Date): Promise<void> {
+  return db(async () => {
+    const already = await prisma.aiUse.count({ where: { teacherId, lessonId, createdAt: { gte: since } } });
+    if (!already) await prisma.aiUse.create({ data: { teacherId, lessonId } });
+  });
+}
+
+/**
+ * Lessons still "making" more than 5 minutes after they STARTED (not counting the time in line) were cut off
  * (the server restarted or slept): they become "failed" with SERVER_RESTARTED.
  * Returns how many were changed.
  */
