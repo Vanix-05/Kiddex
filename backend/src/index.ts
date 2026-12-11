@@ -33,8 +33,8 @@ server.listen(env.port, "0.0.0.0", () => {
       : `KIDDEX API running at http://localhost:${env.port}`,
   );
   // Only say whether each key is set. Never print a key.
-  console.log(`Gemini key: ${env.geminiApiKey ? "set" : "MISSING"}`);
   console.log(`Groq key: ${env.groqApiKey ? "set" : "MISSING"}`);
+  console.log(`AI: Groq only. Main ${env.groqModel}, backup ${env.groqBackupModel ?? "off"}`);
   console.log(`Websites allowed (FRONTEND_URL): ${env.frontendOrigins.join(", ")}`);
   console.log(lessonFilesStatus());
 

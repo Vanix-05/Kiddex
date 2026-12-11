@@ -1,4 +1,4 @@
-// Asks the AI providers in the order of AI_ORDER and returns the first good answer.
+// Asks Groq's main model, then its backup model (env.aiOrder), and returns the first good answer.
 //   - A provider that was busy, slow or rate limited in the last 2 minutes is moved to the
 //     back of the line (still used as the backup).
 //   - Not the last provider: at most AI_TIMEOUT_MS; any failure → next provider right away.
@@ -14,16 +14,13 @@
 //     last 2 minutes, try that one first (this one moves to the back of the line); otherwise
 //     wait until the budget is full again (at most MAX_RATE_LIMIT_WAIT_S), then call.
 //   - Nothing starts or waits past the job's deadline (MAX_JOB_SECONDS).
-//   - Gemini retries and tries its backup models itself (see providers/gemini.ts), so none of
-//     the "one more try" rules above apply to it: when it fails, the next provider is used.
 // Which provider answered is for the server console and the test command only, never the browser.
 import { env, type AiProviderName } from "../config/env";
 import { lessonErrors } from "../lessons/lessonErrors";
 import { MAX_RATE_LIMIT_WAIT_S, MIN_AI_CALL_MS } from "../lessons/limits";
 import { AiError, type AiErrorKind } from "./aiError";
 import { markDown, markOk, tokenWaitSeconds, wasRecentlyDown } from "./providerHealth";
-import { gemini } from "./providers/gemini";
-import { groq } from "./providers/groq";
+import { groq, groqBackup } from "./providers/groq";
 import type { AiProvider, AiRequest, SentLesson } from "./types";
 
 /** "matchUp 9, quizShow 14": list lengths only, for the console. */
@@ -36,10 +33,10 @@ function listSizes(json: Record<string, unknown>): string {
 const LAST_PROVIDER_TIMEOUT_MS = 45_000;
 const BUSY_RETRY_WAIT_S = 3;
 
-const PROVIDERS: Record<AiProviderName, AiProvider> = { gemini, groq };
+const PROVIDERS: Record<AiProviderName, AiProvider> = { groq, "groq-backup": groqBackup };
 
 export interface FallbackOptions {
-  /** Overrides AI_ORDER (test command only). */
+  /** Overrides the order (test command only). */
   order?: AiProviderName[];
   /** Time (ms since 1970) after which no call or wait may start. */
   deadline?: number;
@@ -68,7 +65,7 @@ export interface AiAnswer {
 }
 
 const REASON: Record<AiErrorKind | "no_key" | "recently_down" | "budget_low", string> = {
-  no_key: "no key in .env",
+  no_key: "no key or model in .env",
   recently_down: "it was busy in the last 2 minutes",
   budget_low: "its per-minute token budget was too low for this request",
   busy: "it was busy",
@@ -205,8 +202,6 @@ export async function generateWithFallback(
 
     const first = await tryOnce(provider, timeoutMs);
     if (!(first instanceof AiError)) return first;
-    // Gemini already retried and tried its other models: never ask it again in this request.
-    if (provider.retriesItself) continue;
 
     if (!isLast) {
       if (first.kind === "rate_limited") rateLimited.push({ provider, error: first, failedAt: Date.now() });

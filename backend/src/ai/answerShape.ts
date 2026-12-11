@@ -1,8 +1,6 @@
 // The shape of the AI's answer: one required list per picked game,
 //   { "matchUp": [...], "fillBlank": [...], "quizShow": [...] }
 // Items have no "type"; our code sets it from the list they came from.
-// Also builds the JSON schema Gemini uses to keep to this shape.
-import { Type, type Schema } from "@google/genai";
 import type { CardType, CardGameId } from "../content/questionCard";
 
 export const LIST_KEY: Record<CardGameId, string> = {
@@ -55,32 +53,4 @@ export function toRawCards(answer: Record<string, unknown>, games: CardGameId[])
     }
   }
   return { cards, received };
-}
-
-const text: Schema = { type: Type.STRING };
-
-function itemSchema(game: CardGameId): Schema {
-  const properties: Record<string, Schema> = {
-    prompt: text,
-    ...(game === "match-up" ? {} : { choices: { type: Type.ARRAY, items: text } }),
-    answer: text,
-    level: { type: Type.STRING, enum: ["easy", "medium", "hard"] },
-    explanation: text,
-    sourcePage: { type: Type.INTEGER },
-    sourceQuote: text,
-    unsure: { type: Type.BOOLEAN },
-  };
-  const order = Object.keys(properties);
-  return { type: Type.OBJECT, properties, required: order, propertyOrdering: order };
-}
-
-/** Gemini's responseSchema: only the picked lists, each required, each with minItems. */
-export function geminiSchema(counts: ListCounts): Schema {
-  const games = pickedInWriteOrder(counts);
-  const properties: Record<string, Schema> = {};
-  for (const game of games) {
-    properties[LIST_KEY[game]] = { type: Type.ARRAY, minItems: String(counts[game]), items: itemSchema(game) };
-  }
-  const keys = games.map((game) => LIST_KEY[game]);
-  return { type: Type.OBJECT, properties, required: keys, propertyOrdering: keys };
 }

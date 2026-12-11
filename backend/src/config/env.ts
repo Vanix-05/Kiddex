@@ -26,7 +26,9 @@ const neonAddress = z.preprocess(
   z.string({ error: "is missing. Copy it from Neon: Connect button" }),
 );
 
-export const AI_PROVIDERS = ["gemini", "groq"] as const;
+// KIDDEX uses Groq only (Gemini's terms forbid apps likely used by under-18s).
+// "groq" = the main model (GROQ_MODEL), "groq-backup" = the backup model (GROQ_BACKUP_MODEL).
+export const AI_PROVIDERS = ["groq", "groq-backup"] as const;
 export type AiProviderName = (typeof AI_PROVIDERS)[number];
 
 const schema = z.object({
@@ -63,37 +65,13 @@ const schema = z.object({
           .transform((addresses) => [...new Set(addresses.map((address) => new URL(address).origin))]),
       ),
   ),
-  GEMINI_API_KEY: optionalText,
-  // Gemini models to try, in order, separated by commas.
-  GEMINI_MODELS: z.preprocess(
-    blankToUndefined,
-    z
-      .string()
-      .default("gemini-3.8-flash,gemini-3.6-flash")
-      .transform((text) => text.split(",").map((name) => name.trim()).filter(Boolean))
-      .pipe(
-        z
-          .array(z.string())
-          .min(1, "must list at least one model, like gemini-3.8-flash,gemini-3.6-flash")
-          .refine((names) => new Set(names).size === names.length, "lists the same model twice"),
-      ),
-  ),
   GROQ_API_KEY: optionalText,
+  // Main model: reads pictures too. It is a Groq "preview" model (may be removed at short notice).
   GROQ_MODEL: textWithDefault("qwen/qwen3.8-27b"),
+  // Backup model (text only, a Groq "production" model), used when the main one is busy,
+  // rate limited or gone. "off" = no backup. Each Groq model has its own per-minute budget.
+  GROQ_BACKUP_MODEL: textWithDefault("openai/gpt-oss-120b"),
   AI_TIMEOUT_MS: wholeNumber(60000),
-  AI_ORDER: z.preprocess(
-    blankToUndefined,
-    z
-      .string()
-      .default("gemini,groq")
-      .transform((text) => text.split(",").map((name) => name.trim().toLowerCase()).filter(Boolean))
-      .pipe(
-        z
-          .array(z.enum(AI_PROVIDERS, { error: "may only list gemini and groq, like gemini,groq" }))
-          .min(1, "must list at least one AI, like gemini,groq")
-          .refine((names) => new Set(names).size === names.length, "lists the same AI twice"),
-      ),
-  ),
   // Test only: mark every Nth unmarked card "not_in_lesson". Empty = off.
   DEV_MARK_EVERY: z.preprocess(
     blankToUndefined,
@@ -128,6 +106,10 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+function backupModel(backup: string, main: string): string | undefined {
+  return backup.toLowerCase() === "off" || backup === main ? undefined : backup;
+}
+
 export const env = {
   /** Never print or log this: it holds the database password. */
   databaseUrl: parsed.data.DATABASE_URL,
@@ -138,13 +120,13 @@ export const env = {
   frontendOrigins: parsed.data.FRONTEND_URL,
   /** True on the real server (Render sets NODE_ENV=production). */
   isProduction: parsed.data.NODE_ENV === "production",
-  geminiApiKey: parsed.data.GEMINI_API_KEY,
-  /** Gemini models to try, in order (first one first). */
-  geminiModels: parsed.data.GEMINI_MODELS,
   groqApiKey: parsed.data.GROQ_API_KEY,
   groqModel: parsed.data.GROQ_MODEL,
   aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,
-  aiOrder: parsed.data.AI_ORDER as AiProviderName[],
+  /** The backup Groq model, or undefined when it is "off" or the same as the main one. */
+  groqBackupModel: backupModel(parsed.data.GROQ_BACKUP_MODEL, parsed.data.GROQ_MODEL),
+  /** Main model first, then the backup (when there is one). */
+  aiOrder: (backupModel(parsed.data.GROQ_BACKUP_MODEL, parsed.data.GROQ_MODEL) ? ["groq", "groq-backup"] : ["groq"]) as AiProviderName[],
   /** Never print or log this: anyone with it can read and delete the kept lesson files. */
   blobToken: parsed.data.BLOB_READ_WRITE_TOKEN,
   /** The folder in the Blob store for this server's lesson files ("dev" or "live"). */

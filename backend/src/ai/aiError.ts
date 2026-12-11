@@ -42,8 +42,8 @@ function header(err: unknown, name: string): string | null | undefined {
 
 /**
  * How long a 429 answer asks us to wait. Groq: the LARGER of retry-after and
- * x-ratelimit-reset-tokens. Gemini: the wait written in the error message
- * ("retryDelay": "33s" / "Please retry in 33.5s"). Only the number is read.
+ * x-ratelimit-reset-tokens. Otherwise the wait written in the error message
+ * ("Please try again in 33.5s"). Only the number is read.
  */
 function retryAfterSeconds(err: unknown): number {
   const fromHeaders = [parseDuration(header(err, "retry-after")), parseDuration(header(err, "x-ratelimit-reset-tokens"))]
@@ -72,7 +72,7 @@ export function toAiError(err: unknown, timedOut: boolean): AiError {
   if (status === 404) return new AiError("bad_key", "model not found (HTTP 404)");
   if (status === 400 || status === 422) return new AiError("bad_answer", `request refused (HTTP ${status})`);
   if (status === 429) {
-    // Gemini names the quota in the message, e.g. "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
+    // Groq names the limit in the message, e.g. "... on tokens per day (TPD) ...".
     const wait = retryAfterSeconds(err);
     if (/per ?day|daily/i.test(message)) {
       return new AiError("rate_limited", `HTTP 429, daily quota used up (asks to wait ${wait} s)`, wait, true);

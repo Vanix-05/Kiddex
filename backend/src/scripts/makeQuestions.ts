@@ -1,4 +1,4 @@
-// `npm run make-questions -- "C:\path\to\file.docx" --games quiz-show,match-up --topic "..." --subject Math --grade 4 [--order groq,gemini]`
+// `npm run make-questions -- "C:\path\to\file.docx" --games quiz-show,match-up --topic "..." --subject Math --grade 4 [--order groq,groq-backup]`
 // Reads a lesson file, creates a lesson in the database (owned by the seed Teacher) and makes its questions with the same functions as the addresses,
 // prints what happened, and saves the full cards to backend/results/.
 // This is the only place that may write question text to disk.
@@ -17,7 +17,7 @@ import { createLesson, getLesson, listQuestions } from "../store/lessonStore";
 
 const GAMES: readonly GameId[] = GAME_IDS;
 const USAGE =
-  'Usage: npm run make-questions -- "C:\\path\\to\\lesson.docx" --games quiz-show,match-up --topic "Equivalent Fractions" --subject Math --grade 4 [--order groq,gemini]';
+  'Usage: npm run make-questions -- "C:\\path\\to\\lesson.docx" --games quiz-show,match-up --topic "Equivalent Fractions" --subject Math --grade 4 [--order groq,groq-backup]';
 
 function readArgs(argv: string[]) {
   const options: Record<string, string> = {};
@@ -39,7 +39,7 @@ function readArgs(argv: string[]) {
   if (!options.topic) problems.push("--topic is missing");
   if (!options.subject) problems.push("--subject is missing");
   if (!Number.isInteger(grade) || grade < 3 || grade > 6) problems.push("--grade must be 3 to 6");
-  if (order && (!order.length || order.some((o) => !AI_PROVIDERS.includes(o)))) problems.push("--order may only list gemini and groq");
+  if (order && (!order.length || order.some((o) => !AI_PROVIDERS.includes(o)))) problems.push("--order may only list groq and groq-backup");
 
   return { filePath: filePath!, games, order, grade, topic: options.topic!, subject: options.subject!, problems };
 }

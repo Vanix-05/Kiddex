@@ -175,16 +175,18 @@ async function requestChecks() {
   }
   // Loaded only now: env.ts stops without its settings.
   /* eslint-disable @typescript-eslint/no-require-imports */
-  const { gemini } = require("../ai/providers/gemini") as typeof import("../ai/providers/gemini");
+  const { groq } = require("../ai/providers/groq") as typeof import("../ai/providers/groq");
   const { generateQuestions } = require("../lessons/generateQuestions") as typeof import("../lessons/generateQuestions");
   const { MAX_OUTPUT_TOKENS_PER_GAME } = require("../lessons/limits") as typeof import("../lessons/limits");
   /* eslint-enable @typescript-eslint/no-require-imports */
 
   const asked: { lists: string; tokens?: number }[] = [];
-  const realAsk = gemini.ask;
-  const realHasKey = gemini.hasKey;
-  gemini.hasKey = true;
-  gemini.ask = async (request) => {
+  const realAsk = groq.ask;
+  const realHasKey = groq.hasKey;
+  const realEstimate = groq.estimateTokens;
+  groq.hasKey = true;
+  groq.estimateTokens = undefined;
+  groq.ask = async (request) => {
     asked.push({ lists: Object.keys(request.lists).join(","), tokens: request.maxOutputTokens });
     const prompts = ["What do plants need to make food?", "What do leaves catch?", "What takes in water?", "Where does water go?"];
     const quizShow = prompts.map((prompt) => {
@@ -201,7 +203,7 @@ async function requestChecks() {
       topic: "Plants",
       grade: 4,
       games,
-      order: ["gemini"],
+      order: ["groq"],
     });
   try {
     asked.length = 0;
@@ -228,12 +230,56 @@ async function requestChecks() {
   } catch (err) {
     check("request checks ran without a crash", false, err instanceof Error ? err.message : "error");
   } finally {
-    gemini.ask = realAsk;
-    gemini.hasKey = realHasKey;
+    groq.ask = realAsk;
+    groq.hasKey = realHasKey;
+    groq.estimateTokens = realEstimate;
   }
 }
 
-void requestChecks().then(() => {
+// 15. Groq only: the backup model answers when the main model is busy. Fake answers, no real AI.
+async function backupChecks() {
+  if (!process.env.DATABASE_URL) {
+    console.log("SKIP  backup checks (backend/.env is needed to load the AI code)");
+    return;
+  }
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { groq, groqBackup, thinkingFor } = require("../ai/providers/groq") as typeof import("../ai/providers/groq");
+  const { generateWithFallback } = require("../ai/generateWithFallback") as typeof import("../ai/generateWithFallback");
+  const { AiError } = require("../ai/aiError") as typeof import("../ai/aiError");
+  const { env } = require("../config/env") as typeof import("../config/env");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+
+  check("thinking: qwen -> reasoning_effort none", thinkingFor("qwen/qwen3.8-27b").reasoning_effort === "none", "");
+  check(
+    "thinking: gpt-oss -> low, reasoning hidden",
+    thinkingFor("openai/gpt-oss-120b").reasoning_effort === "low" && thinkingFor("openai/gpt-oss-120b").include_reasoning === false, "",
+  );
+  check("thinking: other models -> nothing sent", Object.keys(thinkingFor("llama-3.3-70b-versatile")).length === 0, "");
+  check("order: main model first, then backup", env.aiOrder.join(",") === (env.groqBackupModel ? "groq,groq-backup" : "groq"), env.aiOrder.join(","));
+
+  const saved = { a: groq.ask, b: groqBackup.ask, ha: groq.hasKey, hb: groqBackup.hasKey, ea: groq.estimateTokens, eb: groqBackup.estimateTokens };
+  groq.hasKey = groqBackup.hasKey = true;
+  groq.estimateTokens = groqBackup.estimateTokens = undefined;
+  const sent = { text: "Plants need sunlight.", textWasCut: false, lastUnitUsed: 1, estimatedTokens: 100 } as never;
+  const request = { instructions: "x", lesson: {} as never, lists: { "quiz-show": 1 }, maxLessonWords: 100 };
+  try {
+    groq.ask = async () => { throw new AiError("busy", "HTTP 503"); };
+    groqBackup.ask = async () => ({ json: { quizShow: [] }, lesson: sent });
+    const answer = await generateWithFallback(request, { order: ["groq", "groq-backup"] });
+    check("main busy -> backup model answers", answer.provider === "groq-backup" && answer.usedBackup, answer.provider);
+
+    groq.ask = async () => { throw new AiError("bad_key", "model not found (HTTP 404)"); };
+    const gone = await generateWithFallback(request, { order: ["groq", "groq-backup"] });
+    check("main model removed (404) -> backup model answers", gone.provider === "groq-backup", gone.provider);
+  } catch (err) {
+    check("backup checks ran without a crash", false, err instanceof Error ? err.message : "error");
+  } finally {
+    groq.ask = saved.a; groqBackup.ask = saved.b; groq.hasKey = saved.ha; groqBackup.hasKey = saved.hb;
+    groq.estimateTokens = saved.ea; groqBackup.estimateTokens = saved.eb;
+  }
+}
+
+void requestChecks().then(backupChecks).then(() => {
   console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks PASS");
   process.exitCode = failures ? 1 : 0;
 });

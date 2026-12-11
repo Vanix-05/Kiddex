@@ -41,7 +41,6 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@google/genai": "^3.4.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@vercel/blob": "^2.9.0",

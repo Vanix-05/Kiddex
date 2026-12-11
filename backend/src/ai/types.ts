@@ -1,4 +1,4 @@
-// The one shape both AI providers share, so generateWithFallback can treat them the same.
+// The one shape both Groq models share, so generateWithFallback can treat them the same.
 import type { AiProviderName } from "../config/env";
 import type { LessonForAi, LessonSource } from "../lessons/lessonForAi";
 import type { ListCounts } from "./answerShape";
@@ -8,7 +8,7 @@ export interface AiRequest {
   instructions: string;
   /** The read lesson; each provider builds its own lesson text from it (Groq gets less). */
   lesson: LessonSource;
-  /** The lists to write and how many items each (also used for Gemini's schema). */
+  /** The lists to write and how many items each . */
   lists: ListCounts;
   /** Most words of lesson text to send (a provider may send fewer). */
   maxLessonWords: number;
@@ -26,19 +26,13 @@ export interface AiProvider {
   model: string;
   hasKey: boolean;
   /**
-   * True when `ask` already retries and tries its backup models itself (Gemini). Then
-   * generateWithFallback never asks it a second time in the same request.
-   */
-  retriesItself?: boolean;
-  /**
    * Only for a provider with a per-minute token budget (Groq): the estimated size of this
    * request in tokens, the same estimate the provider uses to fit the lesson text.
    */
   estimateTokens?(request: AiRequest): number;
   /**
    * Sends the request and returns the parsed JSON answer (an object) and the lesson text sent.
-   * Throws an AiError (busy, rate_limited, timeout, bad_key, bad_answer). Retries only when
-   * `retriesItself` is true, and then never past `deadline` (ms since 1970).
+   * Throws an AiError (busy, rate_limited, timeout, bad_key, bad_answer). Never retries itself.
    * `timeoutMs` is the limit for ONE call. `model` = the model that answered, when it can differ.
    */
   ask(
