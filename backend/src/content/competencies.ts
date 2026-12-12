@@ -1,7 +1,8 @@
 // DepEd subjects and MATATAG learning competencies (Revision step 2, panel: "learning competency per subject").
-// Every lesson has one DepEd subject. Math, Science, English and Filipino (Grades 3-6) have the official
+// KIDDEX supports four DepEd subjects: Math, Science, English and Filipino (Grades 3-6), each with the official
 // competency list from the MATATAG curriculum guides: the AI suggests one per question and the Teacher confirms.
-// The other subjects can be picked, but have no competencies yet.
+// Other subjects are outside the study's scope (decided 2026-12-12). Lessons saved before with another
+// subject (e.g. Araling Panlipunan) keep working, with no competencies.
 // Keep in sync with frontend/src/content/competencies.ts (subjects only; the list itself is served by the API).
 import { MATATAG_COMPETENCIES } from "./matatagCompetencies";
 
@@ -22,13 +23,9 @@ export interface Competency {
   details: string;
 }
 
-/** The DepEd subjects a Teacher can pick (MATATAG curriculum, DepEd Order No. 10, s. 2024). */
-export const DEPED_SUBJECTS: Record<number, readonly string[]> = {
-  3: ["Math", "Science", "English", "Filipino", "Makabansa", "GMRC"],
-  4: ["Math", "Science", "English", "Filipino", "Araling Panlipunan", "EPP", "MAPEH", "GMRC"],
-  5: ["Math", "Science", "English", "Filipino", "Araling Panlipunan", "EPP", "MAPEH", "GMRC"],
-  6: ["Math", "Science", "English", "Filipino", "Araling Panlipunan", "EPP", "MAPEH", "GMRC"],
-};
+/** The subjects a Teacher can pick, the same for Grades 3 to 6 (all have MATATAG competencies). */
+const SUBJECTS = ["Math", "Science", "English", "Filipino"] as const;
+export const DEPED_SUBJECTS: Record<number, readonly string[]> = { 3: SUBJECTS, 4: SUBJECTS, 5: SUBJECTS, 6: SUBJECTS };
 
 /** Every subject name any grade can pick. */
 export const ALL_DEPED_SUBJECTS = [...new Set(Object.values(DEPED_SUBJECTS).flat())];

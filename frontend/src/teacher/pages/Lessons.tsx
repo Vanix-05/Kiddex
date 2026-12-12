@@ -46,7 +46,7 @@ import {
   type LessonWithCounts,
 } from '../data/useTeacherData'
 import { CARD_TYPE_FOR_GAME } from '../../content/questionCard'
-import { depedSubjectsFor, hasCompetencies } from '../../content/depedSubjects'
+import { WITH_COMPETENCIES } from '../../content/depedSubjects'
 import { GameSlider } from '../components/GameSlider'
 import type { FileType, GameId } from '../data/types'
 import { GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
@@ -639,9 +639,9 @@ export function UploadRight({ live }: PageProps) {
   const [serverError, setServerError] = useState('')
   const [topic, setTopic] = useState('')
   const [pickedSubject, setSubject] = useState('Math')
-  /** The DepEd subjects of the section's grade (Grade 3 has Makabansa, Grades 4-6 Araling Panlipunan, EPP, MAPEH). */
-  const subjects = depedSubjectsFor(active?.grade)
-  // A subject the section's grade doesn't have (after switching sections) counts as Math.
+  /** Math, Science, English or Filipino (the subjects with DepEd competencies). */
+  const subjects = WITH_COMPETENCIES
+  // Anything else counts as Math.
   const subject = subjects.includes(pickedSubject) ? pickedSubject : 'Math'
   const [games, setGames] = useState<GameId[]>(['quiz-show'])
   const [gameHint, setGameHint] = useState(false)
@@ -1074,11 +1074,6 @@ export function UploadRight({ live }: PageProps) {
           </select>
         </label>
       </div>
-      {!hasCompetencies(subject, active?.grade ?? 4) && (
-        <p className={styles.compLater}>
-          <Info size={16} aria-hidden="true" /> No DepEd competencies for this subject yet.
-        </p>
-      )}
 
       <div className={styles.gamesBlock} role="group" aria-labelledby={`${ids}-games`}>
         <div className={styles.gamesHead}>

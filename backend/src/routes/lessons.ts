@@ -293,7 +293,7 @@ const text = (field: string) =>
 
 const GenerateSchema = z.object({
   topic: text("topic"),
-  subject: text("subject").refine((subject) => ALL_DEPED_SUBJECTS.includes(subject), "Please pick a DepEd subject from the list."),
+  subject: text("subject").refine((subject) => ALL_DEPED_SUBJECTS.includes(subject), "Please pick Math, Science, English or Filipino."),
   grade: z
     .number({ error: "The grade must be a whole number from 3 to 6." })
     .int("The grade must be a whole number from 3 to 6.")

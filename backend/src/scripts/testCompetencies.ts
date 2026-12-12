@@ -53,7 +53,7 @@ function listChecks() {
   check("Filipino 4 Q1 #1 starts with Nauunawaan", findCompetency("FIL4-Q1-1")?.text.startsWith("Nauunawaan") === true);
   check("Araling Panlipunan has no list yet", !hasCompetencies("Araling Panlipunan", 4));
   check("no competency text is empty", MATATAG_COMPETENCIES.every((c) => c.text.trim().length >= 10));
-  check("subject list has Makabansa (Grade 3) and EPP", ALL_DEPED_SUBJECTS.includes("Makabansa") && ALL_DEPED_SUBJECTS.includes("EPP"));
+  check("only Math, Science, English and Filipino can be picked", ALL_DEPED_SUBJECTS.join(",") === "Math,Science,English,Filipino", ALL_DEPED_SUBJECTS.join(","));
   check("a Math 4 id fits a Math 4 lesson", isCompetencyFor("MATH4-Q2-11", "Math", 4));
   check("a Math 4 id does not fit a Math 5 lesson", !isCompetencyFor("MATH4-Q2-11", "Math", 5));
   check('"none" fits any lesson', isCompetencyFor("none", "Science", 6));
@@ -285,6 +285,8 @@ async function databaseChecks() {
 
     const badSubject = await call("POST", `/api/lessons/${epp.id}/generate`, token, { topic: "x", subject: "Cooking", grade: 4, games: ["quiz-show"] });
     check("making questions with a non-DepEd subject -> 400", badSubject.status === 400, codeOf(badSubject));
+    const eppSubject = await call("POST", `/api/lessons/${epp.id}/generate`, token, { topic: "x", subject: "EPP", grade: 4, games: ["quiz-show"] });
+    check("EPP can't be picked any more -> 400", eppSubject.status === 400, codeOf(eppSubject));
   } catch (err) {
     check("walkthrough ran without a crash", false, err instanceof Error ? err.message : "error");
   } finally {
