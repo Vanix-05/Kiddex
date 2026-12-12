@@ -13,6 +13,7 @@
 //   POST   /api/lessons/:lessonId/generate   start making questions (202, works in the background)
 // Only counts are logged, never lesson or question text, file names or file keys.
 import path from "node:path";
+import { ALL_DEPED_SUBJECTS } from "../content/competencies";
 import { pipeline } from "node:stream/promises";
 import { Router, type Request } from "express";
 import mammoth from "mammoth";
@@ -292,7 +293,7 @@ const text = (field: string) =>
 
 const GenerateSchema = z.object({
   topic: text("topic"),
-  subject: text("subject"),
+  subject: text("subject").refine((subject) => ALL_DEPED_SUBJECTS.includes(subject), "Please pick a DepEd subject from the list."),
   grade: z
     .number({ error: "The grade must be a whole number from 3 to 6." })
     .int("The grade must be a whole number from 3 to 6.")

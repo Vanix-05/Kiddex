@@ -35,6 +35,9 @@ export const assignmentErrors = {
       "GAME_NOT_READY",
       `${GAME_NAMES[game]} needs at least ${MIN_CARDS[game]} approved questions. Switch it off or add questions first.`,
     ),
+  // The questions (and their DepEd competencies) were made for the lesson's grade.
+  wrongGrade: (lessonGrade: number) =>
+    new AppError(409, "WRONG_GRADE", `This is a Grade ${lessonGrade} lesson. Give it to a Grade ${lessonGrade} section.`),
 };
 
 const view = (a: AssignmentRow): AssignmentView => ({
@@ -60,8 +63,9 @@ async function db<T>(work: () => Promise<T>): Promise<T> {
 }
 
 async function ownSection(teacherId: string, sectionId: string) {
-  const section = await prisma.section.findFirst({ where: { id: sectionId, teacherId }, select: { id: true } });
+  const section = await prisma.section.findFirst({ where: { id: sectionId, teacherId }, select: { id: true, grade: true } });
   if (!section) throw sectionErrors.sectionNotFound();
+  return section;
 }
 
 /** The section's assignments, newest first. Packs of archived lessons are left out. */
@@ -79,8 +83,10 @@ export function listAssignments(teacherId: string, sectionId: string): Promise<A
 /**
  * Gives the lesson to the section, or updates the pack if it was given before.
  * The lesson must be approved (409 LESSON_NOT_READY) and every game must have
- * enough approved questions (409 GAME_NOT_READY). A section with no Students yet
- * can still get it.
+ * enough approved questions (409 GAME_NOT_READY). It only goes to a section of the
+ * grade it was made for (409 WRONG_GRADE; very old lessons with no grade can go anywhere,
+ * and a pack given before this rule can still be changed).
+ * A section with no Students yet can still get it.
  */
 export function saveAssignment(
   teacherId: string,
@@ -89,14 +95,19 @@ export function saveAssignment(
   pack: { name: string; games: GameId[]; dueDate: Date | null },
 ): Promise<AssignmentView> {
   return db(async () => {
-    await ownSection(teacherId, sectionId);
+    const section = await ownSection(teacherId, sectionId);
     // An archived lesson can't be given or changed: restore it first.
     const lesson = await prisma.lesson.findFirst({
       where: { id: lessonId, ownerId: teacherId, archivedAt: null },
-      select: { status: true },
+      select: { status: true, grade: true },
     });
     if (!lesson) throw lessonErrors.lessonNotFound();
     if (lesson.status !== "approved") throw assignmentErrors.lessonNotReady();
+    if (lesson.grade !== null && lesson.grade !== section.grade) {
+      // A pack given before this rule can still be changed (due date, games); only new ones are stopped.
+      const given = await prisma.assignment.findUnique({ where: { lessonId_sectionId: { lessonId, sectionId } }, select: { id: true } });
+      if (!given) throw assignmentErrors.wrongGrade(lesson.grade);
+    }
 
     const counts = await prisma.question.groupBy({
       by: ["type"],

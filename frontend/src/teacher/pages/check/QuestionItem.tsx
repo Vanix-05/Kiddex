@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Check, Lightbulb, Link2, Pencil, Trash2, TriangleAlert } from 'lucide-react'
-import type { ServerQuestion } from '../../api/lessonsApi'
+import type { ServerCompetency, ServerQuestion } from '../../api/lessonsApi'
 import type { FileType } from '../../data/types'
 import { FLAG_LINE, isOpenMark, levelLine } from './checkLogic'
+import { CompetencyChip, CompetencyPicker } from './CompetencyChip'
 import styles from '../Check.module.css'
+import chipStyles from './Competency.module.css'
 
 /** A sentence with its ___ shown as a small underlined gap. */
 export function BlankSentence({ text }: { text: string }) {
@@ -32,10 +35,31 @@ interface QuestionItemProps {
   onAskDelete: () => void
   onDelete: () => void
   onCancelDelete: () => void
+  /** The lesson's DepEd competency list; missing for a subject with none (no chip then). */
+  competency?: {
+    subject: string
+    grade: number
+    list: readonly ServerCompetency[] | undefined
+    loading: boolean
+    failed: boolean
+  }
+  onPickCompetency?: (competencyId: string) => void
 }
 
 /** One question in the Check list (read view). Marked ones ask "Is this answer right?". */
-export function QuestionItem({ card, fileType, confirmingDelete, onEdit, onKeep, onAskDelete, onDelete, onCancelDelete }: QuestionItemProps) {
+export function QuestionItem({
+  card,
+  fileType,
+  confirmingDelete,
+  onEdit,
+  onKeep,
+  onAskDelete,
+  onDelete,
+  onCancelDelete,
+  competency,
+  onPickCompetency,
+}: QuestionItemProps) {
+  const [picking, setPicking] = useState(false)
   const n = card.position
   const open = isOpenMark(card)
   const checkedMark = !!card.flag && card.flagChecked
@@ -108,6 +132,26 @@ export function QuestionItem({ card, fileType, confirmingDelete, onEdit, onKeep,
         )}
         {icons}
       </div>
+
+      {competency && (
+        <>
+          <div className={chipStyles.row}>
+            <CompetencyChip id={card.competencyId} list={competency.list} open={picking} questionNumber={n} onToggle={() => setPicking(!picking)} />
+          </div>
+          {picking && (
+            <CompetencyPicker
+              {...competency}
+              selected={card.competencyId}
+              byAi={card.competencyBy === 'ai'}
+              onPick={(id) => {
+                onPickCompetency?.(id)
+                setPicking(false)
+              }}
+              onClose={() => setPicking(false)}
+            />
+          )}
+        </>
+      )}
 
       {open && !confirmingDelete && (
         <div className={styles.markRow}>

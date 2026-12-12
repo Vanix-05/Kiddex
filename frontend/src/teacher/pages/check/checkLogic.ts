@@ -119,11 +119,26 @@ export function shorten(text: string, max = 44): string {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:]+$/, '')}…`
 }
 
-/** Every marked card, in list order. */
-export function markedList(cards: readonly ServerQuestion[]): MarkedItem[] {
-  return byPosition(cards)
-    .filter((c): c is ServerQuestion & { flag: Flag } => !!c.flag)
-    .map((c) => ({ id: c.id, number: c.position, text: shorten(c.prompt), reason: FLAG_REASON[c.flag], checked: c.flagChecked }))
+/** "Pick a DepEd competency" (left page) for a question that has none yet. */
+export const COMPETENCY_REASON = 'Pick a DepEd competency'
+
+/** A question still without a DepEd competency ("none" = the Teacher chose None of these, which counts). */
+export const needsCompetency = (c: Pick<ServerQuestion, 'competencyId'>) => !c.competencyId
+
+/**
+ * Every card to look closely at, in list order: marked cards, and (when the lesson's
+ * subject has DepEd competencies) cards without one. A card is listed once: it is
+ * "checked" when its mark is checked and it has a competency.
+ */
+export function markedList(cards: readonly ServerQuestion[], withCompetencies = false): MarkedItem[] {
+  const items: MarkedItem[] = []
+  for (const c of byPosition(cards)) {
+    const missing = withCompetencies && needsCompetency(c)
+    if (!c.flag && !missing) continue
+    const reason = isOpenMark(c) || !missing ? FLAG_REASON[c.flag!] : COMPETENCY_REASON
+    items.push({ id: c.id, number: c.position, text: shorten(c.prompt), reason, checked: !isOpenMark(c) && !missing })
+  }
+  return items
 }
 
 /** A card the Teacher still has to look at: marked and not checked yet. */
@@ -135,19 +150,22 @@ export type BarState =
   | { kind: 'empty' }
   | { kind: 'locked'; moreBelow: number }
   | { kind: 'marked'; left: number; firstId: string; firstNumber: number }
+  | { kind: 'competency'; left: number; firstId: string; firstNumber: number }
   | { kind: 'ready'; total: number }
   | { kind: 'approved'; total: number }
 
 /**
  * Which of the bar's states to show.
  * approved = the lesson is already approved; otherwise the Teacher must have
- * seen the end of the list once, then check every marked card.
+ * seen the end of the list once, then check every marked card, then (subjects with
+ * DepEd competencies) give every question a competency.
  */
 export function barState(input: {
   cards: readonly ServerQuestion[]
   seenEnd: boolean
   moreBelow: number
   lessonApproved: boolean
+  withCompetencies?: boolean
 }): BarState {
   const total = input.cards.length
   if (total === 0) return { kind: 'empty' }
@@ -155,6 +173,8 @@ export function barState(input: {
   if (!input.seenEnd) return { kind: 'locked', moreBelow: input.moreBelow }
   const open = byPosition(input.cards).filter(isOpenMark)
   if (open.length > 0) return { kind: 'marked', left: open.length, firstId: open[0].id, firstNumber: open[0].position }
+  const missing = input.withCompetencies ? byPosition(input.cards).filter(needsCompetency) : []
+  if (missing.length > 0) return { kind: 'competency', left: missing.length, firstId: missing[0].id, firstNumber: missing[0].position }
   return { kind: 'ready', total }
 }
 

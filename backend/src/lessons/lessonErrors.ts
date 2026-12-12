@@ -35,6 +35,8 @@ export const lessonErrors = {
     new AppError(409, "ALREADY_HAS_QUESTIONS", "This lesson already has questions."),
   markedNotChecked: () => new AppError(409, "MARKED_NOT_CHECKED", "Please check the marked questions first."),
   noQuestions: () => new AppError(409, "NO_QUESTIONS", "This lesson has no questions yet."),
+  competencyMissing: () =>
+    new AppError(409, "COMPETENCY_MISSING", "Please pick a DepEd competency for every question first."),
 
   // Archive and Delete
   archiveFirst: () => new AppError(409, "ARCHIVE_FIRST", "Students played this lesson. Archive it instead."),

@@ -158,3 +158,33 @@ describe('groups by kind of question', () => {
     expect(groupOfGame('nope')).toBeNull()
   })
 })
+
+describe('DepEd competencies', () => {
+  it('lists questions without a competency once, after their mark is checked', () => {
+    const cards = [
+      q('multiple_choice', 1, { competencyId: 'MATH4-Q2-11' }),
+      q('multiple_choice', 2),
+      q('multiple_choice', 3, { flag: 'ai_unsure' }),
+      q('multiple_choice', 4, { flag: 'ai_unsure', flagChecked: true }),
+      q('multiple_choice', 5, { flag: 'not_in_lesson', flagChecked: true, competencyId: 'none' }),
+    ]
+    expect(markedList(cards, true).map((m) => [m.number, m.reason, m.checked])).toEqual([
+      [2, 'Pick a DepEd competency', false],
+      [3, 'AI was not sure', false],
+      [4, 'Pick a DepEd competency', false],
+      [5, 'Not found in your lesson', true],
+    ])
+    expect(markedList(cards).map((m) => m.number)).toEqual([3, 4, 5])
+  })
+
+  it('the bar asks for competencies after the marked questions, then is ready', () => {
+    const cards = [q('multiple_choice', 1, { flag: 'ai_unsure' }), q('multiple_choice', 2), q('multiple_choice', 3)]
+    const input = { seenEnd: true, moreBelow: 0, lessonApproved: false, withCompetencies: true }
+    expect(barState({ ...input, cards })).toMatchObject({ kind: 'marked', left: 1 })
+    const checked = cards.map((c) => ({ ...c, flagChecked: true }))
+    expect(barState({ ...input, cards: checked })).toMatchObject({ kind: 'competency', left: 3, firstNumber: 1 })
+    const picked = checked.map((c, i) => ({ ...c, competencyId: i === 0 ? 'none' : 'MATH4-Q2-11' }))
+    expect(barState({ ...input, cards: picked })).toEqual({ kind: 'ready', total: 3 })
+    expect(barState({ ...input, cards: checked, withCompetencies: false })).toEqual({ kind: 'ready', total: 3 })
+  })
+})

@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowRight, Check, CircleCheck, Plus, X } from 'lucide-react
 import { paths } from '../../routes/paths'
 import type { CardGameId } from '../../content/questionCard'
 import { ApiError, errorMessage } from '../api/client'
-import { useCards, useCheckSeenEnd, useLessonLoad, type LessonDetail } from '../data/useTeacherData'
+import { hasCompetencies } from '../../content/depedSubjects'
+import { useCards, useCheckSeenEnd, useCompetencies, useLessonLoad, type LessonDetail } from '../data/useTeacherData'
 import { GAME_INFO, gameThumbs } from '../assets'
 import { lessonStepPath, type PageProps } from '../planner/pages'
 import { SHOW_PAGE_2, usePhonePages } from '../planner/phonePages'
@@ -79,7 +80,7 @@ export function CheckLeft({ lessonId, live }: PageProps) {
     )
   }
 
-  const marked = markedList(cards)
+  const marked = markedList(cards, hasCompetencies(lesson.subject, lesson.grade))
   const left = marked.filter((m) => !m.checked).length
   const byAi = cards.filter((c) => c.madeBy === 'ai').length
   /** Tells the right page to scroll to a card (a new `t` repeats the same card). On a phone the book turns to it (page 2). */
@@ -157,7 +158,10 @@ const sameTarget = (a: EditTarget, b: EditTarget) =>
 
 export function CheckRight({ lessonId, query, live }: PageProps) {
   const { lesson, loading, notFound } = useLessonLoad(lessonId)
-  const { cards, editCard, keepCard, deleteCard, addCard, approveAll, refresh } = useCards(lessonId)
+  const { cards, editCard, keepCard, deleteCard, addCard, approveAll, setCompetency, refresh } = useCards(lessonId)
+  // DepEd competencies: Math, Science, English and Filipino lessons (Grades 3-6) need one on every question.
+  const withCompetencies = !!lesson && hasCompetencies(lesson.subject, lesson.grade)
+  const competencies = useCompetencies(lesson?.subject, lesson?.grade, withCompetencies)
   const { seen, markSeen } = useCheckSeenEnd(lessonId)
   const navigate = useNavigate()
   const { phone } = usePhonePages()
@@ -301,7 +305,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   // A group shared by several games: just "New question" (the game names would make it too long).
   const newTitle = (g: CardGameId) => (groupGames(g, lesson.games).length > 1 ? 'New question' : `New ${groupName(g)} question`)
   const groupThumb = (g: CardGameId) => gameThumbs[groupGames(g, lesson.games)[0]!]
-  const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved })
+  const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved, withCompetencies })
 
   // ---------- Editing ----------
 
@@ -416,11 +420,20 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
       leaveTimer.current = window.setTimeout(() => navigate(lessonStepPath(lesson.id, 'games')), 1100)
     } catch (err) {
       // A marked question is still open: after the refresh the bar shows it again.
-      if (err instanceof ApiError && err.code === 'MARKED_NOT_CHECKED') refresh()
+      // Same when a question still needs a DepEd competency (the bar then points at it).
+      if (err instanceof ApiError && (err.code === 'MARKED_NOT_CHECKED' || err.code === 'COMPETENCY_MISSING')) refresh()
       else toast(errorMessage(err), true)
     }
     setApproving(false)
   }
+
+  const pickCompetency = (id: string, competencyId: string) => {
+    setCompetency(id, competencyId).catch((err: unknown) => toast(errorMessage(err), true))
+  }
+
+  const competencySlot = withCompetencies
+    ? { subject: lesson.subject, grade: lesson.grade ?? 4, ...competencies }
+    : undefined
 
   const approveBar = <ApproveBar state={bar} done={done} busy={approving} onGo={scrollToCard} onApprove={approve} />
 
@@ -459,6 +472,8 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
                               onAskDelete={() => setConfirmId(c.id)}
                               onDelete={() => remove(c.id)}
                               onCancelDelete={() => setConfirmId(null)}
+                              competency={competencySlot}
+                              onPickCompetency={(competencyId) => pickCompetency(c.id, competencyId)}
                             />
                           )}
                         </li>

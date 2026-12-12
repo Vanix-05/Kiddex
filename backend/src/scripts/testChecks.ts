@@ -187,7 +187,9 @@ async function requestChecks() {
   groq.hasKey = true;
   groq.estimateTokens = undefined;
   groq.ask = async (request) => {
-    asked.push({ lists: Object.keys(request.lists).join(","), tokens: request.maxOutputTokens });
+    // The DepEd competency request (no game lists) comes after the questions; only count question requests here.
+    if (Object.keys(request.lists).length) asked.push({ lists: Object.keys(request.lists).join(","), tokens: request.maxOutputTokens });
+    else return { json: {}, lesson: { text: "x", textWasCut: false, lastUnitUsed: 1, estimatedTokens: 50 } as never };
     const prompts = ["What do plants need to make food?", "What do leaves catch?", "What takes in water?", "Where does water go?"];
     const quizShow = prompts.map((prompt) => {
       const { type: _type, ...item } = mc(prompt);

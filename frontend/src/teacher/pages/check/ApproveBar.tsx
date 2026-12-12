@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lock, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Check, Lock, Sparkles, Target, TriangleAlert } from 'lucide-react'
 import type { BarState } from './checkLogic'
 import styles from '../Check.module.css'
 
@@ -69,6 +69,23 @@ export function ApproveBar({ state, done, busy, onGo, onApprove }: ApproveBarPro
               {state.left} marked question{state.left === 1 ? '' : 's'} left
             </strong>
             <span>Check question {state.firstNumber} first</span>
+          </span>
+          <button type="button" className={styles.barGo} onClick={() => onGo(state.firstId)}>
+            Go to {state.firstNumber} <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )
+    case 'competency':
+      return (
+        <div className={`${styles.bar} ${styles.barMarked}`}>
+          <span className={styles.barIcon} aria-hidden="true">
+            <Target size={20} />
+          </span>
+          <span className={styles.barText}>
+            <strong>
+              {state.left} question{state.left === 1 ? ' needs' : 's need'} a DepEd competency
+            </strong>
+            <span>Pick one for question {state.firstNumber} first</span>
           </span>
           <button type="button" className={styles.barGo} onClick={() => onGo(state.firstId)}>
             Go to {state.firstNumber} <ArrowRight size={18} aria-hidden="true" />

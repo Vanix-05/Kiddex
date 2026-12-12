@@ -46,6 +46,7 @@ import {
   type LessonWithCounts,
 } from '../data/useTeacherData'
 import { CARD_TYPE_FOR_GAME } from '../../content/questionCard'
+import { depedSubjectsFor, hasCompetencies } from '../../content/depedSubjects'
 import { GameSlider } from '../components/GameSlider'
 import type { FileType, GameId } from '../data/types'
 import { GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
@@ -77,7 +78,6 @@ function sharedNote(games: readonly GameId[]): string {
 const ENOUGH_WORDS = 80
 /** The "almost no text" meter is full at this many words. */
 const METER_FULL_WORDS = 200
-const SUBJECTS = ['Math', 'Science', 'English', 'Filipino', 'Araling Panlipunan']
 
 /** "Word" for DOC, "PowerPoint" for PPT. */
 const TYPE_NAME: Record<FileType, string> = { PDF: 'PDF', PPT: 'PowerPoint', DOC: 'Word' }
@@ -178,7 +178,9 @@ function MyLessons({ showHowItWorks, live }: { showHowItWorks: boolean; live: bo
   const [toast, setToast] = useState<LessonToast | null>(null)
   // Phone: uploading lives on page 2, so page 1 gets a big way there.
   const addButton = phone && showHowItWorks && active
-  const sectionName = active ? `Grade ${active.grade} – ${active.name}` : 'No section yet'
+  // Lessons belong to the Teacher, not to a section: every section of a grade shows the same
+  // list (that grade's lessons), and Students only see a lesson once it is assigned to their section.
+  const listLine = active ? `For your Grade ${active.grade} sections` : 'No section yet'
 
   // The toast goes away after 8 seconds (a new one starts the 8 seconds again).
   useEffect(() => {
@@ -295,7 +297,7 @@ function MyLessons({ showHowItWorks, live }: { showHowItWorks: boolean; live: bo
       <PageBody side="L">
         <div ref={rootRef} className={styles.pageRoot}>
           <ArchivedLessons
-            sectionName={sectionName}
+            listLine={listLine}
             onBack={backToList}
             onRestore={(l) => onRestore(l, false)}
             onDelete={(l) =>
@@ -328,7 +330,7 @@ function MyLessons({ showHowItWorks, live }: { showHowItWorks: boolean; live: bo
             </Btn>
           )}
         </div>
-        <Sub>{sectionName}</Sub>
+        <Sub>{listLine}</Sub>
 
         {lessons.length === 0 ? (
           error ? (
@@ -409,12 +411,12 @@ function MyLessons({ showHowItWorks, live }: { showHowItWorks: boolean; live: bo
  * none left it goes back to My lessons on its own.
  */
 function ArchivedLessons({
-  sectionName,
+  listLine,
   onBack,
   onRestore,
   onDelete,
 }: {
-  sectionName: string
+  listLine: string
   onBack: () => void
   onRestore: (lesson: ArchivedLesson) => Promise<void>
   onDelete: (lesson: ArchivedLesson) => void
@@ -441,7 +443,7 @@ function ArchivedLessons({
       <div className={styles.archivedHead}>
         <div tabIndex={-1} data-archived-title className={styles.focusTitle}>
           <Title>Archived</Title>
-          <Sub>{sectionName} · Students can’t see these</Sub>
+          <Sub>{listLine} · Students can’t see these</Sub>
         </div>
         <Btn className={styles.backButton} icon={<ArrowLeft size={20} aria-hidden="true" />} onClick={onBack}>
           My lessons
@@ -636,7 +638,11 @@ export function UploadRight({ live }: PageProps) {
   const [pickError, setPickError] = useState('')
   const [serverError, setServerError] = useState('')
   const [topic, setTopic] = useState('')
-  const [subject, setSubject] = useState('Math')
+  const [pickedSubject, setSubject] = useState('Math')
+  /** The DepEd subjects of the section's grade (Grade 3 has Makabansa, Grades 4-6 Araling Panlipunan, EPP, MAPEH). */
+  const subjects = depedSubjectsFor(active?.grade)
+  // A subject the section's grade doesn't have (after switching sections) counts as Math.
+  const subject = subjects.includes(pickedSubject) ? pickedSubject : 'Math'
   const [games, setGames] = useState<GameId[]>(['quiz-show'])
   const [gameHint, setGameHint] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -1062,12 +1068,17 @@ export function UploadRight({ live }: PageProps) {
         <label className={`${styles.field} ${styles.fieldSmall}`}>
           <span className={styles.label}>Subject</span>
           <select className={styles.select} value={subject} tabIndex={tab} onChange={(e) => setSubject(e.target.value)}>
-            {SUBJECTS.map((s) => (
+            {subjects.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
       </div>
+      {!hasCompetencies(subject, active?.grade ?? 4) && (
+        <p className={styles.compLater}>
+          <Info size={16} aria-hidden="true" /> No DepEd competencies for this subject yet.
+        </p>
+      )}
 
       <div className={styles.gamesBlock} role="group" aria-labelledby={`${ids}-games`}>
         <div className={styles.gamesHead}>

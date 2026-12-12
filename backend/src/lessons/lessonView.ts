@@ -25,6 +25,8 @@ export function lessonListItem(lesson: LessonSummary, questions: Question[], pla
     id: lesson.id,
     topic: lesson.topic,
     subject: lesson.subject,
+    // The section grade it was made for (null until Make questions): each section tab lists its own grade.
+    grade: lesson.grade,
     fileName: lesson.fileName,
     fileType: lesson.fileType,
     unitLabel: lesson.unitLabel,

@@ -4,7 +4,7 @@
  */
 import type { LessonFileState, ServerFileType, ServerUnitLabel } from '../api/lessonsApi'
 import type { AssignInput } from '../api/sectionsApi'
-import { unitsText, uploadedText } from '../data/lessonMapping'
+import { fitsGrade, unitsText, uploadedText } from '../data/lessonMapping'
 import type { GameId } from '../data/types'
 
 // ---------- The lesson file window ----------
@@ -67,4 +67,27 @@ export function packChanged(saved: PackForm, now: PackForm): boolean {
 /** "Assigned to 4 – Sampaguita · 9 of 18 done" (the numbers as Progress shows them; none while they load). */
 export function assignedLine(section: string, done?: { done: number; total: number }): string {
   return done ? `Assigned to ${section} · ${done.done} of ${done.total} done` : `Assigned to ${section}`
+}
+
+// ---------- Which section a review pack can go to ----------
+
+/**
+ * A lesson only goes to a section of the grade it was made for (its questions and DepEd
+ * competencies are for that grade; the server answers 409 WRONG_GRADE otherwise).
+ * Very old lessons with no grade can go anywhere. (The rule lives with the lesson mapping.)
+ */
+export { fitsGrade }
+
+/**
+ * The section the pack goes to: the one picked if it fits, else the open section if it
+ * fits, else the first section that fits (undefined when none does).
+ */
+export function packSection<S extends { id: string; grade: number }>(
+  sections: readonly S[],
+  pickedId: string,
+  active: S | undefined,
+  lessonGrade: number | undefined,
+): S | undefined {
+  const fits = (s: S) => fitsGrade(s, lessonGrade)
+  return sections.find((s) => s.id === pickedId && fits(s)) ?? (active && fits(active) ? active : sections.find(fits))
 }

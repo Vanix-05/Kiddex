@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonFileState, ServerFileType } from '../api/lessonsApi'
 import { lessonLink } from './lessonLink'
-import { assignedLine, fileFacts, originalView, packChanged, startTab, zoomIn, zoomOut, type PackForm } from './lessonFile'
+import { assignedLine, fileFacts, fitsGrade, originalView, packChanged, packSection, startTab, zoomIn, zoomOut, type PackForm } from './lessonFile'
 
 describe('a lesson row in My lessons', () => {
   it('assigned opens the Games page, like ready', () => {
@@ -92,5 +92,26 @@ describe('small things', () => {
     expect(zoomIn(2)).toBe(2)
     expect(zoomOut(0.75)).toBe(0.5)
     expect(zoomOut(0.5)).toBe(0.5)
+  })
+})
+
+describe('which section a review pack can go to', () => {
+  const g4a = { id: 'a', grade: 4 }
+  const g4b = { id: 'b', grade: 4 }
+  const g3 = { id: 'c', grade: 3 }
+  const all = [g4a, g3, g4b]
+
+  it('only a section of the lesson grade fits (an old lesson with no grade fits all)', () => {
+    expect(fitsGrade(g4a, 4)).toBe(true)
+    expect(fitsGrade(g3, 4)).toBe(false)
+    expect(fitsGrade(g3, undefined)).toBe(true)
+  })
+
+  it('keeps the picked section when it fits, else the open one, else the first that fits', () => {
+    expect(packSection(all, 'b', g4a, 4)).toBe(g4b)
+    expect(packSection(all, 'c', g4a, 4)).toBe(g4a)
+    expect(packSection(all, 'c', g3, 4)).toBe(g4a)
+    expect(packSection([g3], 'c', g3, 4)).toBeUndefined()
+    expect(packSection(all, 'c', g4a, undefined)).toBe(g3)
   })
 })

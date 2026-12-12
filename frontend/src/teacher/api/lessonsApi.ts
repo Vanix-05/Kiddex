@@ -26,6 +26,21 @@ export type ServerQuestion = QuestionCard & {
   position: number
   flagChecked: boolean
   madeBy: 'ai' | 'teacher'
+  /** Who picked `competencyId`: the AI's suggestion or the Teacher. Missing when there is none. */
+  competencyBy?: 'ai' | 'teacher'
+}
+
+/** One DepEd MATATAG learning competency (GET /api/competencies), word for word from the curriculum guide. */
+export interface ServerCompetency {
+  id: string
+  quarter: number
+  /** Its number in that quarter (Filipino: the order listed, the guide has no numbers). */
+  number: number
+  /** Only English has official codes in the guide (EN4LR-I-1). */
+  code: string | null
+  text: string
+  /** Extra lines under it in the guide ("" when none). */
+  details: string
 }
 
 export interface LessonCounts {
@@ -66,6 +81,8 @@ export interface ServerLessonItem {
   id: string
   topic: string | null
   subject: string | null
+  /** The section grade it was made for; null until Make questions (missing on an older backend). */
+  grade?: number | null
   fileName: string
   fileType: ServerFileType
   unitLabel: ServerUnitLabel
@@ -143,6 +160,9 @@ export interface GenerateInput {
 /** The fields the Teacher can edit on a question. */
 export type QuestionEdit = Partial<Pick<QuestionCard, 'prompt' | 'choices' | 'answer' | 'level' | 'explanation'>>
 
+/** A DepEd competency pick: an id from the lesson's list, "none" (None of these) or null (clear). Keeps the question's status. */
+export type CompetencyEdit = { competencyId: string | null }
+
 /** A question the Teacher writes. */
 export type NewQuestion = Pick<QuestionCard, 'type' | 'prompt' | 'choices' | 'answer' | 'level'> & { explanation?: string }
 
@@ -209,7 +229,7 @@ export const lessonsApi = {
   restore: (lessonId: string) => api<{ ok: true }>(`/api/lessons/${enc(lessonId)}/restore`, { method: 'POST' }),
   addQuestion: (lessonId: string, question: NewQuestion) =>
     api<ServerQuestion>(`/api/lessons/${enc(lessonId)}/questions`, { method: 'POST', body: question }),
-  editQuestion: (questionId: string, edit: QuestionEdit) =>
+  editQuestion: (questionId: string, edit: QuestionEdit | CompetencyEdit) =>
     api<ServerQuestion>(`/api/questions/${enc(questionId)}`, { method: 'PATCH', body: edit }),
   keepQuestion: (questionId: string) => api<ServerQuestion>(`/api/questions/${enc(questionId)}/keep`, { method: 'POST' }),
   removeQuestion: (questionId: string) => api<void>(`/api/questions/${enc(questionId)}`, { method: 'DELETE' }),
@@ -220,6 +240,9 @@ export const lessonsApi = {
   filePage: (lessonId: string) => api<{ html: string }>(`/api/lessons/${enc(lessonId)}/file/page`),
   /** How many lessons this Teacher may still send to the AI today (PH time). */
   dailyLimit: () => api<DailyLimit>('/api/lessons/daily-limit'),
+  /** The DepEd competencies of a subject and grade ([] for a subject with none yet). */
+  competencies: (subject: string, grade: number) =>
+    api<ServerCompetency[]>(`/api/competencies?subject=${enc(subject)}&grade=${grade}`),
 }
 
 export interface DailyLimit {
@@ -239,4 +262,6 @@ export const lessonKeys = {
   file: (lessonId: string) => ['lesson', lessonId, 'file'] as const,
   filePage: (lessonId: string) => ['lesson', lessonId, 'file-page'] as const,
   dailyLimit: ['lesson-daily-limit'] as const,
+  /** The list never changes while the app runs. */
+  competencies: (subject: string, grade: number) => ['competencies', subject, grade] as const,
 }

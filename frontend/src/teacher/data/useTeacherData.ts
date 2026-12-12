@@ -25,7 +25,7 @@ import {
 } from '../api/sectionsApi'
 import { playedLabel, streakShown } from './levels'
 import { autoTodos, phToday } from './reports'
-import { archivedWhen, FILE_TYPE, lessonTitle, toScreenLesson } from './lessonMapping'
+import { archivedWhen, FILE_TYPE, lessonsForSection, lessonTitle, toScreenLesson } from './lessonMapping'
 import { useTeacherStore } from './teacherDataContext'
 import type {
   BuddyHead,
@@ -428,9 +428,11 @@ export function useLessons() {
     refetchInterval: (q) => (q.state.data?.some((l) => l.status === 'making') ? LIST_POLL_MS : false),
   })
   const { lessonNotes } = data
+  // Each section tab lists only its grade's lessons (and ones with no grade yet).
+  const { active } = useSection()
   const lessons = useMemo(
     () =>
-      (query.data ?? []).map((item): LessonWithCounts => {
+      lessonsForSection(query.data ?? [], active).map((item): LessonWithCounts => {
         const pack = assignments.get(item.id)
         return {
           ...toScreenLesson(item, lessonNotes[item.id], pack),
@@ -441,7 +443,7 @@ export function useLessons() {
           pack,
         }
       }),
-    [query.data, lessonNotes, assignments],
+    [query.data, lessonNotes, assignments, active],
   )
 
   /**
@@ -559,9 +561,11 @@ export function useLessonActions() {
 /** The Teacher's archived lessons, newest archived first ("Archived (N)" and the Archived view). */
 export function useArchivedLessons() {
   const query = useQuery({ queryKey: lessonKeys.archived, queryFn: lessonsApi.archived })
+  // The open section's grade only, like My lessons.
+  const { active } = useSection()
   const archived = useMemo(
     () =>
-      (query.data ?? []).map(
+      lessonsForSection(query.data ?? [], active).map(
         (item): ArchivedLesson => ({
           id: item.id,
           title: lessonTitle(item.topic, item.fileName),
@@ -571,7 +575,7 @@ export function useArchivedLessons() {
           archivedLabel: archivedWhen(item.archivedAt),
         }),
       ),
-    [query.data],
+    [query.data, active],
   )
   const retry = useCallback(() => void query.refetch(), [query])
   return { archived, loaded: !!query.data, loading: query.isPending, error: query.data ? null : query.error, retry }
@@ -798,7 +802,38 @@ export function useCards(lessonId: string | undefined) {
     void queryClient.invalidateQueries({ queryKey: lessonKeys.list })
   }, [queryClient, lessonId])
 
-  return { cards, editCard, keepCard, deleteCard, addCard, approveAll, refresh }
+  /**
+   * Picks a DepEd competency (an id, "none" for None of these, or null to clear). Only the
+   * competency changes: the question keeps its status, so an approved lesson stays approved.
+   */
+  const setCompetency = useCallback(
+    (id: string, competencyId: string | null) =>
+      save(
+        (qs) =>
+          qs.map((q) =>
+            q.id === id
+              ? { ...q, competencyId: competencyId ?? undefined, competencyBy: competencyId ? ('teacher' as const) : undefined }
+              : q,
+          ),
+        () => lessonsApi.editQuestion(id, { competencyId }),
+      ),
+    [save],
+  )
+
+  return { cards, editCard, keepCard, deleteCard, addCard, approveAll, setCompetency, refresh }
+}
+
+/** The DepEd competencies of a subject and grade, asked once per app run ([] = none for this subject yet). */
+export function useCompetencies(subject: string | null | undefined, grade: number | null | undefined, enabled = true) {
+  const on = enabled && !!subject && !!grade
+  const query = useQuery({
+    queryKey: lessonKeys.competencies(subject ?? '', grade ?? 0),
+    queryFn: () => lessonsApi.competencies(subject ?? '', grade ?? 0),
+    enabled: on,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+  return { list: query.data, loading: on && query.isPending, failed: query.isError }
 }
 
 /** Whether the Teacher read this lesson's Check list to the end once (this session). */

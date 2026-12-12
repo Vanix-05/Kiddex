@@ -795,7 +795,17 @@ button.lessonButton:hover .lessonTitle {
 }
 
 .fieldSmall {
-  flex: 0 0 150px;
+  flex: 0 0 210px;
+}
+
+/* "No DepEd competencies for this subject yet." under the subject. */
+.compLater {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  color: var(--color-text-subtle);
 }
 
 .label {

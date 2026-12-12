@@ -29,6 +29,8 @@ export const QuestionCardSchema = z
     sourceQuote: z.string().optional(),
     /** Tells the Teacher to look closely at this card. */
     flag: z.enum(['not_in_lesson', 'ai_unsure']).optional(),
+    /** DepEd MATATAG competency id (e.g. "MATH4-Q2-11"), or "none". Missing = not picked yet. */
+    competencyId: z.string().min(1).optional(),
     status: z.enum(['draft', 'approved']),
   })
   .superRefine((card, ctx) => {

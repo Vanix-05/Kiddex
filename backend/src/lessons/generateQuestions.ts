@@ -19,6 +19,7 @@ import {
   type GameId,
   type QuestionCard,
 } from "../content/questionCard";
+import { tagCompetencies, type TagInfo } from "./tagCompetencies";
 import { createCardChecker, devMarkEvery, keepBest, sortCards, type RejectReason } from "./checkCards";
 import type { Lesson } from "../store/lessonStore";
 import { lessonErrors } from "./lessonErrors";
@@ -98,6 +99,8 @@ export interface GenerateRunInfo {
   perGame: Partial<Record<CardGameId, GameNumbers>>;
   rejectedReasons: Partial<Record<RejectReason, number>>;
   topUps: TopUpInfo[];
+  /** The DepEd competency request (null = the subject has no list). */
+  competencies: TagInfo | null;
 }
 
 export interface GenerateResult {
@@ -241,7 +244,11 @@ export async function generateQuestions(input: GenerateInput): Promise<GenerateR
     };
   }
 
-  const cards = devMarkEvery(sortCards(kept), env.devMarkEvery);
+  // DepEd competencies (Math, Science, English, Filipino): ONE small extra request suggests one per kept
+  // question. If it fails, the questions stay without one and the Teacher picks them on the Check page.
+  if (kept.length) input.onStep?.("checking");
+  const tagged = await tagCompetencies(kept, { subject: input.subject, grade: input.grade }, fallback);
+  const cards = devMarkEvery(sortCards(tagged.cards), env.devMarkEvery);
   // Cut if ANY request's text was cut; the last page used is the smallest one among those.
   const cutLessons = sentLessons.filter((sent) => sent.textWasCut);
   const summary: GenerateSummary = {
@@ -264,6 +271,7 @@ export async function generateQuestions(input: GenerateInput): Promise<GenerateR
     perGame,
     rejectedReasons: checker.rejected(),
     topUps,
+    competencies: tagged.info,
   };
 
   if (!Object.values(summary.games).some((game) => game?.enough)) {

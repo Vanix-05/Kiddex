@@ -62,6 +62,19 @@ export const fileSizeText = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
 /**
+ * A lesson is made for one grade (its questions and DepEd competencies), so it belongs to the
+ * sections of that grade. A lesson with no grade yet (uploaded, questions not asked for) or an
+ * old one fits every section.
+ */
+export const fitsGrade = (section: { grade: number }, lessonGrade: number | null | undefined) =>
+  lessonGrade === undefined || lessonGrade === null || section.grade === lessonGrade
+
+/** The lessons a section's tab lists: its grade's (and the ones with no grade). No section: all. */
+export function lessonsForSection<L extends { grade?: number | null }>(lessons: readonly L[], section: { grade: number } | undefined): L[] {
+  return section ? lessons.filter((l) => fitsGrade(section, l.grade)) : [...lessons]
+}
+
+/**
  * A lesson from GET /api/lessons (or the same fields of one lesson) as the screens show it.
  * `assignment`: the open section's review pack of this lesson, if it has one. Its games
  * are the pack's starting games (until the Teacher switches some on the Games page).

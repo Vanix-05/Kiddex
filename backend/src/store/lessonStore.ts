@@ -70,6 +70,8 @@ export type Question = QuestionCard & {
   position: number;
   flagChecked: boolean;
   madeBy: "ai" | "teacher";
+  /** Who picked the competency: the AI's suggestion, or the Teacher. Missing = not picked. */
+  competencyBy?: "ai" | "teacher";
 };
 
 export type NewLesson = Omit<
@@ -174,6 +176,8 @@ function toQuestion(row: QuestionRow): Question {
     ...(row.sourcePage !== null ? { sourcePage: row.sourcePage } : {}),
     ...(row.sourceQuote !== null ? { sourceQuote: row.sourceQuote } : {}),
     ...(row.flag !== null ? { flag: row.flag } : {}),
+    ...(row.competencyId !== null ? { competencyId: row.competencyId } : {}),
+    ...(row.competencyBy !== null ? { competencyBy: row.competencyBy as "ai" | "teacher" } : {}),
     status: row.status,
     position: row.position,
     flagChecked: row.flagChecked,
@@ -214,6 +218,9 @@ function questionRow(card: QuestionCard, lessonId: string, position: number, mad
     flag: card.flag ?? null,
     flagChecked: false,
     madeBy,
+    competencyId: card.competencyId ?? null,
+    // A card saved with a competency: the AI's suggestion (AI cards) or the Teacher's pick (own cards).
+    competencyBy: card.competencyId ? madeBy : null,
     status: card.status,
   } satisfies Prisma.QuestionCreateManyInput;
 }

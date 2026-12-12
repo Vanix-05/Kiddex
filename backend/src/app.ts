@@ -49,7 +49,7 @@ app.use(studentGamesRouter);
 // Everything about lessons and questions needs a logged-in Teacher. This runs
 // before the routes, so a file upload without a login is never read.
 // Sections and Students too: a Teacher only ever sees their own.
-app.use(["/api/lessons", "/api/questions", "/api/sections", "/api/students"], requireTeacher);
+app.use(["/api/lessons", "/api/questions", "/api/sections", "/api/students", "/api/competencies"], requireTeacher);
 app.use(lessonsRouter);
 app.use(questionsRouter);
 app.use(sectionsRouter);

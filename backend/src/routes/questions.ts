@@ -4,6 +4,7 @@
 //   POST   /api/questions/:questionId/keep     "Yes, keep it" for a marked question
 //   DELETE /api/questions/:questionId          delete one question
 //   POST   /api/lessons/:lessonId/approve-all  approve every question of the lesson
+//   GET    /api/competencies?subject=Math&grade=4  the DepEd MATATAG competencies for the picker
 // Every card is checked with the card format (src/content/questionCard.ts).
 // "Scroll to the end before Approve all" is a screen rule; the server can only check the marked questions.
 import { randomUUID } from "node:crypto";
@@ -11,6 +12,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { currentTeacherId } from "../auth/currentTeacher";
 import { CARD_TYPE_FOR_GAME, QuestionCardSchema, type QuestionCard } from "../content/questionCard";
+import { competenciesFor, isCompetencyFor, hasCompetencies } from "../content/competencies";
 import { lessonErrors } from "../lessons/lessonErrors";
 import { lessonDetail } from "../lessons/lessonView";
 import {
@@ -50,7 +52,11 @@ const level = z.enum(["easy", "medium", "hard"], { error: "The level must be eas
 const textField = (name: string) => z.string({ error: `The ${name} must be text.` });
 const choices = z.array(textField("choices"), { error: "The choices must be a list." });
 
+/** A competency id from the list, "none" (None of these), or null (clear it). */
+const competencyId = z.string({ error: "The competency must be text." }).trim().min(1).nullable();
+
 const EditSchema = z.object({
+  competencyId: competencyId.optional(),
   prompt: textField("question").optional(),
   choices: choices.optional(),
   answer: textField("answer").optional(),
@@ -67,7 +73,16 @@ const NewSchema = z.object({
   answer: textField("answer"),
   level,
   explanation: textField("explanation").optional(),
+  competencyId: competencyId.optional(),
 });
+
+/** A competency the Teacher picked must be on this lesson's list (or "none"). */
+function checkCompetency(id: string | null | undefined, lesson: Lesson): void {
+  if (id == null) return;
+  if (!lesson.subject || !lesson.grade || !isCompetencyFor(id, lesson.subject, lesson.grade)) {
+    throw lessonErrors.badRequest("Please pick a competency from this lesson's list.");
+  }
+}
 
 function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body ?? {});
@@ -92,6 +107,7 @@ questionsRouter.post("/api/lessons/:lessonId/questions", async (req, res) => {
   }
 
   const body = parseBody(NewSchema, req.body);
+  checkCompetency(body.competencyId, lesson);
   if (lesson.games.length && !lesson.games.some((game) => CARD_TYPE_FOR_GAME[game] === body.type)) {
     throw lessonErrors.badRequest("This lesson does not use that game.");
   }
@@ -107,6 +123,7 @@ questionsRouter.post("/api/lessons/:lessonId/questions", async (req, res) => {
     grade: lesson.grade,
     level: body.level,
     explanation: body.explanation?.trim() || undefined,
+    ...(body.competencyId ? { competencyId: body.competencyId } : {}),
     status: "draft",
   });
 
@@ -123,8 +140,22 @@ questionsRouter.patch("/api/questions/:questionId", async (req, res) => {
   const lesson = await getLesson(ownerId, question.lessonId);
   if (!lesson) throw lessonErrors.questionNotFound();
 
-  const edit = parseBody(EditSchema, req.body);
-  const { position: _p, flagChecked: _f, madeBy: _m, ...card } = question;
+  const { competencyId: pickedCompetency, ...edit } = parseBody(EditSchema, req.body);
+  checkCompetency(pickedCompetency, lesson);
+  const competencyChange =
+    pickedCompetency === undefined
+      ? {}
+      : pickedCompetency === null
+        ? { competencyId: undefined, competencyBy: undefined }
+        : { competencyId: pickedCompetency, competencyBy: "teacher" as const };
+
+  // Only the competency changed: the question itself stays as it is (an approved one stays approved).
+  if (!Object.values(edit).some((value) => value !== undefined)) {
+    res.json(await updateQuestion(ownerId, question.id, competencyChange));
+    return;
+  }
+
+  const { position: _p, flagChecked: _f, madeBy: _m, competencyBy: _c, ...card } = question;
   const checked = checkCard({
     ...card,
     ...edit,
@@ -138,6 +169,7 @@ questionsRouter.patch("/api/questions/:questionId", async (req, res) => {
     answer: checked.answer,
     level: checked.level,
     explanation: checked.explanation,
+    ...competencyChange,
     status: "draft",
     // Saving a marked card counts as checking it.
     ...(question.flag ? { flagChecked: true } : {}),
@@ -168,8 +200,20 @@ questionsRouter.post("/api/lessons/:lessonId/approve-all", async (req, res) => {
   const questions = await listQuestions(ownerId, lesson.id);
   if (!questions.length) throw lessonErrors.noQuestions();
   if (questions.some((q) => q.flag && !q.flagChecked)) throw lessonErrors.markedNotChecked();
+  // Math, Science, English and Filipino: every question needs a DepEd competency (or "None of these").
+  if (hasCompetencies(lesson.subject, lesson.grade) && questions.some((q) => !q.competencyId)) {
+    throw lessonErrors.competencyMissing();
+  }
 
   const approved = (await approveAll(ownerId, lesson.id))!;
   console.log(`[questions] approved all ${questions.length} questions of a lesson`);
   res.json(lessonDetail(approved, await listQuestions(ownerId, lesson.id), false));
+});
+
+questionsRouter.get("/api/competencies", (req, res) => {
+  const subject = typeof req.query.subject === "string" ? req.query.subject : "";
+  const grade = Number(req.query.grade);
+  res.json(
+    competenciesFor(subject, grade).map(({ id, quarter, number, code, text, details }) => ({ id, quarter, number, code, text, details })),
+  );
 });

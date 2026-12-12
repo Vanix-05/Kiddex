@@ -135,6 +135,10 @@ model Question {
   flag        CardFlag?
   flagChecked Boolean       @default(false)
   madeBy      String        @default("ai") // ai | teacher
+  // DepEd MATATAG competency id (src/content/competencies.ts), "none" = the Teacher picked
+  // "None of these", null = not picked yet. competencyBy: who picked it (ai | teacher).
+  competencyId String?
+  competencyBy String?
   status      CardStatus    @default(draft)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt

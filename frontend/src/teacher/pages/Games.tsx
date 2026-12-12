@@ -24,7 +24,7 @@ import { usePlannerActions } from '../planner/plannerActions'
 import { Btn, EmptyLine, PageBody, Sub, Title } from '../planner/ui'
 import { lessonKeys } from '../api/lessonsApi'
 import { sectionKeys } from '../api/sectionsApi'
-import { assignedLine, packChanged, type PackForm } from './lessonFile'
+import { assignedLine, fitsGrade, packChanged, packSection, type PackForm } from './lessonFile'
 import styles from './Games.module.css'
 
 // The lesson file window (and the PDF viewer and DOMPurify in it) loads only when it is opened.
@@ -339,7 +339,16 @@ export function GamesRight({ lessonId, live }: PageProps) {
     setName(saved.name)
     setDue(saved.dueDate ?? '')
   }
-  const section = sections.find((s) => s.id === sectionId) ?? active
+  // The lesson arrived after the page opened (a reload, or a link opened straight): the
+  // new pack's name starts as "<topic> Review" once. A name the Teacher typed or cleared stays.
+  const [named, setNamed] = useState(!!saved || !!lesson)
+  if (lesson && !named) {
+    setNamed(true)
+    if (!saved && name === '') setName(`${lesson.topic} Review`)
+  }
+  // Only a section of the lesson's grade can get it (others are greyed in the list).
+  const lessonGrade = lesson?.grade
+  const section = packSection(sections, sectionId, active, lessonGrade)
   const tab = live ? undefined : -1
   const queryClient = useQueryClient()
   // A saved pack shows how many have done it: the same numbers as on Progress.
@@ -400,7 +409,11 @@ export function GamesRight({ lessonId, live }: PageProps) {
       : 'Save changes'
     : saving
       ? 'Assigning…'
-      : `Assign to ${section ? sectionLabel(section) : 'your class'}`
+      : section
+        ? `Assign to ${sectionLabel(section)}`
+        : lessonGrade !== undefined
+          ? `No Grade ${lessonGrade} section yet`
+          : 'Assign to your class'
 
   return (
     <PageBody side="R">
@@ -475,12 +488,20 @@ export function GamesRight({ lessonId, live }: PageProps) {
       <div className={styles.row}>
         <label className={`${styles.field} ${styles.grow}`}>
           <span className={styles.label}>Section</span>
-          <select className={styles.select} value={sectionId} tabIndex={tab} onChange={(e) => setSectionId(e.target.value)}>
-            {sections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {sectionLabel(s)} · {s.registeredCount}
-              </option>
-            ))}
+          <select className={styles.select} value={section?.id ?? ''} tabIndex={tab} onChange={(e) => setSectionId(e.target.value)}>
+            {!section && <option value="">Pick a section</option>}
+            {sections.map((s) =>
+              fitsGrade(s, lessonGrade) ? (
+                <option key={s.id} value={s.id}>
+                  {sectionLabel(s)} · {s.registeredCount}
+                </option>
+              ) : (
+                // A section of another grade: shown, but it can't get this lesson.
+                <option key={s.id} value={s.id} disabled>
+                  {sectionLabel(s)} · other grade
+                </option>
+              ),
+            )}
           </select>
         </label>
         <div className={`${styles.field} ${styles.due}`}>
