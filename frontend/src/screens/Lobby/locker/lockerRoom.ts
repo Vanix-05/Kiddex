@@ -23,19 +23,19 @@ export interface LockerDoorState {
   starShop: boolean
 }
 
-/** Room dimensions in floor tiles (diagonal angled 2D view). */
-export const LOCKER_RW = 10
-export const LOCKER_RD = 10
+/** Room dimensions in floor tiles (expanded isometric 2D view). */
+export const LOCKER_RW = 14
+export const LOCKER_RD = 14
 /** Wall height in world px (matches projection.ts WALL). */
 export const LOCKER_WALL = 150
 /** Padding from perimeter walls so characters never clip wall edges or front rim. */
 export const LOCKER_EDGE = 0.42
 
 /** Center point of the floor where the companion starts upon entering Locker. */
-export const LOCKER_START: LockerPoint = { x: 5.0, y: 5.0 }
+export const LOCKER_START: LockerPoint = { x: 7.0, y: 7.0 }
 
 /** Frosted arched wooden window centered on the back-left wall. */
-export const LOCKER_WINDOW = { y0: 3.1, y1: 5.3, z0: 54, z1: 126 } as const
+export const LOCKER_WINDOW = { y0: 4.7, y1: 7.0, z0: 54, z1: 126 } as const
 
 /**
  * Dual metal locker unit against the back-right wall (y = 0).

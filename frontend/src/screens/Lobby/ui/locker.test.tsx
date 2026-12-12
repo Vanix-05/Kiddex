@@ -17,6 +17,7 @@ import { DressUp } from './DressUp'
 import { Hud } from './Hud'
 import { MyRoomPanel } from './MyRoomPanel'
 import { ShopWindow } from '../shop/ShopWindow'
+import { FURNITURE_ART, FURNITURE_CATEGORIES, FURNITURE_ITEMS } from '../shop/shopItems'
 import { StarShopCard } from './StarShopCard'
 import { LEGACY_SLOT_KEY, SAVED_LOOKS_KEY, SAVED_LOOK_PRESETS, readSavedLooks, writeSavedLooks, writeSelectedLookSlot } from './savedLooks'
 
@@ -149,6 +150,7 @@ describe('Locker screen and player-facing copy', () => {
     )
     expect(html).toContain('LOCKER')
     expect(html).toContain('Names')
+    expect(html).toContain('Lights')
     expect(html).toContain('Open Dress Up')
     expect(html).toContain('Open Star Shop')
     expect(html).toContain('Decorate')
@@ -191,8 +193,22 @@ describe('Locker screen and player-facing copy', () => {
     expect(html).toContain('Bean bag, 10 stars')
     expect(html).toContain('Buy Bamboo bench for 15 stars')
     // Bought: no Buy button any more.
-    const bought = shop(2, ['beanbag'])
+    const bought = shop(2, ['beanbag', 'room-rattan-reading-chair'])
     expect(bought).toContain('Bean bag, Yours!')
     expect(bought).not.toContain('Buy Bean bag')
+    expect(bought).toContain('Rattan Reading Chair, Yours!')
+    expect(bought).not.toContain('Buy Rattan Reading Chair')
+
+    // 5 categories + Free & Owned filter + all 58 furniture assets present without duplicates.
+    expect(FURNITURE_ITEMS).toHaveLength(58)
+    expect(new Set(FURNITURE_ITEMS.map((i) => i.id)).size).toBe(58)
+    for (const item of FURNITURE_ITEMS) {
+      expect(FURNITURE_ART[item.id as keyof typeof FURNITURE_ART]).toBeTruthy()
+    }
+    for (const cat of FURNITURE_CATEGORIES) {
+      expect(html).toContain(cat.label)
+    }
+    expect(html).toContain('Free &amp; Owned')
+    expect(html).toContain('Glass Trophy Cabinet, 25 stars')
   })
 })

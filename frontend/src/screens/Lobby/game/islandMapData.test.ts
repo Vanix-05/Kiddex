@@ -140,9 +140,11 @@ describe('expanded Rene Island map data & routing', () => {
     expect(LANDMARK_BY_ID.classroom.comingSoon).toBe(false)
     expect(LANDMARK_BY_ID.trophyHall.comingSoon).toBe(false)
     expect(LANDMARK_BY_ID.library.comingSoon).toBe(true)
-    // The first island building: open, and its button goes inside.
+    // The interactive island buildings: open, and their buttons go inside.
     expect(LANDMARK_BY_ID.healthCenter.comingSoon).toBe(false)
     expect(LANDMARK_BY_ID.healthCenter.actionKind).toBe('building')
+    expect(LANDMARK_BY_ID.spaceCenter.comingSoon).toBe(false)
+    expect(LANDMARK_BY_ID.spaceCenter.actionKind).toBe('building')
     expect(LANDMARK_BY_ID.scienceLab.comingSoon).toBe(true)
 
     const scale = Math.min(844 / ISLAND_W, 390 / ISLAND_H)

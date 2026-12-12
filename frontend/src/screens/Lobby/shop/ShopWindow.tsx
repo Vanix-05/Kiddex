@@ -3,7 +3,16 @@ import { Icon } from '../../../components/Icon/Icon'
 import { ClothThumb, ExtraThumb } from '../../../companions/wardrobe/thumbs'
 import { ITEMS } from '../../../setup/customizeData'
 import { RoomIcon } from '../ui/roomIcons'
-import { FURNITURE_ART, FURNITURE_ITEMS, LOOK_SHOP_ITEMS, type FurnitureId, type ShopItem } from './shopItems'
+import {
+  FURNITURE_ART,
+  FURNITURE_CATEGORIES,
+  FURNITURE_CATEGORY_BY_ID,
+  FURNITURE_ITEMS,
+  LOOK_SHOP_ITEMS,
+  type FurnitureCategory,
+  type FurnitureId,
+  type ShopItem,
+} from './shopItems'
 import styles from './ShopWindow.module.css'
 
 type Tab = 'room' | 'looks' | 'emojis'
@@ -66,12 +75,14 @@ export function ShopWindow({
   /** Waits for the server; throws an ApiError with a friendly message. */
   onBuy: (id: string) => Promise<void>
   /** "Place it" after buying furniture. */
-  onDecorate: () => void
+  onDecorate: (itemId?: string) => void
   /** "Wear it" after buying a look. */
   onDressUp: () => void
   onClose: () => void
 }) {
   const [tab, setTab] = useState<Tab>('room')
+  const [roomCategory, setRoomCategory] = useState<'all' | FurnitureCategory>('all')
+  const [onlyOwned, setOnlyOwned] = useState(false)
   const [asking, setAsking] = useState<ShopItem | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -184,46 +195,97 @@ export function ShopWindow({
         </div>
 
         <section className={styles.catalogFrame}>
-          <ul className={styles.items}>
-            {tab === 'room' &&
-              FURNITURE_ITEMS.map((item) =>
-                card(
-                  item.id,
-                  item.label,
-                  <img className={styles.art} src={FURNITURE_ART[item.id as FurnitureId]} alt="" draggable={false} />,
-                  stateOf(item),
-                  item,
-                ),
-              )}
-            {tab === 'looks' && (
-              <>
-                {LOOK_SHOP_ITEMS.map((item) =>
-                  card(item.id, item.label, lookPic(item.id, item.lookKey === 'youExtra' ? 'extra' : (item.lookKey as 'top' | 'shoes')), stateOf(item), item),
+          {tab === 'room' && (
+            <div className={styles.roomFilters}>
+              <div className={styles.categoryChips} role="group" aria-label="Furniture categories">
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  aria-pressed={roomCategory === 'all'}
+                  onClick={() => setRoomCategory('all')}
+                >
+                  All
+                </button>
+                {FURNITURE_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={styles.filterChip}
+                    aria-pressed={roomCategory === cat.id}
+                    onClick={() => setRoomCategory(cat.id)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+              <div className={styles.filterDivider} aria-hidden="true" />
+              <button
+                type="button"
+                className={`${styles.filterChip} ${styles.ownedChip}`}
+                aria-pressed={onlyOwned}
+                aria-label="Show free and owned items only"
+                onClick={() => setOnlyOwned((v) => !v)}
+              >
+                Free &amp; Owned
+              </button>
+            </div>
+          )}
+
+          {(() => {
+            const visibleRoomItems =
+              tab === 'room'
+                ? FURNITURE_ITEMS.filter((item) => {
+                    const catOk = roomCategory === 'all' || FURNITURE_CATEGORY_BY_ID[item.id as FurnitureId] === roomCategory
+                    if (!catOk) return false
+                    return !onlyOwned || stateOf(item).kind === 'have'
+                  })
+                : []
+            if (tab === 'room' && visibleRoomItems.length === 0) {
+              return <p className={styles.emptyCatalog}>No owned items in this category yet — win stars to add more!</p>
+            }
+            return (
+              <ul className={styles.items}>
+                {tab === 'room' &&
+                  visibleRoomItems.map((item) =>
+                    card(
+                      item.id,
+                      item.label,
+                      <img className={styles.art} src={FURNITURE_ART[item.id as FurnitureId]} alt="" draggable={false} />,
+                      stateOf(item),
+                      item,
+                    ),
+                  )}
+                {tab === 'looks' && (
+                  <>
+                    {LOOK_SHOP_ITEMS.map((item) =>
+                      card(item.id, item.label, lookPic(item.id, item.lookKey === 'youExtra' ? 'extra' : (item.lookKey as 'top' | 'shoes')), stateOf(item), item),
+                    )}
+                    {LEVEL_LOOKS.map((look) =>
+                      card(
+                        look.id,
+                        look.label,
+                        lookPic(look.id, look.slot),
+                        level >= look.level ? { kind: 'have', text: 'Unlocked!' } : { kind: 'level', level: look.level },
+                        look,
+                      ),
+                    )}
+                  </>
                 )}
-                {LEVEL_LOOKS.map((look) =>
-                  card(
-                    look.id,
-                    look.label,
-                    lookPic(look.id, look.slot),
-                    level >= look.level ? { kind: 'have', text: 'Unlocked!' } : { kind: 'level', level: look.level },
-                    look,
-                  ),
-                )}
-              </>
-            )}
-            {tab === 'emojis' &&
-              EMOJIS.map((item) => (
-                <li key={item.id} className={styles.item} aria-label={`${item.label}, Coming Soon`}>
-                  <span className={styles.pic}>
-                    <span className={styles.emoji} aria-hidden="true">
-                      {item.emoji}
-                    </span>
-                  </span>
-                  <span className={styles.name}>{item.label}</span>
-                  <span className={styles.soonPill}>Coming Soon</span>
-                </li>
-              ))}
-          </ul>
+                {tab === 'emojis' &&
+                  EMOJIS.map((item) => (
+                    <li key={item.id} className={styles.item} aria-label={`${item.label}, Coming Soon`}>
+                      <span className={styles.pic}>
+                        <span className={styles.emoji} aria-hidden="true">
+                          {item.emoji}
+                        </span>
+                      </span>
+                      <span className={styles.name}>{item.label}</span>
+                      <span className={styles.soonPill}>Coming Soon</span>
+                    </li>
+                  ))}
+              </ul>
+            )
+          })()}
         </section>
 
         {/* After a buy: where to use it. */}
@@ -232,7 +294,11 @@ export function ShopWindow({
             <span>
               You got the <b>{justBought.label}</b>!
             </span>
-            <button type="button" className={styles.toastBtn} onClick={justBought.kind === 'furniture' ? onDecorate : onDressUp}>
+            <button
+              type="button"
+              className={styles.toastBtn}
+              onClick={() => (justBought.kind === 'furniture' ? onDecorate(justBought.id) : onDressUp())}
+            >
               {justBought.kind === 'furniture' ? 'Place it' : 'Wear it'}
             </button>
             <button type="button" className={styles.toastClose} aria-label="Close" onClick={() => setJustBought(null)}>

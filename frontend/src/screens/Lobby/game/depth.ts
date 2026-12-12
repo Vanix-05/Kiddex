@@ -31,8 +31,8 @@ export function sortDepth(items: readonly DepthItem[], diag: boolean) {
   for (let i = 0; i < n; i++) {
     const it = items[i]
     if (diag) {
-      left[i] = it.x0 - it.y1 - 2.4
-      right[i] = it.x1 - it.y0 + 2.4
+      left[i] = it.x0 - it.y1 - 3.6
+      right[i] = it.x1 - it.y0 + 3.6
       key[i] = it.x0 + it.x1 + it.y0 + it.y1
     } else {
       left[i] = it.x0 - 1.6

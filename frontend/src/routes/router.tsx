@@ -74,6 +74,11 @@ export const router = createBrowserRouter([
             path: paths.healthCenter,
             lazy: () => import('../screens/HealthCenter/HealthCenterScreen').then((m) => ({ Component: m.HealthCenterScreen })),
           },
+          // The Space Center (interactive paper-cut cutscene): its own download.
+          {
+            path: paths.spaceCenter,
+            lazy: () => import('../screens/SpaceCenter/SpaceCenterScreen').then((m) => ({ Component: m.SpaceCenterScreen })),
+          },
         ],
       },
 
@@ -175,6 +180,11 @@ export const router = createBrowserRouter([
             {
               path: '/dev/health-center',
               lazy: () => import('../screens/HealthCenter/DevHealthCenterScreen').then((m) => ({ Component: m.DevHealthCenterScreen })),
+            },
+            // The Space Center interactive paper-cut cutscene without login (?start=1 begins right away).
+            {
+              path: '/dev/space-center',
+              lazy: () => import('../screens/SpaceCenter/DevSpaceCenterScreen').then((m) => ({ Component: m.DevSpaceCenterScreen })),
             },
             {
               path: '/dev/play/:gameId',

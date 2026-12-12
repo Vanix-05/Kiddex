@@ -88,11 +88,17 @@ export function drawLockerFloor({ proj, layers }: Scene): Container {
   return view
 }
 
+export interface WallLightViews {
+  view: Container
+  setLights: (on: boolean) => void
+}
+
 /** Cream striped walls with wood trim, top thickness cap, and a frosted arched left window. */
-export function drawLockerWalls({ proj, layers }: Scene): Container {
+export function drawLockerWalls({ proj, layers }: Scene): WallLightViews {
   const { P, unit: U } = proj
   const view = new Container()
   const t = 0.22
+  let nightGlass: Container | null = null
 
   for (const side of ['left', 'back'] as const) {
     const wall = new Container()
@@ -119,10 +125,26 @@ export function drawLockerWalls({ proj, layers }: Scene): Container {
     wall.addChild(g)
 
     if (side === 'left') {
-      drawFrostedArchedWindow(wall, U)
+      nightGlass = drawFrostedArchedWindow(wall, U)
     }
     view.addChild(wall)
   }
+
+  // Soft evening moonlight beams cast across the wood floor from the arched window when lights are off.
+  const moonBeams = new Graphics()
+  const { y0, y1 } = LOCKER_WINDOW
+  const yMid = (y0 + y1) / 2
+  const beamEndX = 4.6
+  for (const [ya, yb] of [
+    [y0 + 0.12, yMid - 0.08],
+    [yMid + 0.08, y1 - 0.12],
+  ]) {
+    moonBeams
+      .poly(flat(P(0.05, ya), P(beamEndX, ya + 0.35), P(beamEndX, yb + 0.35), P(0.05, yb)))
+      .fill({ color: 0x7b98ec, alpha: 0.16 })
+  }
+  moonBeams.visible = false
+  layers.fx.addChildAt(moonBeams, 0)
 
   const caps = new Graphics()
   const stroke = { width: 2.2, color: OUTLINE, join: 'round' } as const
@@ -150,10 +172,17 @@ export function drawLockerWalls({ proj, layers }: Scene): Container {
 
   view.addChild(caps)
   layers.walls.addChild(view)
-  return view
+
+  return {
+    view,
+    setLights: (on: boolean) => {
+      if (nightGlass) nightGlass.visible = !on
+      moonBeams.visible = !on
+    },
+  }
 }
 
-function drawFrostedArchedWindow(wall: Container, U: number) {
+function drawFrostedArchedWindow(wall: Container, U: number): Container {
   const { y0, y1, z0, z1 } = LOCKER_WINDOW
   const uLeft = (LOCKER_RD - y1) * U
   const w = (y1 - y0) * U
@@ -188,25 +217,50 @@ function drawFrostedArchedWindow(wall: Container, U: number) {
     .closePath()
     .fill({ color: 0xffffff, alpha: 0.45 })
 
-  g.rect(cx - 2.5, springY - rInner, 5, -(springY - rInner) - z0)
+  const nightGlass = new Container()
+  const ng = new Graphics()
+  ng.moveTo(cx - rInner, -z0)
+    .lineTo(cx - rInner, springY)
+    .arc(cx, springY, rInner, Math.PI, 0)
+    .lineTo(cx + rInner, -z0)
+    .closePath()
+    .fill(0x3b589d)
+  ng.rect(cx - rInner, springY + 4, rInner * 2, -(springY + 4) - z0).fill({ color: 0x5575c4, alpha: 0.55 })
+  ng.moveTo(cx - rInner + 8, -z0 - 12)
+    .lineTo(cx + 4, springY - rInner + 16)
+    .lineTo(cx + 16, springY - rInner + 20)
+    .lineTo(cx - rInner + 22, -z0 - 8)
+    .closePath()
+    .fill({ color: 0xc2d5ff, alpha: 0.32 })
+  nightGlass.addChild(ng)
+  nightGlass.visible = false
+  wall.addChild(g, nightGlass)
+
+  const mullions = new Graphics()
+  mullions
+    .rect(cx - 2.5, springY - rInner, 5, -(springY - rInner) - z0)
     .fill(0xc98444)
     .stroke({ width: 1.6, color: OUTLINE })
-  g.rect(cx - rInner, springY + 3, rInner * 2, 5)
+  mullions
+    .rect(cx - rInner, springY + 3, rInner * 2, 5)
     .fill(0xc98444)
     .stroke({ width: 1.6, color: OUTLINE })
 
-  g.moveTo(cx - rInner, -z0)
+  mullions
+    .moveTo(cx - rInner, -z0)
     .lineTo(cx - rInner, springY)
     .arc(cx, springY, rInner, Math.PI, 0)
     .lineTo(cx + rInner, -z0)
     .closePath()
     .stroke({ width: 2, color: OUTLINE, join: 'round' })
 
-  g.roundRect(cx - rOuter - 5, -z0, rOuter * 2 + 10, 7, 3)
+  mullions
+    .roundRect(cx - rOuter - 5, -z0, rOuter * 2 + 10, 7, 3)
     .fill(0xd69354)
     .stroke({ width: 2.2, color: OUTLINE })
 
-  wall.addChild(g)
+  wall.addChild(mullions)
+  return nightGlass
 }
 
 export interface LockerViews {
@@ -822,10 +876,11 @@ function drawOpenVentedDoor(
 /** Downloaded furniture pictures (shared by every room). */
 const furnitureTextures = new Map<FurnitureId, Texture>()
 
-/** Starts downloading every furniture picture (the room draws a piece once its picture is in). */
-export function preloadFurnitureArt(): Promise<void> {
+/** Downloads the requested (or starter) furniture pictures (others lazy-load on demand). */
+export function preloadFurnitureArt(ids: readonly FurnitureId[] = ['rug', 'stool']): Promise<void> {
+  const unique = [...new Set(ids)]
   return Promise.all(
-    (Object.keys(FURNITURE_ART) as FurnitureId[]).map((id) =>
+    unique.map((id) =>
       furnitureTextures.has(id)
         ? undefined
         : Assets.load<Texture>(FURNITURE_ART[id]).then((t) => void furnitureTextures.set(id, t)),
@@ -834,8 +889,9 @@ export function preloadFurnitureArt(): Promise<void> {
 }
 
 /**
- * One piece of furniture: its Gemini picture, as wide on screen as its floor footprint,
- * standing on the footprint's front corner. Flipped (turn 1) it's mirrored left-right.
+ * One piece of furniture: its artwork, as wide on screen as its floor footprint,
+ * standing on the footprint's front corner (or elevated along the back walls for
+ * hanging pieces). Flipped (turn 1) it's mirrored left-right.
  */
 export function drawFurnitureGraphic(
   proj: Projection,
@@ -844,28 +900,39 @@ export function drawFurnitureGraphic(
 ): Container {
   const view = new Container()
   view.alpha = options?.alpha ?? 1
+  const def = FURNITURE_CATALOG[item.id]
+  const wallZ = def.wallZ ?? 0
   const b = furnitureBounds(item)
   const { P } = proj
-  const corners = [P(b.x0, b.y0), P(b.x1, b.y0), P(b.x1, b.y1), P(b.x0, b.y1)]
+  const corners = [P(b.x0, b.y0, wallZ), P(b.x1, b.y0, wallZ), P(b.x1, b.y1, wallZ), P(b.x0, b.y1, wallZ)]
   const left = Math.min(...corners.map((c) => c[0]))
   const right = Math.max(...corners.map((c) => c[0]))
+  const top = Math.min(...corners.map((c) => c[1]))
   const bottom = Math.max(...corners.map((c) => c[1]))
-  const rug = FURNITURE_CATALOG[item.id].kind === 'rug'
+  const centerX = (left + right) / 2
+  const centerY = (top + bottom) / 2
+  const rug = def.kind === 'rug'
 
-  // A soft floor shadow under solid pieces.
-  if (!rug) {
+  // A soft floor shadow under floor-standing solid pieces.
+  if (!rug && wallZ === 0) {
     const g = new Graphics()
-    g.poly(flat(...corners.map(([x, y]) => [x, y + 2] as [number, number]))).fill({ color: 0x4a2c17, alpha: 0.12 })
+    g.poly(flat(...corners.map(([x, y]) => [x, y + 1.5] as [number, number]))).fill({ color: 0x4a2c17, alpha: 0.12 })
     view.addChild(g)
   }
 
   const place = (tex: Texture) => {
     const sprite = new Sprite(tex)
-    const width = (right - left) * (rug ? 1.02 : 1.08)
-    const scale = width / tex.width
-    sprite.anchor.set(0.5, 1)
-    sprite.scale.set(item.turn === 1 ? -scale : scale, scale)
-    sprite.position.set((left + right) / 2, bottom + (rug ? tex.height * scale * 0.04 : 2))
+    if (rug) {
+      const scale = ((right - left) * 1.02) / tex.width
+      sprite.anchor.set(0.5, 0.5)
+      sprite.scale.set(item.turn === 1 ? -scale : scale, scale)
+      sprite.position.set(centerX, centerY)
+    } else {
+      const scale = ((right - left) * 1.04) / tex.width
+      sprite.anchor.set(0.5, 1)
+      sprite.scale.set(item.turn === 1 ? -scale : scale, scale)
+      sprite.position.set(centerX, bottom + 1)
+    }
     view.addChild(sprite)
   }
   const tex = furnitureTextures.get(item.id)
@@ -882,16 +949,17 @@ export function drawPlacementFootprint(
   proj: Projection,
   bounds: LockerRect,
   kind: 'valid' | 'invalid' | 'selected',
+  z = 0,
 ) {
   const { P } = proj
   const corners = [
-    P(bounds.x0, bounds.y0),
-    P(bounds.x1, bounds.y0),
-    P(bounds.x1, bounds.y1),
-    P(bounds.x0, bounds.y1),
+    P(bounds.x0, bounds.y0, z),
+    P(bounds.x1, bounds.y0, z),
+    P(bounds.x1, bounds.y1, z),
+    P(bounds.x0, bounds.y1, z),
   ]
-  const color = kind === 'invalid' ? 0xef5b50 : kind === 'selected' ? 0xffcf40 : 0x57c77f
-  const fillAlpha = kind === 'selected' ? 0.2 : 0.34
+  const color = kind === 'invalid' ? 0xef5b50 : kind === 'selected' ? 0xf5b731 : 0x2ec4b6
+  const fillAlpha = kind === 'selected' ? 0.2 : 0.28
   g.poly(flat(...corners))
     .fill({ color, alpha: fillAlpha })
     .stroke({ width: 3, color, join: 'round' })
@@ -904,13 +972,15 @@ export function drawPlacementFootprint(
 
 export function furnitureHitPolygon(proj: Projection, item: PlacedFurniture): Polygon {
   const { P } = proj
+  const def = FURNITURE_CATALOG[item.id]
+  const z0 = def.wallZ ?? 0
+  const h = def.hitH ?? (def.kind === 'rug' ? 3 : 27)
   const b = furnitureBounds(item)
-  const h = FURNITURE_CATALOG[item.id].kind === 'rug' ? 4 : item.id === 'bookshelf' || item.id === 'plant' ? 48 : 34
-  const pad = 0.08
+  const pad = 0.06
   const corners: [number, number][] = []
   for (const x of [b.x0 - pad, b.x1 + pad]) {
     for (const y of [b.y0 - pad, b.y1 + pad]) {
-      for (const z of [0, h]) corners.push(P(x, y, z))
+      for (const z of [z0, z0 + h]) corners.push(P(x, y, z))
     }
   }
   return new Polygon(convexHull(corners).flat())

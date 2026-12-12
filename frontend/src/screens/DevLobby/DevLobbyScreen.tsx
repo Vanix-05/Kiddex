@@ -87,6 +87,7 @@ export function DevLobbyScreen() {
       dressUpBack={params.get('back') === 'healthCenter' ? { label: 'Health Center', go: () => navigate('/dev/health-center?done') } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(params.has('hc') ? '/dev/health-center?done' : '/dev/health-center')
+        if (id === 'spaceCenter') navigate('/dev/space-center')
       }}
       onPlay={(game, from) => navigate(`/dev/play/${game}?from=${from}&lesson=${data.mission.lessonId ?? ''}`)}
       onAllGames={() => navigate('/dev/all-games')}

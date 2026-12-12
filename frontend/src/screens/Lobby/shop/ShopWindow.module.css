@@ -146,11 +146,78 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  gap: 10px;
+  padding: 14px 16px 16px;
   border: 2.5px solid var(--color-card-border);
   border-radius: 22px;
   background: #fff8ea;
   box-shadow: 0 6px 0 var(--color-lobby-shadow);
+}
+
+.roomFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: thin;
+}
+
+.categoryChips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.filterDivider {
+  width: 2px;
+  height: 22px;
+  background: #e2cfb0;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+.filterChip {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filterChip[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--color-button-bg-hover, #ffa74d) 0%, var(--color-button-bg, #f48c32) 100%);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--color-button-border, #c46d1c);
+}
+
+.ownedChip[aria-pressed='true'] {
+  background: #57b883;
+  border-color: #3f8a61;
+  color: #fff;
+  box-shadow: 0 2px 0 #3f8a61;
+}
+
+.emptyCatalog {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #7c6751;
 }
 
 .items {
@@ -527,8 +594,15 @@
   }
 
   .catalogFrame {
-    padding: 10px;
+    gap: 6px;
+    padding: 8px 10px 10px;
     border-radius: 18px;
+  }
+
+  .filterChip {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .items {

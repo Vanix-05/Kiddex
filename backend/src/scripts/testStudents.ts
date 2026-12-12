@@ -427,7 +427,7 @@ function shopChecks() {
   }
   const front = fs.readFileSync(shopFile, "utf8");
   const frontItems = Object.fromEntries(
-    [...front.matchAll(/^\s*(\w+): \{ id: '(\w+)'[^}]*?kind: '(\w+)'(?:, stars: (\d+))?(?:, level: (\d+))?/gm)].map((m) => [
+    [...front.matchAll(/^\s*'?([\w-]+)'?:\s*\{\s*id:\s*'([\w-]+)'[^}]*?kind:\s*'(\w+)'(?:,\s*stars:\s*(\d+))?(?:,\s*level:\s*(\d+))?/gm)].map((m) => [
       m[1],
       { kind: m[3], ...(m[4] ? { stars: Number(m[4]) } : {}), ...(m[5] ? { level: Number(m[5]) } : {}) },
     ]),

@@ -300,9 +300,9 @@ export const ISLAND_LANDMARKS: readonly IslandLandmark[] = [
     hitRadius: 60,
     focusTitle: 'Astronomy & Sky Observation',
     topics: ['Sun', 'Moon', 'Earth', 'Planets', 'Sky observation'],
-    comingSoon: true,
-    actionKind: 'games',
-    actionLabel: 'Practice in All Games',
+    comingSoon: false,
+    actionKind: 'building',
+    actionLabel: 'Go inside',
   },
 
   // ---- LOWER-RIGHT WATERFRONT ----

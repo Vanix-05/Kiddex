@@ -87,6 +87,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
       dressUpBack={fromHealthCenter ? { label: 'Health Center', go: () => navigate(paths.healthCenter) } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(paths.healthCenter)
+        if (id === 'spaceCenter') navigate(paths.spaceCenter)
       }}
       onReady={onReady}
       onSaveLook={saveLook}

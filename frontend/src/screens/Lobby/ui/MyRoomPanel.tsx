@@ -1,3 +1,4 @@
+import { Lightbulb } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Companion, type Emotion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
@@ -10,6 +11,7 @@ import {
   FURNITURE_ORDER,
   cleanPlacedList,
   DEFAULT_PLACED_FURNITURE,
+  isFurnitureId,
   lockerStudentKey,
   readLockerRoomState,
   writeLockerRoomState,
@@ -25,7 +27,14 @@ import styles from './MyRoomPanel.module.css'
 import { RoomIcon } from './roomIcons'
 import { SnapshotCamera } from '../snapshot/SnapshotCamera'
 import { ShopWindow } from '../shop/ShopWindow'
-import { FURNITURE_ART, SHOP_ITEMS, canUseFurniture } from '../shop/shopItems'
+import {
+  FURNITURE_ART,
+  FURNITURE_CATEGORIES,
+  FURNITURE_CATEGORY_BY_ID,
+  SHOP_ITEMS,
+  canUseFurniture,
+  type FurnitureCategory,
+} from '../shop/shopItems'
 import { StatsWindow } from '../stats/StatsWindow'
 import type { StudentStats } from '../stats/studentStats'
 
@@ -114,11 +123,14 @@ export function MyRoomPanel({
   const dressUpBackRef = useRef(dressUpBack)
   const [decorateMode, setDecorateMode] = useState(false)
   const [trayExpanded, setTrayExpanded] = useState(true)
+  const [trayCategory, setTrayCategory] = useState<'all' | FurnitureCategory>('all')
+  const pendingPlaceIdRef = useRef<FurnitureId | null>(null)
   const [viewport, setViewport] = useState(measureViewport)
   const [decorateUi, setDecorateUi] = useState<DecorateSnapshot>({
     selectedId: null,
     placingId: null,
     placingTurn: 0,
+    placingValid: true,
     invalidReason: null,
   })
   const [canvasFailed, setCanvasFailed] = useState(false)
@@ -245,6 +257,7 @@ export function MyRoomPanel({
       {
         lessMotion: lessMotionRef.current,
         namesVisible: initial.namesVisible,
+        lightsOn: initial.lightsOn,
         initialPlaced: initial.placed,
         onArriveLocker: (id) => openLockerRef.current(id),
         onTapCharacter: () => {
@@ -293,7 +306,16 @@ export function MyRoomPanel({
   }, [roomState.namesVisible])
 
   useEffect(() => {
+    gameRef.current?.setLightsOn(roomState.lightsOn)
+  }, [roomState.lightsOn])
+
+  useEffect(() => {
     gameRef.current?.setDecorateMode(decorateMode)
+    if (decorateMode && pendingPlaceIdRef.current) {
+      const id = pendingPlaceIdRef.current
+      pendingPlaceIdRef.current = null
+      gameRef.current?.startPlacingItem(id)
+    }
   }, [decorateMode])
 
   const hasFloatingBar = decorateMode && Boolean(decorateUi.selectedId || decorateUi.placingId)
@@ -319,7 +341,7 @@ export function MyRoomPanel({
         })
       }
     } else {
-      game.setViewportInsets({ top: 46, right: 0, bottom: 0, left: 0 })
+      game.setViewportInsets({ top: 14, right: 8, bottom: 10, left: 8 })
     }
   }, [decorateMode, isCompactPhone, trayExpanded, hasFloatingBar, viewport.w, viewport.h, pictures])
 
@@ -390,6 +412,10 @@ export function MyRoomPanel({
     updateRoomState((prev) => ({ ...prev, namesVisible: !prev.namesVisible }))
   }
 
+  const toggleLights = () => {
+    updateRoomState((prev) => ({ ...prev, lightsOn: !prev.lightsOn }))
+  }
+
   const handleBuy = async (id: string) => {
     if (onBuy) await onBuy(id)
     else setDevOwned((prev) => (prev.includes(id) ? prev : [...prev, id]))
@@ -402,6 +428,13 @@ export function MyRoomPanel({
 
   // My Furniture: everything free, unlocked by level, or bought.
   const ownedOrdered = useMemo(() => FURNITURE_ORDER.filter(canUse), [canUse])
+  const filteredSideItems = useMemo(
+    () =>
+      trayCategory === 'all'
+        ? ownedOrdered
+        : ownedOrdered.filter((id) => FURNITURE_CATEGORY_BY_ID[id] === trayCategory),
+    [ownedOrdered, trayCategory],
+  )
   const placedIds = useMemo(() => new Set(roomState.placed.map((p) => p.id)), [roomState.placed])
 
   const handleTrayItemClick = (id: FurnitureId) => {
@@ -456,7 +489,13 @@ export function MyRoomPanel({
   }
 
   return (
-    <div className={styles.roomOverlay} role="dialog" aria-modal="true" aria-label="Locker">
+    <div
+      className={styles.roomOverlay}
+      data-lights-off={!roomState.lightsOn ? 'true' : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Locker"
+    >
       <div className={styles.stage} ref={stageRef}>
         {/* ---------- Layer 1: Angled 2D PixiJS Room, Furniture & Walkable Companion ---------- */}
         <div ref={canvasHostRef} className={styles.roomCanvas} />
@@ -497,6 +536,18 @@ export function MyRoomPanel({
                   <span className={styles.namesState}>{roomState.namesVisible ? 'On' : 'Off'}</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                className={`${styles.namesToggleBtn} ${styles.lightsToggleBtn}`}
+                aria-pressed={roomState.lightsOn}
+                aria-label={roomState.lightsOn ? 'Turn room lights off' : 'Turn room lights on'}
+                onClick={toggleLights}
+              >
+                <Lightbulb size={15} aria-hidden="true" />
+                <span>Lights</span>
+                <span className={`${styles.namesState} ${styles.lightsState}`}>{roomState.lightsOn ? 'On' : 'Off'}</span>
+              </button>
             </div>
 
             {decorateMode ? (
@@ -681,7 +732,16 @@ export function MyRoomPanel({
           >
             <button
               type="button"
-              className={styles.floatingBtn}
+              className={`${styles.floatingBtn} ${styles.floatingBtnCancel}`}
+              onClick={() => gameRef.current?.cancelSelectionOrPlacement()}
+            >
+              <span>✕</span>
+              <span>Cancel</span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.floatingBtn} ${styles.floatingBtnRotate}`}
               onClick={() => gameRef.current?.rotateActiveItem()}
             >
               <span>↻</span>
@@ -692,6 +752,7 @@ export function MyRoomPanel({
               <button
                 type="button"
                 className={`${styles.floatingBtn} ${styles.floatingBtnPrimary}`}
+                disabled={!decorateUi.placingValid}
                 onClick={() => gameRef.current?.confirmPlacement()}
               >
                 <span>✓</span>
@@ -706,15 +767,6 @@ export function MyRoomPanel({
                 <span>Store</span>
               </button>
             )}
-
-            <button
-              type="button"
-              className={styles.floatingBtn}
-              onClick={() => gameRef.current?.cancelSelectionOrPlacement()}
-            >
-              <span>✕</span>
-              <span>Cancel</span>
-            </button>
           </div>
         )}
 
@@ -782,8 +834,32 @@ export function MyRoomPanel({
                 <h2 className={styles.furnitureTitle}>My Furniture</h2>
               </div>
 
+              {ownedOrdered.length > 6 && (
+                <div className={styles.sidePanelFilters} role="group" aria-label="Filter My Furniture">
+                  <button
+                    type="button"
+                    className={styles.sideFilterChip}
+                    aria-pressed={trayCategory === 'all'}
+                    onClick={() => setTrayCategory('all')}
+                  >
+                    All
+                  </button>
+                  {FURNITURE_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={styles.sideFilterChip}
+                      aria-pressed={trayCategory === cat.id}
+                      onClick={() => setTrayCategory(cat.id)}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className={styles.sidePanelList} role="list">
-                {ownedOrdered.map((id) => {
+                {filteredSideItems.map((id) => {
                   const isPlaced = placedIds.has(id)
                   const isSelected = decorateUi.selectedId === id
                   const isPlacing = decorateUi.placingId === id
@@ -897,10 +973,17 @@ export function MyRoomPanel({
             level={progress.level}
             owned={owned}
             onBuy={handleBuy}
-            onDecorate={() => {
+            onDecorate={(itemId) => {
               setSubModal(null)
               setTrayExpanded(true)
-              setDecorateMode(true)
+              if (itemId && isFurnitureId(itemId)) pendingPlaceIdRef.current = itemId
+              if (decorateMode) {
+                const id = pendingPlaceIdRef.current
+                pendingPlaceIdRef.current = null
+                if (id) gameRef.current?.startPlacingItem(id)
+              } else {
+                setDecorateMode(true)
+              }
             }}
             onDressUp={() => {
               setSubModal(null)

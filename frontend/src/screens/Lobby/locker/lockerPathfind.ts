@@ -41,7 +41,8 @@ function buildGrid(extraSolids: readonly LockerRect[], doors: LockerDoorState): 
 
 function nearestFreeCell(grid: Uint8Array, i: number, j: number): number | null {
   if (!grid[j * COLS + i]) return j * COLS + i
-  for (let r = 1; r < 32; r++) {
+  const maxR = Math.max(COLS, ROWS)
+  for (let r = 1; r < maxR; r++) {
     for (let dj = -r; dj <= r; dj++) {
       for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue

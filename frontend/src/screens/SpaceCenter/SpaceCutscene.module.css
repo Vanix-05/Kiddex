@@ -1,0 +1,584 @@
+/*
+ * KIDDEX Space Center — 16:9 Paper-Cut Storybook Theater
+ * Matches KIDDEX cream pills, warm brown ink borders, deep navy-lavender space tones,
+ * and scales cleanly across desktop and landscape phone viewports.
+ */
+
+.backdrop {
+  --space-ink: var(--color-card-border, #5c3a21);
+  --space-cream: var(--color-card-bg, #fff7e6);
+  --space-gold: #ffd966;
+  --space-navy: #141a33;
+  --space-plum: #2c244f;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, #242b52 0%, #141931 65%, #0c1020 100%);
+  color: #fffaf0;
+  font-family: var(--font-body);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stageViewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1360px;
+  height: 765px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #131830;
+  box-shadow: 0 24px 60px rgba(4, 6, 18, 0.72), 0 0 0 3px rgba(255, 226, 150, 0.25);
+}
+
+.sceneSlot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sceneRoot,
+.cameraRig,
+.videoLayer,
+.foregroundFrame,
+.twinkleField,
+.spiralHighlight {
+  position: absolute;
+  inset: 0;
+}
+
+.cameraRig {
+  will-change: transform;
+}
+
+.layerFill,
+.frameImg,
+.openingVideo,
+.layerSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.layerFill,
+.frameImg,
+.openingVideo {
+  object-fit: cover;
+}
+
+.foregroundFrame {
+  pointer-events: none;
+  filter: drop-shadow(0 16px 26px rgba(8, 10, 28, 0.68));
+  will-change: transform, opacity;
+}
+
+.spiralHighlight {
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.twinkleField {
+  pointer-events: none;
+}
+
+.twinkleStar {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 8px rgba(255, 224, 128, 0.75));
+}
+
+.orionMarker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+
+.orionRingOuter {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3px dashed #ffe68d;
+  background: radial-gradient(circle, rgba(255, 232, 140, 0.44) 0%, rgba(255, 210, 96, 0.14) 55%, transparent 72%);
+  box-shadow: 0 0 28px rgba(255, 224, 118, 0.75);
+}
+
+.orionRingInner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff6c2;
+  box-shadow: 0 0 22px 8px rgba(255, 218, 104, 0.92);
+}
+
+.orionLabel {
+  position: absolute;
+  top: -42px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 2.5px solid var(--space-ink);
+  background: var(--space-cream);
+  color: var(--space-ink);
+  font: 700 15px/1.1 var(--font-display);
+  white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(36, 22, 12, 0.45);
+}
+
+/* Smooth full-stage iris expansion anchored cleanly at Orion Arm */
+.solarPortalFull {
+  position: absolute;
+  inset: 0;
+  transform-origin: 57.8% 60.9%;
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+  -webkit-mask-image: radial-gradient(circle at 57.8% 60.9%, #000 58%, rgba(0, 0, 0, 0.75) 80%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: radial-gradient(circle at 57.8% 60.9%, #000 58%, rgba(0, 0, 0, 0.75) 80%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+.sunGlow {
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 132, 0.58) 0%, rgba(255, 198, 92, 0.22) 48%, transparent 72%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.planetReticle {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 4px solid #fff3b0;
+  background: radial-gradient(circle, rgba(255, 240, 175, 0.22) 0%, transparent 68%);
+  pointer-events: none;
+}
+
+.planetSpotlight {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 136px;
+  padding-left: 190px;
+  background: radial-gradient(circle at 58% 42%, rgba(21, 25, 58, 0.34) 0%, rgba(12, 16, 36, 0.72) 80%);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.planetHero {
+  position: relative;
+  width: 340px;
+  height: 340px;
+  display: grid;
+  place-items: center;
+}
+
+.planetAura {
+  position: absolute;
+  inset: -65px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.planetCutoutImg {
+  position: relative;
+  width: 340px;
+  height: 340px;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(8, 10, 26, 0.65));
+  will-change: transform;
+}
+
+.planetNameCard {
+  position: relative;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 3px solid var(--space-ink);
+  background: var(--space-cream);
+  color: var(--space-ink);
+  box-shadow: 0 6px 0 rgba(20, 14, 10, 0.45);
+}
+
+.planetStepPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e7defa;
+  border: 2px solid var(--space-ink);
+  font: 700 13px/1 var(--font-display);
+}
+
+.planetNameTitle {
+  font: 800 25px/1 var(--font-display);
+}
+
+.planetSubPill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffe9aa;
+  border: 2px solid #c99638;
+  font: 700 14px/1 var(--font-display);
+}
+
+/* Guides: Astronaut narrator & Kitty companion (strict 1:1 original proportions) */
+.guidePair {
+  position: absolute;
+  left: 42px;
+  bottom: 164px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 8;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.guidePairCompact {
+  transform: scale(0.88);
+  transform-origin: bottom left;
+}
+
+.guideAstro {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  filter: drop-shadow(0 14px 20px rgba(8, 10, 28, 0.62));
+  will-change: transform;
+}
+
+.guideKitty {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin-left: -32px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 12px 18px rgba(8, 10, 28, 0.58));
+  will-change: transform;
+}
+
+.guideImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.speakGlow {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 144, 0.48) 0%, transparent 70%);
+  animation: pulseSpeak 1.1s ease-in-out infinite;
+}
+
+@keyframes pulseSpeak {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.completeHeader {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 9;
+}
+
+.completeBadge {
+  display: inline-block;
+  padding: 9px 24px;
+  border-radius: 999px;
+  border: 3px solid var(--space-ink);
+  background: var(--space-cream);
+  color: var(--space-ink);
+  font: 800 19px/1.1 var(--font-display);
+  box-shadow: 0 5px 0 rgba(16, 12, 8, 0.45);
+}
+
+.hudTop {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.hudGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.pillBtn,
+.chapterBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 3px solid var(--space-ink);
+  background: var(--space-cream);
+  color: var(--space-ink);
+  font: 700 15px/1 var(--font-display);
+  box-shadow: 0 4px 0 rgba(18, 12, 8, 0.45);
+}
+
+.pillBtn {
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.pillBtn:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.pillBtn:active {
+  transform: translateY(2px);
+}
+
+.pillBtnSoundOn {
+  background: #ffe89e;
+}
+
+.chapterBadge {
+  background: rgba(255, 247, 230, 0.94);
+  font-size: 14px;
+}
+
+.hudBottom {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.subtitleCard {
+  max-width: 980px;
+  width: 100%;
+  padding: 13px 22px;
+  border-radius: 22px;
+  border: 3px solid var(--space-ink);
+  background: rgba(255, 248, 232, 0.96);
+  color: var(--space-ink);
+  box-shadow: 0 6px 0 rgba(14, 10, 8, 0.5);
+  text-align: center;
+  pointer-events: auto;
+  transition: opacity 0.25s ease;
+}
+
+.subtitleSpeaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e7defa;
+  border: 2px solid var(--space-ink);
+  font: 800 13px/1 var(--font-display);
+  vertical-align: middle;
+}
+
+.subtitleText {
+  font: 600 19px/1.38 var(--font-body);
+  vertical-align: middle;
+}
+
+.controlStrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.ctrlBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 2.5px solid var(--space-ink);
+  background: rgba(255, 247, 230, 0.94);
+  color: var(--space-ink);
+  font: 700 13px/1 var(--font-display);
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(14, 10, 8, 0.45);
+}
+
+.ctrlBtn:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.ctrlBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.progressPips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 2.5px solid var(--space-ink);
+  background: rgba(20, 26, 51, 0.78);
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 245, 214, 0.7);
+  background: rgba(255, 255, 255, 0.25);
+  padding: 0;
+  cursor: pointer;
+}
+
+.pipDone {
+  background: #d8b4ff;
+}
+
+.pipActive {
+  width: 24px;
+  border-radius: 999px;
+  background: #ffe074;
+  border-color: #fff;
+}
+
+.overlayDim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(27, 32, 66, 0.62) 0%, rgba(11, 14, 30, 0.84) 100%);
+  z-index: 30;
+}
+
+.storyCard {
+  max-width: 640px;
+  width: 100%;
+  padding: 28px 32px;
+  border-radius: 30px;
+  border: 4px solid var(--space-ink);
+  background: var(--space-cream);
+  color: var(--space-ink);
+  text-align: center;
+  box-shadow: 0 14px 0 rgba(18, 12, 8, 0.5), 0 26px 48px rgba(0, 0, 0, 0.55);
+}
+
+.cardTag {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--space-ink);
+  background: #e7defa;
+  font: 700 13px/1 var(--font-display);
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  margin: 0 0 10px;
+  font: 800 32px/1.12 var(--font-display);
+}
+
+.cardLead {
+  margin: 0 0 20px;
+  font: 600 17px/1.45 var(--font-body);
+  color: #6b4e38;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 3px solid var(--space-ink);
+  font: 800 16px/1 var(--font-display);
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--color-game-shadow, rgba(70, 42, 20, 0.45));
+}
+
+.primaryBtn {
+  background: #ffb347;
+  color: var(--space-ink);
+}
+
+.primaryBtn:hover {
+  background: #ffc266;
+}
+
+.secondaryBtn {
+  background: #ffffff;
+  color: var(--space-ink);
+}
+
+.secondaryBtn:hover {
+  background: #fff4df;
+}
+
+.pillBtn:focus-visible,
+.ctrlBtn:focus-visible,
+.primaryBtn:focus-visible,
+.secondaryBtn:focus-visible,
+.pip:focus-visible {
+  outline: 3px solid #ffe074;
+  outline-offset: 2px;
+}

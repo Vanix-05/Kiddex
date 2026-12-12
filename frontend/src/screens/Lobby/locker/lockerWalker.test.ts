@@ -1,17 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_PLACED_FURNITURE,
+  FURNITURE_CATALOG,
+  FURNITURE_ORDER,
   STARTER_OWNED_FURNITURE,
   canPlaceFurniture,
+  clampFurnitureCenter,
   cleanPlacedList,
+  furnitureBounds,
   nextTurn,
   rotatedSize,
   findFitSpot,
   lockerStudentKey,
   readLockerRoomState,
+  snapCoord,
   solidFurnitureRects,
   writeLockerRoomState,
 } from './lockerFurniture'
+import { furnitureHitPolygon } from './drawLockerRoom'
+import { sortDepth } from '../game/depth'
+import { makeProjection } from '../game/projection'
+import { LAMP_PROFILES, computeDirectionalShadows, resolveLampSources } from './lockerLighting'
+import { FURNITURE_ITEMS } from '../shop/shopItems'
 import { findLockerPath } from './lockerPathfind'
 import {
   LOCKER_DOORS,
@@ -54,8 +64,11 @@ describe('Locker room geometry & collision', () => {
   })
 
   it('blocks perimeter walls, the locker body, and open doors (unblocking door swing only when closed)', () => {
+    expect(LOCKER_RW).toBe(14)
+    expect(LOCKER_RD).toBe(14)
     expect(insideLockerFloor(-0.2, 5)).toBe(false)
-    expect(insideLockerFloor(10.2, 5)).toBe(false)
+    expect(insideLockerFloor(LOCKER_RW + 0.2, 5)).toBe(false)
+    expect(isLockerFree(12.2, 12.2)).toBe(true)
     expect(isLockerFree(0.1, 5)).toBe(false)
     expect(isLockerFree(LOCKER_RW - 0.1, 5)).toBe(false)
     expect(isLockerFree(5, 0.1)).toBe(false)
@@ -164,12 +177,14 @@ describe('Decorate furniture placement & per-student persistence', () => {
         { id: 'rug', x: 5.0, y: 5.5, turn: 0 },
       ],
       namesVisible: false,
+      lightsOn: false,
     })
 
     const loadedAna = readLockerRoomState(keyAna)
     const loadedBen = readLockerRoomState(keyBen)
 
     expect(loadedAna.namesVisible).toBe(false)
+    expect(loadedAna.lightsOn).toBe(false)
     expect(loadedAna.owned).toContain('rug')
     expect(loadedAna.placed).toEqual([
       { id: 'stool', x: 7.5, y: 4.5, turn: 1 },
@@ -178,6 +193,7 @@ describe('Decorate furniture placement & per-student persistence', () => {
 
     // Student Ben remains completely isolated with starter defaults
     expect(loadedBen.namesVisible).toBe(true)
+    expect(loadedBen.lightsOn).toBe(true)
     expect(loadedBen.placed).toEqual(DEFAULT_PLACED_FURNITURE)
   })
 })
@@ -242,9 +258,115 @@ describe('Furniture from the server', () => {
     expect(cleanPlacedList(null)).toBeNull()
   })
 
-  it('flipping a piece swaps its footprint', () => {
+  it('flipping a piece swaps its footprint and clamping stays inside room boundaries', () => {
     expect(nextTurn(0)).toBe(1)
     expect(nextTurn(1)).toBe(0)
-    expect(rotatedSize('bench', 1)).toEqual({ w: 0.9, d: 1.9 })
+    expect(rotatedSize('bench', 1)).toEqual({ w: 1.52, d: 0.72 })
+
+    const clamped = clampFurnitureCenter('bench', 0, -5, 25)
+    const box = furnitureBounds({ id: 'bench', x: clamped.x, y: clamped.y, turn: 0 })
+    expect(box.x0).toBeGreaterThanOrEqual(0.07)
+    expect(box.y1).toBeLessThanOrEqual(LOCKER_RD - 0.07)
+  })
+
+  it('keeps resized 80% footprints, aspect ratios, hitboxes, wallZ, and grid snapping consistent across all 58 items', () => {
+    const proj = makeProjection('diag')
+    const ids = Object.keys(FURNITURE_CATALOG) as Array<keyof typeof FURNITURE_CATALOG>
+    expect(ids).toHaveLength(58)
+
+    // Verify spot-checked aspect ratios (w / d) and proportional hitH reductions
+    expect(FURNITURE_CATALOG.rug.w / FURNITURE_CATALOG.rug.d).toBeCloseTo(2.6 / 1.9, 6)
+    expect(FURNITURE_CATALOG['room-cream-loveseat'].w / FURNITURE_CATALOG['room-cream-loveseat'].d).toBeCloseTo(1.05 / 1.95, 6)
+    expect(FURNITURE_CATALOG['room-mushroom-desk-lamp'].w).toBeCloseTo(0.78 * 0.8, 6)
+    expect(FURNITURE_CATALOG['room-hanging-pothos'].wallZ).toBe(74)
+    expect(FURNITURE_CATALOG['room-hanging-pothos'].placement).toBe('wall')
+    expect(FURNITURE_CATALOG['room-hanging-pothos'].hitH).toBe(42)
+    expect(FURNITURE_CATALOG['room-window-herb-box'].wallZ).toBe(34)
+    expect(FURNITURE_CATALOG['room-window-herb-box'].placement).toBe('wall')
+    expect(FURNITURE_CATALOG['room-window-herb-box'].hitH).toBe(30)
+
+    // Every item fits on the 14x14 grid, rotates cleanly, clamps to grid increments, and has valid 6-point hitbox
+    for (const id of ids) {
+      const def = FURNITURE_CATALOG[id]
+      expect(def.w).toBeGreaterThan(0.4)
+      expect(def.w).toBeLessThan(2.5)
+      expect(def.d).toBeGreaterThan(0.4)
+      expect(def.d).toBeLessThan(2.5)
+      const r0 = rotatedSize(id, 0)
+      const r1 = rotatedSize(id, 1)
+      expect(r1).toEqual({ w: r0.d, d: r0.w })
+
+      const snapped = clampFurnitureCenter(id, 0, snapCoord(6.13), snapCoord(7.88))
+      const poly = furnitureHitPolygon(proj, { id, x: snapped.x, y: snapped.y, turn: 0 })
+      expect(poly.points).toHaveLength(12)
+    }
+
+    // Dragging/moving near another piece detects collision accurately with resized bounds
+    const anchor = { id: 'stool' as const, x: 7.0, y: 7.0, turn: 0 as const }
+    expect(canPlaceFurniture({ id: 'plant', x: 7.375, y: 7.0, turn: 0 }, [anchor])).toBe(false)
+    expect(canPlaceFurniture({ id: 'plant', x: 8.0, y: 7.0, turn: 0 }, [anchor])).toBe(true)
+  })
+
+  it('depth-sorts characters correctly behind and in front of wide furniture', () => {
+    const benchView = { zIndex: 0 } as never
+    const behindKidView = { zIndex: 0 } as never
+    const frontKidView = { zIndex: 0 } as never
+    const items = [
+      { view: benchView, x0: 6.5, y0: 6.0, x1: 7.4, y1: 7.9 },
+      { view: behindKidView, x0: 5.8, y0: 6.5, x1: 6.2, y1: 6.9 },
+      { view: frontKidView, x0: 7.5, y0: 6.5, x1: 7.9, y1: 6.9 },
+    ]
+    sortDepth(items, true)
+    expect((behindKidView as { zIndex: number }).zIndex).toBeLessThan((benchView as { zIndex: number }).zIndex)
+    expect((frontKidView as { zIndex: number }).zIndex).toBeGreaterThan((benchView as { zIndex: number }).zIndex)
+  })
+
+  it('registers all 58 furniture catalog items with wall-mount and walkable rug rules', () => {
+    expect(FURNITURE_ORDER).toHaveLength(FURNITURE_ITEMS.length)
+    for (const item of FURNITURE_ITEMS) {
+      expect(FURNITURE_CATALOG[item.id as keyof typeof FURNITURE_CATALOG]).toBeDefined()
+    }
+
+    // Wall-mounted items hang along back walls only and stay walkable underneath.
+    expect(canPlaceFurniture({ id: 'room-hanging-pothos', x: 5.0, y: 5.0, turn: 0 }, [])).toBe(false)
+    expect(canPlaceFurniture({ id: 'room-hanging-pothos', x: 0.45, y: 4.2, turn: 0 }, [])).toBe(true)
+    expect(canPlaceFurniture({ id: 'room-window-herb-box', x: 5.0, y: 0.45, turn: 1 }, [])).toBe(true)
+    expect(findFitSpot('room-hanging-pothos', 0, [])).not.toBeNull()
+
+    const mixedSolids = solidFurnitureRects([
+      { id: 'room-hanging-pothos', x: 0.55, y: 4.2, turn: 0 },
+      { id: 'room-sunflower-round-rug', x: 5.0, y: 5.5, turn: 0 },
+      { id: 'room-rattan-reading-chair', x: 7.5, y: 5.5, turn: 0 },
+    ])
+    expect(mixedSolids).toHaveLength(1)
+  })
+
+  it('gives each lamp type distinct lighting and updates directional soft shadows dynamically', () => {
+    const proj = makeProjection('diag')
+    const profiles = Object.values(LAMP_PROFILES)
+    expect(new Set(profiles.map((p) => p.radiusTiles)).size).toBe(5)
+    expect(new Set(profiles.map((p) => p.glowHex)).size).toBe(5)
+    expect(LAMP_PROFILES['room-brass-reading-lamp'].beamForward).toBeGreaterThan(0)
+    expect(LAMP_PROFILES['room-capiz-floor-lamp'].radiusTiles).toBeGreaterThan(LAMP_PROFILES['room-mini-globe-lamp'].radiusTiles)
+
+    // Moving/previewing a lamp replaces its active light source instead of duplicating it.
+    const placed = [{ id: 'room-brass-reading-lamp' as const, x: 5.0, y: 5.0, turn: 0 as const }]
+    const movedSources = resolveLampSources(placed, {
+      item: { id: 'room-brass-reading-lamp', x: 7.0, y: 7.0, turn: 1 },
+      valid: true,
+    })
+    expect(movedSources).toHaveLength(1)
+    expect(movedSources[0].poolX).toBeLessThan(7.0)
+
+    const casters = [{ id: '__primary__', x: 7.0, y: 5.5, radius: 0.4, heightPx: 120 }]
+    const darkShadows = computeDirectionalShadows(casters, movedSources, false, proj)
+    const dayShadows = computeDirectionalShadows(casters, movedSources, true, proj)
+    expect(darkShadows).toHaveLength(1)
+    // Caster at y=5.5 casts shadow away from lamp at y=7.0 -> y < 5.5
+    expect(darkShadows[0].y).toBeLessThan(5.5)
+    expect(darkShadows[0].alpha).toBeGreaterThan(dayShadows[0].alpha)
+
+    // Removing all lamps immediately removes dynamic directional shadows.
+    expect(computeDirectionalShadows(casters, resolveLampSources([]), false, proj)).toEqual([])
   })
 })
