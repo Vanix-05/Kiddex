@@ -4,7 +4,7 @@ import { Printer } from 'lucide-react'
 import type { LevelTopic, StudentLevelsAnswer } from '../api/sectionsApi'
 import { playedLabel } from '../data/levels'
 import { packStatusText, shortDate } from '../data/reports'
-import { averageScore, recentLine, roughly, standingOf } from '../data/standing'
+import { averageScore, HELP_BELOW, recentLine, roughly, standingOf } from '../data/standing'
 import { useTeacher } from '../data/useTeacherData'
 import { Btn } from '../planner/ui'
 import styles from './StudentReport.module.css'
@@ -48,7 +48,7 @@ export function StudentReport({ data, topics }: { data: StudentLevelsAnswer; top
   const standing = standingOf(s.mastery)
   const avg = averageScore(topics)
   const rounds = topics.reduce((n, t) => n + t.roundCount, 0)
-  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < 50)
+  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < HELP_BELOW)
   return (
     <article className={styles.page}>
       <header className={styles.head}>
@@ -170,8 +170,8 @@ export function StudentReport({ data, topics }: { data: StudentLevelsAnswer; top
 
       <footer className={styles.foot}>
         <span>
-          <b>How to read this:</b> Doing well = 70% or more of recent answers right · Getting there = 50–69% · Needs help = under 50% ·
-          Just started = fewer than 8 answers. Recent = the last 20 answers in a lesson; a Buddy Help answer counts as half. These are
+          <b>How to read this</b> (DepEd grading descriptors, DO 15, s. 2026): Advancing = 90% or more of recent answers right ·
+          Benchmarking = 80–89% · Connecting = 75–79% · Developing = 65–74% · Emerging = under 65% (needs help) · Just started = fewer than 8 answers. Recent = the last 20 answers in a lesson; a Buddy Help answer counts as half. These are
           rule-based: the same answers always give the same result.
         </span>
         <span className={styles.private}>For the Teacher and the Student&rsquo;s parents only.</span>

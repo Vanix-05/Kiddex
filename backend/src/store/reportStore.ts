@@ -9,6 +9,7 @@ import type { GameId } from "../content/questionCard";
 import { prisma } from "../db/prisma";
 import { topicKeyOf } from "../games/levelPath";
 import { needsHelp, overallMastery, topicMastery, HELP_BELOW, type TopicMastery } from "../games/mastery";
+import { skillsByStudent, studentStanding, weakestSpot, type StudentSkill } from "../games/skills";
 import { cardCounts, doneOnTime, packDone, playableGames } from "../games/packs";
 import { phDay, phWeekDays } from "../games/streak";
 import { dueDateText } from "../sections/dueDate";
@@ -31,8 +32,8 @@ export interface ReportRound {
   countsForMission: boolean;
   /** The assignment's name, else the lesson title. */
   lesson: string;
-  /** Right / helped only, highest position first. */
-  answers: { position: number; right: boolean; helped: boolean }[];
+  /** Right / helped and the question's DepEd competency (or null) only, highest position first. */
+  answers: { position: number; right: boolean; helped: boolean; competencyId: string | null }[];
 }
 
 /** Newest first: by endedAt, then by when it was saved. */
@@ -65,13 +66,13 @@ export async function loadRounds(studentIds: readonly string[]): Promise<ReportR
     }),
     prisma.roundAnswer.findMany({
       where: { round: { studentId: { in: ids } } },
-      select: { roundId: true, position: true, right: true, helped: true },
+      select: { roundId: true, position: true, right: true, helped: true, question: { select: { competencyId: true } } },
     }),
   ]);
   const answersOf = new Map<string, ReportRound["answers"]>();
-  for (const { roundId, ...a } of answers) {
+  for (const { roundId, question, ...a } of answers) {
     const list = answersOf.get(roundId) ?? [];
-    list.push(a);
+    list.push({ ...a, competencyId: question?.competencyId ?? null });
     answersOf.set(roundId, list);
   }
   return rounds
@@ -225,13 +226,24 @@ export interface SectionProgress {
   };
   mastery: number | null;
   needHelpCount: number;
-  topics: { topic: string; lesson: string; percent: number | null; needHelp: number; played: number }[];
+  /** Mastery per DepEd competency (or per topic for questions without one), weakest first. */
+  topics: {
+    /** "Q2 · #11" or the English code; null for a topic. */
+    label: string | null;
+    /** The competency as a sentence, or the topic. */
+    topic: string;
+    lesson: string;
+    percent: number | null;
+    needHelp: number;
+    played: number;
+  }[];
   needHelp: {
     studentId: string;
     schoolId: string;
     buddy: string | null;
     buddyName: string | null;
     name: string | null;
+    /** Their weakest competency ("Q2 · #12 Rewrite improper fractions…") or topic. */
     topic: string;
     percent: number;
   }[];
@@ -312,26 +324,29 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
       }))
       .filter((d, i) => i < 5 || (d.count ?? 0) > 0);
 
-    // Mastery per Student per topic.
+    // Mastery per Student per DepEd competency (or topic, for questions without one).
+    const skillsOf = skillsByStudent(rounds);
     const topicsOf = topicsByStudent(rounds);
-    const overall = students.map((s) => overallMastery((topicsOf.get(s.id) ?? []).map((t) => t.mastery)));
+    const standingOf = (id: string) => studentStanding(topicsOf.get(id) ?? [], skillsOf.get(id) ?? []);
+    const overall = students.map((s) => standingOf(s.id).mastery);
 
-    // Per topic across the section: shown as written in the newest round of anyone.
-    const byTopic = new Map<string, { newest: StudentTopic; percents: number[]; played: number }>();
+    // Per competency across the section: shown with the lesson of anyone's newest round.
+    const bySkill = new Map<string, { newest: StudentSkill; percents: number[]; played: number }>();
     for (const s of students) {
-      for (const t of topicsOf.get(s.id) ?? []) {
-        const entry = byTopic.get(t.key) ?? { newest: t, percents: [], played: 0 };
+      for (const t of skillsOf.get(s.id) ?? []) {
+        const entry = bySkill.get(t.key) ?? { newest: t, percents: [], played: 0 };
         if (t.newestAt > entry.newest.newestAt) entry.newest = t;
         if (t.mastery.percent !== null) entry.percents.push(t.mastery.percent);
         entry.played++;
-        byTopic.set(t.key, entry);
+        bySkill.set(t.key, entry);
       }
     }
-    const topics = [...byTopic.values()]
+    const topics = [...bySkill.values()]
       .map(({ newest, percents, played }) => {
         const avgPercent = average(percents);
         return {
-          topic: newest.topic,
+          label: newest.label,
+          topic: newest.text,
           lesson: newest.lesson,
           percent: avgPercent === null ? null : Math.round(avgPercent),
           needHelp: percents.filter((p) => p < HELP_BELOW).length,
@@ -346,21 +361,19 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
         return a.percent - b.percent || a.topic.localeCompare(b.topic);
       });
 
-    // Who needs help, with their weakest topic.
+    // Who needs help, with their weakest competency.
     const needHelp = students
-      .filter((s) => needsHelp((topicsOf.get(s.id) ?? []).map((t) => t.mastery)))
+      .filter((s) => standingOf(s.id).needsHelp)
       .map((s) => {
-        const weakest = (topicsOf.get(s.id) ?? [])
-          .filter((t) => t.mastery.percent !== null)
-          .sort((a, b) => a.mastery.percent! - b.mastery.percent! || a.topic.localeCompare(b.topic))[0]!;
+        const weakest = weakestSpot(topicsOf.get(s.id) ?? [], skillsOf.get(s.id) ?? [])!;
         return {
           studentId: s.id,
           schoolId: showSchoolId(s.schoolId),
           buddy: s.buddy,
           buddyName: s.buddyName,
           name: s.name,
-          topic: weakest.topic,
-          percent: weakest.mastery.percent!,
+          topic: weakest.text,
+          percent: weakest.percent,
           sortId: s.schoolId,
         };
       })

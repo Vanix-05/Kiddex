@@ -87,8 +87,8 @@ export function Pills<T extends string>({
   )
 }
 
-/** Mastery color: red below 50%, yellow below 70%, green from 70%. */
-const masteryTone =(percent: number) => (percent < 50 ? 'red' : percent < 70 ? 'yellow' : 'green')
+/** Mastery color (DepEd cut-offs): red below 65% (Emerging), yellow below 80%, green from 80% (mastered). */
+const masteryTone =(percent: number) => (percent < 65 ? 'red' : percent < 80 ? 'yellow' : 'green')
 
 export function Bar({ percent, className }: { percent: number; className?: string }) {
   const fill = { red: styles.fillRed, yellow: styles.fillYellow, green: styles.fillGreen }[masteryTone(percent)]

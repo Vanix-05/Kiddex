@@ -12,7 +12,8 @@ import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import dotenv from "dotenv";
-import { needsHelp, overallMastery, stage, topicMastery, type MasteryAnswer } from "../games/mastery";
+import { bandOf, needsHelp, overallMastery, stage, topicMastery, type MasteryAnswer } from "../games/mastery";
+import { masteredCompetencies, skillKeyOf, skillsByStudent, studentStanding, weakestFirst, weakestSpot } from "../games/skills";
 import { phWeekDays } from "../games/streak";
 import { packStatus, studentPackOrder } from "../games/packs";
 
@@ -53,14 +54,56 @@ function pureChecks() {
   );
 
   check("needsHelp: one topic 45 and one 90 → true", needsHelp([{ percent: 45 }, { percent: 90 }]) === true);
-  check("needsHelp: one topic null and one 60 → false", needsHelp([{ percent: null }, { percent: 60 }]) === false);
-  check("needsHelp: exactly 50 is not under 50", needsHelp([{ percent: 50 }]) === false);
+  check("needsHelp: one topic null and one 70 → false", needsHelp([{ percent: null }, { percent: 70 }]) === false);
+  check("needsHelp: 64 is under 65 (Emerging)", needsHelp([{ percent: 64 }]) === true);
+  check("needsHelp: exactly 65 is not under 65", needsHelp([{ percent: 65 }]) === false);
+  check(
+    "bandOf: DepEd descriptors at 64/65/74/75/79/80/89/90",
+    same([64, 65, 74, 75, 79, 80, 89, 90].map(bandOf), ["emerging", "developing", "developing", "connecting", "connecting", "benchmarking", "benchmarking", "advancing"]),
+  );
   check("overallMastery: average of the not-null ones, rounded", overallMastery([{ percent: 45 }, { percent: 90 }, { percent: null }]) === 68);
   check("overallMastery: none → null", overallMastery([{ percent: null }]) === null && overallMastery([]) === null);
   check(
-    "stage: null 0, 49 1, 50 2, 69 2, 70 3",
-    same([stage(null), stage(49), stage(50), stage(69), stage(70)], [0, 1, 2, 2, 3]),
+    "stage: null 0, 64 1, 65 2, 79 2, 80 3",
+    same([stage(null), stage(64), stage(65), stage(79), stage(80)], [0, 1, 2, 2, 3]),
   );
+
+  // Mastery per DepEd competency (step 3).
+  const day = (d: number) => new Date(Date.UTC(2026, 11, d));
+  const ans = (n: number, right: boolean, competencyId: string | null) => times(n, { right, helped: false }).map((a) => ({ ...a, competencyId }));
+  const skills = skillsByStudent([
+    { studentId: "s1", topic: "Fractions", lesson: "Pack B", endedAt: day(3), answers: [...ans(4, true, "MATH4-Q2-11"), ...ans(4, false, "MATH4-Q2-12")] },
+    { studentId: "s1", topic: "Fractions", lesson: "Pack A", endedAt: day(2), answers: [...ans(4, true, "MATH4-Q2-11"), ...ans(2, true, null), ...ans(1, true, "none")] },
+    { studentId: "s1", topic: "Fractions", lesson: "Pack A", endedAt: day(1), answers: ans(4, false, "MATH4-Q2-12") },
+  ]).get("s1")!;
+  const byKey = new Map(skills.map((k) => [k.key, k]));
+  const c11 = byKey.get("MATH4-Q2-11");
+  const c12 = byKey.get("MATH4-Q2-12");
+  const top = byKey.get("topic:fractions");
+  check(
+    "skills: one per competency, with its label and text as a sentence",
+    c11?.label === "Q2 · #11" && c11.text === "Identify proper fractions, improper fractions, and mixed numbers" && c11.lesson === "Pack B",
+    JSON.stringify(c11),
+  );
+  check("skills: competency mastery from all its answers (8 right → 100)", same(c11?.mastery, { percent: 100, answers: 8 }));
+  check("skills: 8 wrong → 0, so needs help", same(c12?.mastery, { percent: 0, answers: 8 }) && needsHelp(skills.map((k) => k.mastery)));
+  check("skills: questions with no competency (or none) count under the topic", top?.competencyId === null && top.label === null && top.mastery.answers === 3);
+  check("skills: mastered = 80%+ competencies only", same(masteredCompetencies(skills), ["MATH4-Q2-11"]));
+  check("skills: weakest first, not enough yet last", same([...skills].sort(weakestFirst).map((k) => k.key), ["MATH4-Q2-12", "MATH4-Q2-11", "topic:fractions"]));
+  const topic = (topic: string, percent: number | null, answers = 8) => ({ topic, mastery: { percent, answers } });
+  check(
+    "standing: overall = topic average (all answers), not the competency average",
+    same(studentStanding([topic("Fractions", 94, 16)], skills), { mastery: 94, needsHelp: true }),
+  );
+  check("standing: one round of 8 shows a number even before any competency has 8 answers", studentStanding([topic("Fractions", 75)], []).mastery === 75);
+  check("standing: a topic under 65 needs help", studentStanding([topic("Fractions", 64)], []).needsHelp === true);
+  check("standing: nothing under 65 → no help needed", studentStanding([topic("Fractions", 65)], []).needsHelp === false);
+  check(
+    "weakest spot: the competency under 65 with its label",
+    weakestSpot([topic("Fractions", 70)], skills)?.text === "Q2 · #12 Rewrite improper fractions into mixed numbers, and vice versa",
+  );
+  check("weakest spot: no competency under 65 → the weakest topic", same(weakestSpot([topic("Fractions", 60), topic("Decimals", 40)], []), { text: "Decimals", percent: 40 }));
+  check("skills: an unknown competency id counts under the topic", skillKeyOf("MATH9-Q9-99", " Fractions ") === "topic:fractions");
 
   // Sunday 23:30 PH = Sunday 15:30 UTC; Monday 00:30 PH = still Sunday 16:30 UTC.
   const sundayNight = phWeekDays(new Date("2026-11-29T15:30:00Z"));

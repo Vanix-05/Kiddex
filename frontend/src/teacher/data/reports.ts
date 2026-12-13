@@ -6,14 +6,13 @@
  */
 import type { ProgressPack, SectionProgress, StudentPack } from '../api/sectionsApi'
 import type { Student, TodoItem } from './types'
+import { HELP_BELOW } from './standing'
 
 const PH_OFFSET_MS = 8 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-/** Under this: Needs help (the backend's rule, shown in words). */
-export const HELP_BELOW = 50
 /** A pack due within this many days is a To do and can be in Ollie's note. */
 export const DUE_SOON_DAYS = 3
 
@@ -110,7 +109,7 @@ function helpDetail(needHelp: SectionProgress['needHelp']): string {
 
 /**
  * The To dos made from the class's progress, in this order:
- * 1. Students under 50% in a topic → See who (My Students, Need help).
+ * 1. Students under HELP_BELOW (65%) in a topic or DepEd competency → See who (My Students, Need help).
  * 2. The soonest pack due within 3 days that some haven't finished → Progress.
  * 3. Registered Students who never played → Open (one) or See who (more).
  */
@@ -121,7 +120,7 @@ export function autoTodos(progress: SectionProgress, today: string): AutoTodo[] 
     todos.push({
       id: 'auto-help',
       title: `${help.length} ${plural(help.length, 'Student needs', 'Students need')} help`,
-      tag: 'below 50%',
+      tag: `below ${HELP_BELOW}%`,
       detail: helpDetail(help),
       action: 'See who',
       primary: true,
@@ -171,7 +170,7 @@ export const nobodyPlayed = (p: SectionProgress) => p.neverPlayed.length >= p.re
 
 /**
  * Ollie's note on Home: the first rule that fits.
- * 1. Nobody played yet. 2. 2+ Students under 50% in the same topic. 3. A pack due
+ * 1. Nobody played yet. 2. 2+ Students under HELP_BELOW (65%) in the same competency. 3. A pack due
  * within 3 days with Students not done. 4. Someone never played. 5. All on track.
  */
 export function ollieNote(p: SectionProgress, today: string): string {
@@ -181,7 +180,7 @@ export function ollieNote(p: SectionProgress, today: string): string {
   if (weak) {
     const pack = p.packs.find((k) => (k.name === weak.lesson || k.lessonTitle === weak.lesson) && dueSoon(k, today))
     const before = pack?.dueDate ? ` before ${dueWordsOf(pack.dueDate, today)} due date` : ''
-    return `${weak.needHelp} Students are below 50% on ${weak.topic}. A short class review${before} could help.`
+    return `${weak.needHelp} Students are below ${HELP_BELOW}% on ${weak.topic}. A short class review${before} could help.`
   }
 
   const pack = p.packs.find((k) => dueSoon(k, today))

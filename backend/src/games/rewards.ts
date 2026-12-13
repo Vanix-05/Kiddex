@@ -14,13 +14,13 @@ export const ROUND_SIZE: Record<GameId, number> = {
 export const xpFor = (right: number, helpedRight = 0) => (right - helpedRight) * 5 + helpedRight * 2 + 10;
 
 /**
- * The round's stars as shown on Results: 3 for a perfect round, 2 at 75% or more,
- * 1 for finishing. Helped right answers count as right here. Same as frontend starsFor.
+ * The round's stars as shown on Results, on the DepEd descriptor cut-offs (DO 15, s. 2026):
+ * 1 star at 75% (Connecting, the minimum standard), 2 at 80% (Benchmarking), 3 at 90%
+ * (Advancing); under 75% no star. Helped right answers count as right here. Same as frontend starsFor.
  */
-export function starsFor(right: number, total: number): 1 | 2 | 3 {
-  if (total > 0 && right === total) return 3;
-  if (total > 0 && right / total >= 0.75) return 2;
-  return 1;
+export function starsFor(right: number, total: number): 0 | 1 | 2 | 3 {
+  const share = total > 0 ? right / total : 0;
+  return share >= 0.9 ? 3 : share >= 0.8 ? 2 : share >= 0.75 ? 1 : 0;
 }
 
 /**

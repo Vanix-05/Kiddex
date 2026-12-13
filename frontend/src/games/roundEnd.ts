@@ -1,5 +1,5 @@
 import { useCallback, useContext, type Dispatch, type SetStateAction } from 'react'
-import { decideAfterRound, START_LEVEL, type Decision } from './difficulty'
+import { roundScore, START_LEVEL, type Decision } from './difficulty'
 import { neverSaves } from './pendingRounds'
 import { GAMES, logLevel, MISSION_GAMES, xpFor } from './session'
 import { roundBody } from './studentData'
@@ -49,16 +49,19 @@ const PREVIEW_ORDER: readonly GameId[] = MISSION_GAMES
 const NO_STUDENT: RoundEndDeps['student'] = { level: 1, xp: 0, xpGoal: 300, streakDays: 0 }
 
 /**
- * Ends a round (pure): the difficulty decision, XP, stars, the mission and the next
- * game, with the same rules as the backend, so Results never waits for the server.
+ * Ends a round (pure): the round's score, XP, stars, the mission and the next game, with
+ * the same rules as the backend, so Results never waits for the server (the next round's
+ * level comes with the server's answer).
  * Saving is NOT done here (useRoundEnd does it, and never in a Teacher `preview`).
  */
 export function finishRound(game: GameId, result: GameResult, startLevel: Level, preview: boolean, deps: RoundEndDeps): RoundSummary {
   // Stars and "7 of 8 correct" count a helped right answer as right; the level and XP don't.
   const right = result.answers.filter((a) => a.right).length
   const helped = result.answers.filter((a) => a.right && a.helped).length
-  const decision = decideAfterRound(result.answers, startLevel)
-  logLevel(`round over: next round ${decision.change} -> ${decision.level}`, decision.reason)
+  // The next round's level comes from the topic mastery, which the server works out when
+  // the round is saved (difficulty.ts rule 4): until then (and in a preview) Results says "keep".
+  const decision = roundScore(result.answers, startLevel)
+  logLevel('round over: the server decides the next round from the topic mastery', decision.reason)
 
   const { student } = deps
   const summary = {
@@ -154,4 +157,15 @@ export function useStartLevel(preview = false): (topic: string) => Level {
   const context = useContext(StudentPlayContext)
   const levels = preview ? null : context?.levels
   return useCallback((topic: string) => (levels ? startLevelFor(levels, topic) : previewLevel()), [levels])
+}
+
+const NONE: ReadonlySet<string> = new Set()
+
+/**
+ * The DepEd competencies the Student has mastered, for card picking (difficulty.ts rule 2).
+ * None in a Teacher preview and on the dev pages.
+ */
+export function useMastered(preview = false): ReadonlySet<string> {
+  const context = useContext(StudentPlayContext)
+  return (!preview && context?.mastered) || NONE
 }

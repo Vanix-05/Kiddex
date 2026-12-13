@@ -6,8 +6,8 @@ import { demoQuiz, startQuiz, type QuizDemo } from '../quiz-show/quizRound'
 import type { Level } from '../types'
 
 /** A new Fill the Blank round (the same card picking and level rules as Quiz Show). */
-export const startBlank = (cards: readonly QuestionCard[], level: Level, now: number, random = Math.random) =>
-  startQuiz(cards, level, now, random, 'fill-blank')
+export const startBlank = (cards: readonly QuestionCard[], level: Level, now: number, random = Math.random, mastered?: ReadonlySet<string>) =>
+  startQuiz(cards, level, now, random, 'fill-blank', mastered)
 
 /** The dev screens, played out like Quiz Show's. */
 export const demoBlank = (cards: readonly QuestionCard[], level: Level, last: QuizDemo, now: number) =>

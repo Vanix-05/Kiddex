@@ -76,6 +76,8 @@ export interface StudentGames {
   progress: Progress
   /** Topic key (trimmed, lowercase) → the Student's level. */
   levels: Record<string, Level>
+  /** The DepEd competencies the Student has mastered (80%+). Missing on an older server: none. */
+  mastered?: string[]
   /** Newest first. */
   lessons: ServerLesson[]
   mission: ServerMission | null

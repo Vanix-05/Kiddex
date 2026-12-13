@@ -4,7 +4,7 @@ import { STREAK_FOR_HELP, streakLine } from '../buddyHelp'
 import { FeedbackStrip } from '../FeedbackStrip'
 import { GameFrame, ProgressPill, type DotState } from '../GameFrame'
 import { MissionPill, ResultsBoard } from '../ResultsScreen'
-import { useRoundEnd, useStartLevel, type RoundSummary } from '../roundEnd'
+import { useRoundEnd, useMastered, useStartLevel, type RoundSummary } from '../roundEnd'
 import { MatchCornerScene } from '../scenes/MatchCornerScene'
 import { decisionLine, makeResult } from '../session'
 import type { GameProps } from '../types'
@@ -41,12 +41,13 @@ export function FillBlank({ player, lesson, cards, lessonCanPlay, demo, preview,
   const calm = useCalmMotion()
   // A Teacher preview starts on easy and saves nothing (roundEnd.ts).
   const levelFor = useStartLevel(preview)
+  const mastered = useMastered(preview)
   const endRound = useRoundEnd('fill-blank', lessonCanPlay, preview)
   const topic = cards[0]?.topic ?? lesson.name
 
   const [round, setRound] = useState(() => {
     const now = Date.now()
-    if (!demo) return startBlank(cards, levelFor(topic), now)
+    if (!demo) return startBlank(cards, levelFor(topic), now, Math.random, mastered)
     const at = BLANK_DEMOS.find((d) => d === demo) ?? 'question'
     return demoBlank(cards, levelFor(topic), at, now)
   })
@@ -100,7 +101,7 @@ export function FillBlank({ player, lesson, cards, lessonCanPlay, demo, preview,
   const restart = () => {
     setSummary(null)
     setConfetti(null)
-    setRound(startBlank(cards, levelFor(topic), Date.now()))
+    setRound(startBlank(cards, levelFor(topic), Date.now(), Math.random, mastered))
   }
 
   /** Buddy Help: the first letter in the slot. False when the buddy can't help now. */

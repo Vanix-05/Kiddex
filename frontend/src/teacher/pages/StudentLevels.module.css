@@ -1365,3 +1365,69 @@
     padding: 0 4px;
   }
 }
+
+/* Step 3: a lesson's DepEd competencies, each with the Student's mastery in it. */
+.comps {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.comp {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 118px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--color-neutral-line);
+  border-radius: 12px;
+  background: white;
+  font-size: 13.5px;
+}
+.compCode {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f1fb;
+  color: #2b5c8f;
+  font: 600 12.5px var(--font-display);
+  white-space: nowrap;
+}
+.compText {
+  min-width: 0;
+  color: var(--color-text);
+}
+.compPct {
+  font: 600 13px var(--font-display);
+  color: var(--color-text-subtle);
+}
+.compChip {
+  justify-self: end;
+}
+@media (max-width: 900px) {
+  .comp {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .compPct {
+    display: none;
+  }
+}
+
+/* Step 3: a level move during a round (3 right / 2 wrong in a row): dots and outcome on one line. */
+.move {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 8px 12px;
+}
+.move > :first-child {
+  grid-column: 1 / -1;
+}
+.move .dots {
+  flex-wrap: nowrap;
+}
+.move .checkOut {
+  min-width: 0;
+  line-height: 1.7;
+}

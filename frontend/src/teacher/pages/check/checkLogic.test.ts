@@ -115,9 +115,9 @@ describe('the bottom bar', () => {
 
 describe('grey lines and the edit form', () => {
   it('shows the page for PDF, the slide for PowerPoint, and no page for Word', () => {
-    expect(levelLine({ level: 'easy', sourcePage: 2 }, 'PDF')).toBe('Easy · page 2')
-    expect(levelLine({ level: 'hard', sourcePage: 3 }, 'PPT')).toBe('Hard · slide 3')
-    expect(levelLine({ level: 'medium', sourcePage: 2 }, 'DOC')).toBe('Medium')
+    expect(levelLine({ level: 'easy', sourcePage: 2 }, 'PDF')).toBe('Remember · page 2')
+    expect(levelLine({ level: 'hard', sourcePage: 3 }, 'PPT')).toBe('Apply · slide 3')
+    expect(levelLine({ level: 'medium', sourcePage: 2 }, 'DOC')).toBe('Understand')
   })
 
   const base = { id: 'x', lessonId: 'L1', type: 'fill_blank' as const, subject: 'Science', topic: 'Water', grade: 4, status: 'draft' as const }

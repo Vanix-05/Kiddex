@@ -1,9 +1,10 @@
 // A Student's level path per topic, for the Teacher (step 8: show the adaptive engine).
-// Rule-based, not AI: the checks made every 4 answers during a round are worked out
-// again from the saved answers with decideAfterFour (src/games/difficulty.ts). The
-// same answers always give the same result, so nothing extra is saved.
+// Rule-based, not AI: the level moves during a round are worked out again from the
+// saved answers (src/games/difficulty.ts). The same answers always give the same
+// result, so nothing extra is saved. Rounds saved with the step 3 rule (they have a
+// saved mastery) use streakMoves; older rounds use the old every-4-answers rule.
 // Pure functions: no database.
-import { decideAfterFour, type Change, type Level } from "./difficulty";
+import { decideAfterFour, streakMoves, type Change, type Level } from "./difficulty";
 
 /** The engine looks at the answers 4 at a time during a round (rule 3). */
 export const CHECK_SIZE = 4;
@@ -19,8 +20,10 @@ export interface PathAnswer {
   helped: boolean;
 }
 
-/** One check made during a round, e.g. answers 1–4: 3 counted as right → up. */
+/** One check made during a round, e.g. answers 1–3: 3 right in a row → up (old rule: answers 1–4: 3 of 4 → up). */
 export interface LevelCheck {
+  /** streak: the step 3 rule (3 right / 2 wrong in a row). four: the old every-4-answers rule. */
+  kind: "streak" | "four";
   /** 1-based, e.g. 1 and 4 for "Answers 1–4". */
   from: number;
   to: number;
@@ -30,9 +33,9 @@ export interface LevelCheck {
   levelBefore: Level;
   levelAfter: Level;
   change: Change;
-  /** false for the leftover answers at the end (fewer than 4): no decision was made. */
+  /** false for the leftover answers at the end: no decision was made. */
   decided: boolean;
-  /** e.g. "3 of 4 right", or "4 of 4 right, already the hardest level"; "" when not decided. */
+  /** e.g. "3 right in a row", "3 of 4 right", or "…, already the hardest level"; "" when not decided. */
   reason: string;
 }
 
@@ -50,15 +53,30 @@ export function roundChecks(
   game: string,
   startLevel: Level,
   answers: readonly (PathAnswer & { position: number })[],
+  rule: "streak" | "four" = "streak",
 ): LevelCheck[] {
   if (!GAMES_WITH_CHECKS.has(game)) return [];
   const ordered = [...answers].sort((a, b) => a.position - b.position).map((a) => ({ right: a.right, helped: a.helped }));
+  if (rule === "streak") {
+    return streakMoves(ordered, startLevel).map((m) => ({
+      kind: "streak",
+      from: m.from,
+      to: m.to,
+      answers: m.answers,
+      counted: m.answers.filter((a) => a.right && !a.helped).length,
+      levelBefore: m.levelBefore,
+      levelAfter: m.levelAfter,
+      change: m.change,
+      decided: m.decided,
+      reason: m.reason,
+    }));
+  }
   const checks: LevelCheck[] = [];
   let level = startLevel;
   for (let i = 0; i < ordered.length; i += CHECK_SIZE) {
     const group = ordered.slice(i, i + CHECK_SIZE);
     const counted = group.filter((a) => a.right && !a.helped).length;
-    const base = { from: i + 1, to: i + group.length, answers: group, counted, levelBefore: level };
+    const base = { kind: "four" as const, from: i + 1, to: i + group.length, answers: group, counted, levelBefore: level };
     if (group.length < CHECK_SIZE) {
       checks.push({ ...base, levelAfter: level, change: "keep", decided: false, reason: "" });
       continue;

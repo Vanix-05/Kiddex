@@ -32,12 +32,19 @@ const topic = (name: string, percent: number | null, lastEnded: string, scores =
 })
 
 describe('plain words for mastery', () => {
-  it('uses the mastery thresholds (under 50 / 70)', () => {
+  it('uses the DepEd grading descriptors (65 / 75 / 80 / 90)', () => {
     expect(standingOf(null).word).toBe('Just started')
-    expect(standingOf(49).word).toBe('Needs help')
-    expect(standingOf(50).word).toBe('Getting there')
-    expect(standingOf(69).word).toBe('Getting there')
-    expect(standingOf(70).word).toBe('Doing well')
+    expect([64, 65, 74, 75, 79, 80, 89, 90].map((p) => standingOf(p).word)).toEqual([
+      'Emerging',
+      'Developing',
+      'Developing',
+      'Connecting',
+      'Connecting',
+      'Benchmarking',
+      'Benchmarking',
+      'Advancing',
+    ])
+    expect([standingOf(64).tone, standingOf(70).tone, standingOf(80).tone]).toEqual(['bad', 'warn', 'ok'])
   })
 
   it('says it as answers, out of at most the last 20', () => {

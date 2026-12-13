@@ -15,7 +15,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import dotenv from "dotenv";
 import { applyPlan, makePlan, NO_OPTIONS, type CleanupOptions } from "../cleanup/cleanup";
 import { makeBoard, type BoardQuestion } from "../games/board";
-import { decideAfterFour, decideAfterRound, stepLevel, type Answer, type Level } from "../games/difficulty";
+import { decideNextRound, levelDuringRound, levelFromMastery, stepLevel, streakMoves, type Answer, type Level } from "../games/difficulty";
 import { countChanges, groupByTopic, roundChecks, shownRounds } from "../games/levelPath";
 import { pickMission, type MissionCandidate } from "../games/mission";
 import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, xpFor } from "../games/rewards";
@@ -38,57 +38,59 @@ const ok = { right: true, helped: false };
 const helped = { right: true, helped: true };
 const miss = { right: false, helped: false };
 
-// ---------- Difficulty (copy of the frontend's end-of-round rule) ----------
+// ---------- Difficulty (step 3 rules; copy of the frontend's) ----------
 
-const DIFFICULTY_CASES: { name: string; answers: Answer[]; start: Level; want: object }[] = [
+const levelsAfter = (answers: Answer[], start: Level) => streakMoves(answers, start).map((m) => [m.from, m.to, m.change, m.levelAfter, m.decided]);
+
+const STREAK_CASES: { name: string; answers: Answer[]; start: Level; want: unknown }[] = [
+  { name: "3 right in a row from easy → medium", answers: [R, R, R], start: "easy", want: [[1, 3, "up", "medium", true]] },
+  { name: "2 wrong in a row from medium → easy", answers: [W, W], start: "medium", want: [[1, 2, "down", "easy", true]] },
   {
-    name: "8/8 from easy → medium, up",
-    answers: [R, R, R, R, R, R, R, R],
+    name: "R R W R R R → no move until 3 in a row (answers 1–6)",
+    answers: [R, R, W, R, R, R],
     start: "easy",
-    want: { level: "medium", change: "up", reason: "8 of 8 right (100%)" },
+    want: [[1, 6, "up", "medium", true]],
   },
   {
-    name: "6/8 from easy → keep (75%)",
-    answers: [R, R, R, R, R, R, W, W],
-    start: "easy",
-    want: { level: "easy", change: "keep", reason: "6 of 8 right (75%)" },
-  },
-  {
-    name: "3/8 from medium → easy, down",
-    answers: [R, R, R, W, W, W, W, W],
+    name: "a helped answer breaks a right streak and counts as wrong",
+    answers: [ok, ok, helped, miss],
     start: "medium",
-    want: { level: "easy", change: "down", reason: "3 of 8 right (38%)" },
+    want: [[1, 4, "down", "easy", true]],
   },
   {
-    name: "7/8 with 2 helped counts as 5/8 → keep",
-    answers: [ok, ok, ok, ok, ok, helped, helped, miss],
+    name: "the count starts again after a move (6 right from easy → hard)",
+    answers: [R, R, R, R, R, R],
     start: "easy",
-    want: { level: "easy", change: "keep", reason: "5 of 8 right (63%)" },
+    want: [[1, 3, "up", "medium", true], [4, 6, "up", "hard", true]],
   },
-  {
-    name: "8 right with 2 helped = 6/8 → keep (the frontend's own test)",
-    answers: [ok, ok, ok, ok, ok, ok, helped, helped],
-    start: "easy",
-    want: { level: "easy", change: "keep", reason: "6 of 8 right (75%)" },
-  },
-  {
-    name: "never below easy",
-    answers: [W, W, W, W, W, W, W, W],
-    start: "easy",
-    want: { level: "easy", change: "keep", reason: "0 of 8 right (0%), already the easiest level" },
-  },
-  {
-    name: "never above hard",
-    answers: [R, R, R, R, R, R, R, R],
-    start: "hard",
-    want: { level: "hard", change: "keep", reason: "8 of 8 right (100%), already the hardest level" },
-  },
+  { name: "never above hard", answers: [R, R, R], start: "hard", want: [[1, 3, "keep", "hard", true]] },
+  { name: "never below easy", answers: [W, W], start: "easy", want: [[1, 2, "keep", "easy", true]] },
+  { name: "leftover answers: no decision", answers: [R, R, R, W], start: "easy", want: [[1, 3, "up", "medium", true], [4, 4, "keep", "medium", false]] },
+];
+
+const NEXT_ROUND_CASES: { name: string; answers: Answer[]; start: Level; mastery: number | null; want: object }[] = [
+  { name: "not enough answers yet → easy", answers: [R, R, R, R, R, R], start: "easy", mastery: null, want: { level: "easy", change: "keep", reason: "6 of 6 right (100%)" } },
+  { name: "mastery 74 → easy", answers: [R, R, R, R, R, R, R, R], start: "medium", mastery: 74, want: { level: "easy", change: "down", reason: "8 of 8 right (100%)" } },
+  { name: "mastery 75 → medium", answers: [R, R, R, R, R, R, W, W], start: "easy", mastery: 75, want: { level: "medium", change: "up", reason: "6 of 8 right (75%)" } },
+  { name: "mastery 89 → medium", answers: [R, W], start: "medium", mastery: 89, want: { level: "medium", change: "keep", reason: "1 of 2 right (50%)" } },
+  { name: "mastery 90 → hard", answers: [ok, helped], start: "easy", mastery: 90, want: { level: "hard", change: "up", reason: "1 of 2 right (50%)" } },
 ];
 
 function difficultyChecks() {
-  for (const c of DIFFICULTY_CASES) {
-    const got = decideAfterRound(c.answers, c.start);
+  for (const c of STREAK_CASES) {
+    const got = levelsAfter(c.answers, c.start);
     check(`difficulty: ${c.name}`, same(got, c.want), JSON.stringify(got));
+  }
+  check("difficulty: 3 right in a row reason", streakMoves([R, R, R], "easy")[0]!.reason === "3 right in a row");
+  check("difficulty: 2 wrong in a row at easy says already the easiest", streakMoves([W, W], "easy")[0]!.reason === "2 wrong in a row, already the easiest level");
+  check("difficulty: levelDuringRound follows the moves", levelDuringRound([R, R, R, W, W], "easy") === "easy" && levelDuringRound([R, R, R, R], "easy") === "medium");
+  check(
+    "difficulty: levelFromMastery 74/75/89/90/null",
+    same([74, 75, 89, 90, null].map((p) => levelFromMastery(p)), ["easy", "medium", "medium", "hard", "easy"]),
+  );
+  for (const c of NEXT_ROUND_CASES) {
+    const got = decideNextRound(c.answers, c.start, c.mastery);
+    check(`next round: ${c.name}`, same(got, c.want), JSON.stringify(got));
   }
   check(
     "difficulty: stepLevel stays inside easy..hard",
@@ -104,30 +106,18 @@ function difficultyChecks() {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const frontend = require(frontendFile) as {
-      decideAfterRound: typeof decideAfterRound;
-      decideAfterFour: typeof decideAfterFour;
+      streakMoves: typeof streakMoves;
+      decideNextRound: typeof decideNextRound;
+      levelFromMastery: typeof levelFromMastery;
     };
-    const differ = DIFFICULTY_CASES.filter(
-      (c) => !same(frontend.decideAfterRound(c.answers, c.start), decideAfterRound(c.answers, c.start)),
-    );
+    const differ = STREAK_CASES.filter((c) => !same(frontend.streakMoves(c.answers, c.start), streakMoves(c.answers, c.start)));
+    check("difficulty: same moves as frontend/src/games/difficulty.ts", differ.length === 0, differ.map((c) => c.name).join("; "));
     check(
-      "difficulty: same decisions as frontend/src/games/difficulty.ts",
-      differ.length === 0,
-      differ.map((c) => c.name).join("; "),
+      "difficulty: same next-round decisions as the frontend",
+      NEXT_ROUND_CASES.every((c) => same(frontend.decideNextRound(c.answers, c.start, c.mastery), decideNextRound(c.answers, c.start, c.mastery))),
     );
-    const fours: [Answer[], Level][] = [
-      [[R, R, R, W], "medium"],
-      [[R, W, W, W], "easy"],
-      [[R, R, W, W], "medium"],
-      [[R, R, R, R], "hard"],
-      [[ok, ok, helped, helped], "medium"],
-    ];
-    check(
-      "difficulty: decideAfterFour same as the frontend",
-      fours.every(([a, l]) => same(frontend.decideAfterFour(a, l), decideAfterFour(a, l))),
-    );
-  } catch {
-    console.log("SKIP  difficulty vs frontend (could not load the frontend file)");
+  } catch (err) {
+    console.log("SKIP  difficulty vs frontend (could not load the frontend file)", String(err).slice(0, 120));
   }
 }
 
@@ -137,7 +127,7 @@ function levelPathChecks() {
   const at = (rights: (boolean | "h")[]) =>
     rights.map((r, position) => ({ position, right: r !== false, helped: r === "h" }));
 
-  const two = roundChecks("quiz-show", "medium", at([R, R, R, R, R, W, R, R]));
+  const two = roundChecks("quiz-show", "medium", at([R, R, R, R, R, W, R, R]), "four");
   check(
     "levelPath: 4 right then 3 right from medium → hard, then keep at hard",
     two.length === 2 &&
@@ -152,22 +142,33 @@ function levelPathChecks() {
     JSON.stringify(two.map((c) => [c.levelBefore, c.levelAfter, c.change, c.reason])),
   );
 
-  const low = roundChecks("fill-blank", "easy", at([R, W, W, W]));
+  const low = roundChecks("fill-blank", "easy", at([R, W, W, W]), "four");
   check(
     "levelPath: 1 right of 4 from easy → keep (already the easiest)",
     low.length === 1 && low[0]!.change === "keep" && low[0]!.levelAfter === "easy" && low[0]!.reason.includes("already the easiest"),
     JSON.stringify(low),
   );
 
-  const helpedOnes = roundChecks("quiz-show", "medium", at([R, R, "h", "h"]));
+  const helpedOnes = roundChecks("quiz-show", "medium", at([R, R, "h", "h"]), "four");
   check(
     "levelPath: helped answers count as not right (2 of 4 → keep)",
     helpedOnes[0]?.counted === 2 && helpedOnes[0]?.change === "keep",
   );
 
+  check("levelPath (old rule): kind four", two[0]?.kind === "four");
+  const streak = roundChecks("quiz-show", "easy", at([R, R, R, W, "h", R]));
+  check(
+    "levelPath (step 3): 3 right → medium, then wrong + helped → easy, then a leftover",
+    same(streak.map((c) => [c.kind, c.from, c.to, c.levelAfter, c.change, c.decided, c.reason]), [
+      ["streak", 1, 3, "medium", "up", true, "3 right in a row"],
+      ["streak", 4, 5, "easy", "down", true, "2 wrong in a row"],
+      ["streak", 6, 6, "easy", "keep", false, ""],
+    ]),
+    JSON.stringify(streak),
+  );
   check("levelPath: Match Up → no checks", roundChecks("match-up", "easy", at([R, R, R, R, R, R])).length === 0);
 
-  const six = roundChecks("quiz-show", "easy", at([R, R, R, R, R, W]));
+  const six = roundChecks("quiz-show", "easy", at([R, R, R, R, R, W]), "four");
   check(
     "levelPath: 6 answers → one check of 4 + one leftover group of 2",
     six.length === 2 &&
@@ -184,12 +185,17 @@ function levelPathChecks() {
     JSON.stringify(six.map((c) => [c.from, c.to, c.change, c.decided])),
   );
 
-  const shuffled = roundChecks("quiz-show", "easy", [
-    { position: 3, right: true, helped: false },
-    { position: 0, right: false, helped: false },
-    { position: 2, right: false, helped: false },
-    { position: 1, right: false, helped: false },
-  ]);
+  const shuffled = roundChecks(
+    "quiz-show",
+    "easy",
+    [
+      { position: 3, right: true, helped: false },
+      { position: 0, right: false, helped: false },
+      { position: 2, right: false, helped: false },
+      { position: 1, right: false, helped: false },
+    ],
+    "four",
+  );
   check("levelPath: answers are read in position order", same(shuffled[0]?.answers.map((a) => a.right), [W, W, W, R]));
 
   const d = (iso: string) => new Date(iso);
@@ -214,7 +220,10 @@ function rewardChecks() {
   // "7 right with 1 helped" = 7 on their own + 1 helped = 8 right, 1 of them helped: 35 + 2 + 10.
   check("xp: 7 right + 1 helped right → 47", xpFor(8, 1) === 47);
   check("xp: 7 right, 1 of them helped → 42", xpFor(7, 1) === 42);
-  check("stars: perfect 3, 75% 2, else 1", starsFor(8, 8) === 3 && starsFor(6, 8) === 2 && starsFor(5, 8) === 1);
+  check(
+    "stars (DepEd cut-offs): 8/8 3, 7/8 2, 6/8 1, 5/8 0; Match Up 5/5 3, 4/5 2, 3/5 0",
+    same([starsFor(8, 8), starsFor(7, 8), starsFor(6, 8), starsFor(5, 8), starsFor(5, 5), starsFor(4, 5), starsFor(3, 5), starsFor(0, 0)], [3, 2, 1, 0, 3, 2, 0, 0]),
+  );
 
   let best = 0;
   const earned = [2, 2, 3].map((stars) => {
@@ -617,10 +626,12 @@ async function databaseWalkthrough() {
       s1.body.round?.xp === 30 && s1.body.round?.stars === 3 && s1.body.round?.starsEarned === 3,
     );
     check(
-      "round: easy → medium (up)",
-      same(s1.body.round?.decision, { level: "medium", change: "up", reason: "4 of 4 right (100%)" }),
+      "round: only 4 answers in the topic (fewer than 8) → stays easy",
+      same(s1.body.round?.decision, { level: "easy", change: "keep", reason: "4 of 4 right (100%)" }),
       JSON.stringify(s1.body.round?.decision),
     );
+    const saved1 = await prisma.gameRound.findFirst({ where: { studentId: student.id }, select: { masteryPercent: true, masteryAnswers: true } });
+    check("round: mastery saved (null percent, 4 answers)", same(saved1, { masteryPercent: null, masteryAnswers: 4 }), JSON.stringify(saved1));
     check(
       "round: counts for the mission, Quiz Show done",
       s1.body.round?.countsForMission === true && same(s1.body.round?.missionDone, ["quiz-show"]),
@@ -676,13 +687,16 @@ async function databaseWalkthrough() {
     (worse.answers as { right: boolean }[])[3]!.right = false;
     const s8 = await call("POST", "/api/student/rounds", token, worse);
     check(
-      "second round 3/4: 2★, +0 stars, not for the mission",
-      s8.body.round?.stars === 2 && s8.body.round?.starsEarned === 0 && s8.body.round?.countsForMission === false,
+      "second round 3/4 (75%): 1★, +0 stars, not for the mission",
+      s8.body.round?.stars === 1 && s8.body.round?.starsEarned === 0 && s8.body.round?.countsForMission === false,
     );
     check(
-      "second round: started from medium (75% keeps it)",
-      s8.body.round?.decision?.level === "medium" && s8.body.round?.decision?.change === "keep",
+      "second round: topic mastery 7 of 8 (88%) → next round medium (up)",
+      s8.body.round?.decision?.level === "medium" && s8.body.round?.decision?.change === "up",
+      JSON.stringify(s8.body.round?.decision),
     );
+    const saved2 = await prisma.gameRound.findFirst({ where: { studentId: student.id }, orderBy: { createdAt: "desc" }, select: { masteryPercent: true, masteryAnswers: true } });
+    check("second round: mastery 88% over 8 answers saved", same(saved2, { masteryPercent: 88, masteryAnswers: 8 }), JSON.stringify(saved2));
 
     // GET after playing.
     const g3 = await call("GET", "/api/student/games", token);
@@ -783,8 +797,8 @@ async function databaseWalkthrough() {
       JSON.stringify(t1.body.round?.missionDone),
     );
     check(
-      "tumbang-lata: the level check runs every 4 answers (easy → medium)",
-      t1.body.round?.decision?.level === "medium" && t1.body.round?.decision?.change === "up",
+      "tumbang-lata: the next level comes from mastery (4 answers: not enough yet → easy)",
+      t1.body.round?.decision?.level === "easy" && t1.body.round?.decision?.change === "keep",
     );
     const tlTries = await prisma.roundAnswer.findMany({
       where: { round: { studentId: thrower.id } },
@@ -808,20 +822,25 @@ async function databaseWalkthrough() {
     );
     const tlLevels = await call("GET", `/api/students/${thrower.id}/levels`, tlTeacherToken);
     check(
-      "tumbang-lata: the Teacher's levels page shows the check",
-      same(tlLevels.body.topics?.[0]?.rounds?.[0]?.checks?.map((c: any) => [c.from, c.to, c.change]), [[1, 4, "up"]]),
+      "tumbang-lata: the Teacher's levels page shows the moves (3 right in a row → up, then 1 leftover)",
+      same(tlLevels.body.topics?.[0]?.rounds?.[0]?.checks?.map((c: any) => [c.kind, c.from, c.to, c.change]), [
+        ["streak", 1, 3, "up"],
+        ["streak", 4, 4, "keep"],
+      ]),
       JSON.stringify(tlLevels.body.topics?.[0]?.rounds?.[0]?.checks),
     );
     // Its rounds go now, so the lesson's round count below is the same as before.
     await prisma.gameRound.deleteMany({ where: { studentId: thrower.id } });
 
     // ---------- The Teacher's levels page (step 8) ----------
+    // Step 3: the 4 questions are about one DepEd competency, so its 8 answers (7 right) count there.
+    await prisma.question.updateMany({ where: { id: { in: mcs.map((q) => q.id) } }, data: { competencyId: "MATH4-Q2-11" } });
     const teacherToken = makeTeacherToken({ id: teacher.id, tokenVersion: 0 });
     const lv = await call("GET", `/api/students/${student.id}/levels`, teacherToken);
     const topic0 = lv.body.topics?.[0];
     check("levels: 200 for my Student", lv.status === 200, `status ${lv.status} ${code(lv)}`);
     check(
-      "levels: one topic, next round medium, 2 rounds, up 1",
+      "levels: one topic, next round medium, 2 rounds, up 1 (the second round)",
       lv.body.topics?.length === 1 &&
         topic0?.topic === "Equivalent Fractions" &&
         topic0?.level === "medium" &&
@@ -839,12 +858,36 @@ async function databaseWalkthrough() {
       JSON.stringify({ subject: topic0?.subject, scores: topic0?.scores }),
     );
     check(
-      "levels: checks worked out again (4 right from easy → medium)",
+      "levels: moves worked out again (3 right in a row from easy → medium, then 1 leftover)",
       same(
         topic0?.rounds?.[0]?.checks?.map((c: any) => [c.from, c.to, c.counted, c.levelBefore, c.levelAfter, c.change]),
-        [[1, 4, 4, "easy", "medium", "up"]],
+        [
+          [1, 3, 3, "easy", "medium", "up"],
+          [4, 4, 1, "medium", "medium", "keep"],
+        ],
       ),
       JSON.stringify(topic0?.rounds?.[0]?.checks),
+    );
+    check(
+      "levels: the lesson's DepEd competency with the Student's mastery (7 of 8 → 88)",
+      same(topic0?.competencies, [
+        { id: "MATH4-Q2-11", label: "Q2 · #11", text: "Identify proper fractions, improper fractions, and mixed numbers", mastery: { percent: 88, answers: 8 } },
+      ]),
+      JSON.stringify(topic0?.competencies),
+    );
+    check(
+      "levels: each round has its saved mastery (null over 4 answers, then 88 over 8)",
+      same(topic0?.rounds?.map((r: any) => [r.masteryPercent, r.masteryAnswers]), [
+        [null, 4],
+        [88, 8],
+      ]),
+      JSON.stringify(topic0?.rounds?.map((r: any) => [r.masteryPercent, r.masteryAnswers])),
+    );
+    const gMastered = await call("GET", "/api/student/games", token);
+    check(
+      "games: the mastered competency is sent (card picking), and the cards carry their competency",
+      same(gMastered.body.mastered, ["MATH4-Q2-11"]) && gMastered.body.lessons?.[0]?.cards?.some((c: any) => c.competencyId === "MATH4-Q2-11"),
+      JSON.stringify(gMastered.body.mastered),
     );
     check(
       "levels: no question text or choices are sent",

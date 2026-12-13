@@ -5,7 +5,6 @@
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
-import { needsHelp, overallMastery } from "../games/mastery";
 import { phDay, shownStreak } from "../games/streak";
 import { kickStudent, nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
@@ -15,6 +14,7 @@ import { makeUniqueCodes, showOneTimeCode } from "../sections/oneTimeCode";
 import { planAdd, type Skipped } from "../sections/planAdd";
 import { cleanSchoolId, showSchoolId } from "../sections/schoolId";
 import { sectionErrors } from "../sections/sectionErrors";
+import { skillsByStudent, studentStanding } from "../games/skills";
 import { loadRounds, topicsByStudent } from "./reportStore";
 
 /** New sections take the next tab look, in this order, then again. */
@@ -205,14 +205,12 @@ export function listStudents(teacherId: string, sectionId: string): Promise<Stud
     // Rounds come newest first: the first one seen per Student is their last played.
     const lastPlayed = new Map<string, Date>();
     for (const r of rounds) if (!lastPlayed.has(r.studentId)) lastPlayed.set(r.studentId, r.endedAt);
+    // Overall = topic average; Needs help also looks at each DepEd competency.
     const topicsOf = topicsByStudent(rounds);
+    const skillsOf = skillsByStudent(rounds);
     const now = new Date();
     return rows.map((s) => {
-      const topics = (topicsOf.get(s.id) ?? []).map((t) => t.mastery);
-      return studentView(s, lastPlayed.get(s.id) ?? null, now, {
-        mastery: overallMastery(topics),
-        needsHelp: needsHelp(topics),
-      });
+      return studentView(s, lastPlayed.get(s.id) ?? null, now, studentStanding(topicsOf.get(s.id) ?? [], skillsOf.get(s.id) ?? []));
     });
   });
 }

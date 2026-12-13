@@ -20,6 +20,7 @@ import { lessonStepPath, studentPagePath, studentsPath, type PageProps } from '.
 import { SHOW_PAGE_2, usePhonePages } from '../planner/phonePages'
 import { usePlannerActions } from '../planner/plannerActions'
 import { Bar, Btn, Heading, OllieNote, PageBody, Sub, Title } from '../planner/ui'
+import { HELP_BELOW } from '../data/standing'
 import styles from './Home.module.css'
 
 // ---------- Left page ----------
@@ -380,7 +381,7 @@ export function HomeRight() {
               return (
                 <li key={t.topic} className={styles.topic}>
                   <span className={styles.topicName}>{t.topic}</span>
-                  <span className={percent < 50 ? `${styles.pct} ${styles.pctLow}` : styles.pct}>{percent}%</span>
+                  <span className={percent < HELP_BELOW ? `${styles.pct} ${styles.pctLow}` : styles.pct}>{percent}%</span>
                   <Bar percent={percent} className={styles.topicBar} />
                 </li>
               )

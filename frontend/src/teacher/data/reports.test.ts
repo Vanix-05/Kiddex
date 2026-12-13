@@ -72,7 +72,7 @@ describe('autoTodos', () => {
       TODAY,
     )
     expect(t.title).toBe('3 Students need help')
-    expect(t.tag).toBe('below 50%')
+    expect(t.tag).toBe('below 65%')
     expect(t.detail).toBe('2026-0177, 2026-0162 (Fractions) · 2026-0165 (Plant Parts)')
     expect(t.action).toBe('See who')
     expect(t.primary).toBe(true)
@@ -154,9 +154,9 @@ describe('ollieNote', () => {
       neverPlayed: never(1),
     })
     expect(ollieNote(p, TODAY)).toBe(
-      '2 Students are below 50% on Equivalent Fractions. A short class review before Friday’s due date could help.',
+      '2 Students are below 65% on Equivalent Fractions. A short class review before Friday’s due date could help.',
     )
-    expect(ollieNote({ ...p, packs: [] }, TODAY)).toBe('2 Students are below 50% on Equivalent Fractions. A short class review could help.')
+    expect(ollieNote({ ...p, packs: [] }, TODAY)).toBe('2 Students are below 65% on Equivalent Fractions. A short class review could help.')
   })
 
   it('3. a pack due within 3 days with Students not done', () => {

@@ -3,7 +3,7 @@ import { STREAK_FOR_HELP, streakLine } from '../buddyHelp'
 import { FeedbackStrip } from '../FeedbackStrip'
 import { GameFrame, ProgressPill, type DotState } from '../GameFrame'
 import { MissionPill, ResultsBoard } from '../ResultsScreen'
-import { useRoundEnd, useStartLevel, type RoundSummary } from '../roundEnd'
+import { useRoundEnd, useMastered, useStartLevel, type RoundSummary } from '../roundEnd'
 import { LataScene } from '../scenes/LataScene'
 import { decisionLine, makeResult } from '../session'
 import type { AnswerRecord, GameProps } from '../types'
@@ -51,12 +51,13 @@ export function TumbangLata({ player, lesson, cards, lessonCanPlay, demo, previe
   const calm = useCalmMotion()
   // A Teacher preview starts on easy and saves nothing (roundEnd.ts).
   const levelFor = useStartLevel(preview)
+  const mastered = useMastered(preview)
   const endRound = useRoundEnd(GAME, lessonCanPlay, preview)
   const topic = cards[0]?.topic ?? lesson.name
 
   const [round, setRound] = useState(() => {
     const now = Date.now()
-    if (!demo) return startQuiz(cards, levelFor(topic), now, Math.random, GAME)
+    if (!demo) return startQuiz(cards, levelFor(topic), now, Math.random, GAME, mastered)
     const at = LATA_DEMOS.find((d) => d === demo) ?? 'question'
     return demoQuiz(cards, levelFor(topic), at, now, GAME)
   })
@@ -141,7 +142,7 @@ export function TumbangLata({ player, lesson, cards, lessonCanPlay, demo, previe
     setConfetti(null)
     setThrows([])
     setWhiffs([])
-    setRound(startQuiz(cards, levelFor(topic), Date.now(), Math.random, GAME))
+    setRound(startQuiz(cards, levelFor(topic), Date.now(), Math.random, GAME, mastered))
   }
 
   /** Buddy Help: one wrong can knocked away. False when the buddy can't help now. */

@@ -4,12 +4,21 @@ import type { LevelTopic } from '../api/sectionsApi'
 
 export type Standing = { word: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' }
 
-/** The same thresholds as the mastery rule (backend src/games/mastery.ts): under 50 / 70. */
+/** Under this, a Student needs help (DepEd: Emerging). Same as backend HELP_BELOW. */
+export const HELP_BELOW = 65
+
+/**
+ * The DepEd grading descriptors (DO 15, s. 2026), the same cut-offs as the mastery rule
+ * (backend src/games/mastery.ts): Advancing 90+, Benchmarking 80–89 (mastered),
+ * Connecting 75–79, Developing 65–74, Emerging under 65 (needs help).
+ */
 export function standingOf(percent: number | null): Standing {
   if (percent === null) return { word: 'Just started', tone: 'neutral' }
-  if (percent < 50) return { word: 'Needs help', tone: 'bad' }
-  if (percent < 70) return { word: 'Getting there', tone: 'warn' }
-  return { word: 'Doing well', tone: 'ok' }
+  if (percent < HELP_BELOW) return { word: 'Emerging', tone: 'bad' }
+  if (percent < 75) return { word: 'Developing', tone: 'warn' }
+  if (percent < 80) return { word: 'Connecting', tone: 'warn' }
+  if (percent < 90) return { word: 'Benchmarking', tone: 'ok' }
+  return { word: 'Advancing', tone: 'ok' }
 }
 
 /** "15 of the last 20 answers right" from a mastery percent (Buddy Help = half, so it's rounded). */
@@ -37,10 +46,10 @@ export function averageScore(topics: readonly LevelTopic[]): { right: number; to
   return { right: Math.round((right / total) * 8), total: 8 }
 }
 
-/** The lessons in the order a Teacher needs them: Needs help first (lowest first), then the newest played. */
+/** The lessons in the order a Teacher needs them: Emerging (needs help) first (lowest first), then the newest played. */
 export function lessonOrder(topics: readonly LevelTopic[]): LevelTopic[] {
   const last = (t: LevelTopic) => t.rounds[t.rounds.length - 1]?.endedAt ?? ''
-  const help = (t: LevelTopic) => (t.mastery.percent !== null && t.mastery.percent < 50 ? 0 : 1)
+  const help = (t: LevelTopic) => (t.mastery.percent !== null && t.mastery.percent < HELP_BELOW ? 0 : 1)
   return [...topics].sort(
     (a, b) => help(a) - help(b) || (help(a) === 0 ? a.mastery.percent! - b.mastery.percent! : 0) || last(b).localeCompare(last(a)),
   )

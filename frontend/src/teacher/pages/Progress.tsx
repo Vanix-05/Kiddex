@@ -92,13 +92,16 @@ function ClassProgress({ progress, live }: { progress: SectionProgress; live: bo
         <>
           <section className={styles.topics} aria-labelledby={live ? 'progress-topics' : undefined}>
             <Heading after={<span className={styles.hint}>weakest first</span>}>
-              <span id={live ? 'progress-topics' : undefined}>Mastery by topic</span>
+              <span id={live ? 'progress-topics' : undefined}>Mastery by competency</span>
             </Heading>
             <ul className={styles.topicList}>
               {progress.topics.map((t) => (
-                <li key={t.topic} className={styles.topic}>
+                <li key={`${t.label ?? ''}|${t.topic}`} className={styles.topic}>
                   <div className={styles.topicText}>
-                    <strong className={styles.topicName}>{t.topic}</strong>
+                    <strong className={styles.topicName} title={t.topic}>
+                      {t.label && <span className={styles.compCode}>{t.label}</span>}
+                      {t.topic}
+                    </strong>
                     <span className={styles.topicMeta}>
                       {t.lesson} · {t.played}/{progress.registered} played
                     </span>
@@ -292,11 +295,11 @@ function NeedHelp({ progress }: { progress: SectionProgress }) {
   const none = nobodyPlayed(progress)
   return (
     <section className={styles.help}>
-      <Heading after={<span className={styles.hint}>a topic under 50%</span>}>Need help</Heading>
+      <Heading after={<span className={styles.hint}>a competency under 65%</span>}>Need help</Heading>
       {none ? (
         <p className={styles.helpEmpty}>{NOTHING_YET}</p>
       ) : progress.needHelp.length === 0 ? (
-        <p className={styles.helpEmpty}>Nobody is under 50% right now.</p>
+        <p className={styles.helpEmpty}>Nobody is under 65% right now.</p>
       ) : (
         <ul className={styles.helpList}>
           {progress.needHelp.map((n) => {

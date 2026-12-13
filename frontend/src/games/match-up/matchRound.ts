@@ -36,9 +36,9 @@ export interface MatchRound {
 }
 
 /** A new round: 5 pairs (4 if the lesson only has 4), current level first, both columns shuffled. */
-export function startMatch(cards: readonly QuestionCard[], level: Level, now: number, random = Math.random): MatchRound {
+export function startMatch(cards: readonly QuestionCard[], level: Level, now: number, random = Math.random, mastered?: ReadonlySet<string>): MatchRound {
   const count = Math.min(GAMES['match-up'].roundSize, cards.length)
-  const picked = pickCards(cards, level, count, random)
+  const picked = pickCards(cards, level, count, random, mastered)
   logLevel(`match up: ${picked.length} pairs at level ${level}`, picked.map((c) => `${c.level}: ${c.prompt}`))
   const left = shuffle(picked.map((c) => c.id), random)
   let right = shuffle(left, random)

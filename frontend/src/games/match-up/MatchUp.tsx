@@ -3,7 +3,7 @@ import { STREAK_FOR_HELP, streakLine } from '../buddyHelp'
 import { FeedbackStrip } from '../FeedbackStrip'
 import { GameFrame, GameIcon, ProgressPill, type DotState } from '../GameFrame'
 import { MissionPill, ResultsBoard } from '../ResultsScreen'
-import { useRoundEnd, useStartLevel, type RoundSummary } from '../roundEnd'
+import { useRoundEnd, useMastered, useStartLevel, type RoundSummary } from '../roundEnd'
 import { MatchCornerScene } from '../scenes/MatchCornerScene'
 import { decisionLine, makeResult } from '../session'
 import type { GameProps } from '../types'
@@ -80,6 +80,7 @@ export function MatchUp({ player, lesson, cards, lessonCanPlay, demo, preview, l
   const calm = useCalmMotion()
   // A Teacher preview starts on easy and saves nothing (roundEnd.ts).
   const levelFor = useStartLevel(preview)
+  const mastered = useMastered(preview)
   const endRound = useRoundEnd('match-up', lessonCanPlay, preview)
   const topic = cards[0]?.topic ?? lesson.name
 
@@ -88,7 +89,7 @@ export function MatchUp({ player, lesson, cards, lessonCanPlay, demo, preview, l
       ? demoMatch(cards, levelFor(topic), demo, Date.now())
       : demo === 'match-help'
         ? demoMatch(cards, levelFor(topic), 'help', Date.now())
-        : startMatch(cards, levelFor(topic), Date.now()),
+        : startMatch(cards, levelFor(topic), Date.now(), Math.random, mastered),
   )
   const [summary, setSummary] = useState<RoundSummary | null>(() => {
     if (demo !== 'results') return null
@@ -148,7 +149,7 @@ export function MatchUp({ player, lesson, cards, lessonCanPlay, demo, preview, l
     setConfetti(null)
     setLastTie(false)
     setNeedPick(false)
-    setRound(startMatch(cards, levelFor(topic), Date.now()))
+    setRound(startMatch(cards, levelFor(topic), Date.now(), Math.random, mastered))
   }
 
   /** Buddy Help: the picked card's partner glows. With nothing picked, nothing is used. */

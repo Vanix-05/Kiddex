@@ -3,12 +3,25 @@
 // it is asked for; nothing extra is saved.
 // Pure functions: no database.
 
-// The mastery rule. The group must still confirm these numbers (Master Brief 4.5
-// [CONFIRM]); change them here and every report follows.
-export const MASTERY_WINDOW = 20; // the last 20 answers in a topic
-export const MASTERY_MIN_ANSWERS = 8; // fewer than 8 → "not enough yet"
-export const HELP_BELOW = 50; // a topic under 50% → Needs help
-export const GREEN_FROM = 70; // 70% or more = green (the screens already use 50 / 70)
+// The mastery rule (revision step 3). Change the numbers here and every report follows.
+// Cut-offs are the DepEd grading descriptors (DO 15, s. 2026): Advancing 90–100,
+// Benchmarking 80–89, Connecting 75–79, Developing 65–74, Emerging below 65.
+// Mastered = 80, Bloom's mastery learning criterion (Kulik, Kulik & Bangert-Drowns, 1990).
+export const MASTERY_WINDOW = 20; // the last 20 answers in a topic or competency
+export const MASTERY_MIN_ANSWERS = 8; // fewer than 8 → "not enough yet" (Balter, Zimmaro & Thille, 2018: at least 7 tries)
+export const HELP_BELOW = 65; // under 65% (Emerging) → Needs help
+export const MASTERED_FROM = 80; // 80% or more (Benchmarking) = mastered
+export const GREEN_FROM = MASTERED_FROM; // bar colors: red under 65, yellow under 80, green from 80
+
+/** The DepEd descriptor for a percent. */
+export type Band = "advancing" | "benchmarking" | "connecting" | "developing" | "emerging";
+export function bandOf(percent: number): Band {
+  if (percent >= 90) return "advancing";
+  if (percent >= 80) return "benchmarking";
+  if (percent >= 75) return "connecting";
+  if (percent >= 65) return "developing";
+  return "emerging";
+}
 
 /** One saved answer: right / helped only, never the question. */
 export interface MasteryAnswer {
@@ -50,7 +63,7 @@ export function overallMastery(topics: readonly { percent: number | null }[]): n
 /** True when any topic has a percent under HELP_BELOW. */
 export const needsHelp = (topics: readonly { percent: number | null }[]) => percents(topics).some((p) => p < HELP_BELOW);
 
-/** For the Student's card (rp-3): null → 0, under 50 → 1, 50–69 → 2, 70+ → 3. */
+/** For the Student's card (rp-3): null → 0, under 65 → 1, 65–79 → 2, 80+ → 3. */
 export function stage(percent: number | null): 0 | 1 | 2 | 3 {
   if (percent === null) return 0;
   if (percent < HELP_BELOW) return 1;

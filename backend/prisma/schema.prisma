@@ -293,6 +293,8 @@ model GameRound {
   endLevel         Level
   change           String // up | down | keep
   reason           String // e.g. "7 of 8 right (88%)"
+  masteryPercent   Int? // the Student's topic mastery after this round (step 3 rule); null = fewer than 8 answers, or an older round
+  masteryAnswers   Int? // the answers that mastery counted (max 20); null = a round saved before the step 3 rule
   right            Int // right answers, helped ones included
   helpedRight      Int
   total            Int

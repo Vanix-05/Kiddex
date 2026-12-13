@@ -5,7 +5,7 @@ import { FeedbackStrip } from '../FeedbackStrip'
 import { answerSize, isLongPrompt, longAttr } from '../longText'
 import { GameFrame, ProgressPill, type DotState } from '../GameFrame'
 import { MissionPill, ResultsBoard } from '../ResultsScreen'
-import { useRoundEnd, useStartLevel, type RoundSummary } from '../roundEnd'
+import { useRoundEnd, useMastered, useStartLevel, type RoundSummary } from '../roundEnd'
 import { StageScene } from '../scenes/StageScene'
 import { decisionLine, makeResult } from '../session'
 import type { GameProps } from '../types'
@@ -41,12 +41,13 @@ export function QuizShow({ player, lesson, cards, lessonCanPlay, demo, preview, 
   const calm = useCalmMotion()
   // A Teacher preview starts on easy and saves nothing (roundEnd.ts).
   const levelFor = useStartLevel(preview)
+  const mastered = useMastered(preview)
   const endRound = useRoundEnd('quiz-show', lessonCanPlay, preview)
   const topic = cards[0]?.topic ?? lesson.name
 
   const [round, setRound] = useState(() => {
     const now = Date.now()
-    if (!demo) return startQuiz(cards, levelFor(topic), now)
+    if (!demo) return startQuiz(cards, levelFor(topic), now, Math.random, 'quiz-show', mastered)
     const at = QUIZ_DEMOS.find((d) => d === demo) ?? 'question'
     return demoQuiz(cards, levelFor(topic), at, now)
   })
@@ -99,7 +100,7 @@ export function QuizShow({ player, lesson, cards, lessonCanPlay, demo, preview, 
   const restart = () => {
     setSummary(null)
     setConfetti(null)
-    setRound(startQuiz(cards, levelFor(topic), Date.now()))
+    setRound(startQuiz(cards, levelFor(topic), Date.now(), Math.random, 'quiz-show', mastered))
   }
 
   /** Buddy Help: one wrong choice knocked away. False when the buddy can't help now. */

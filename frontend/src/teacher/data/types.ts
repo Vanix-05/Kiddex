@@ -49,7 +49,7 @@ export interface TodoItem {
    */
   title?: string
   detail: string
-  /** A small red tag after the title, e.g. "below 50%". */
+  /** A small red tag after the title, e.g. "below 65%". */
   tag?: string
   action: string
   /** The orange (main) button. */

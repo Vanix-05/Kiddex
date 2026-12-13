@@ -4,7 +4,7 @@
 // Tumbang Lata plays it exactly like Quiz Show, with cans to throw at instead of tiles.
 import type { QuestionCard } from '../../content/questionCard'
 import { afterAnswer, canSpend, spendHelp, startHelp, type HelpEvent, type HelpState } from '../buddyHelp'
-import { decideDuringRound, nextCard } from '../difficulty'
+import { decideDuringRound, isReviewTurn, nextCard } from '../difficulty'
 import { GAMES, logLevel, newRoundId, shuffle } from '../session'
 import type { AnswerRecord, Level } from '../types'
 
@@ -37,8 +37,10 @@ export interface QuizRound {
   pool: QuestionCard[]
   total: number
   startLevel: Level
-  /** The level for the next card (changes every 4 answers). */
+  /** The level for the next card (3 right in a row: up; 2 wrong in a row: down). */
   level: Level
+  /** The DepEd competencies the Student has mastered: asked mostly on review turns (difficulty.ts rule 2). */
+  mastered: ReadonlySet<string>
   asked: QuizQuestion[]
   startedAt: number
   /** Buddy Help: helps held, the streak, helps used (see buddyHelp.ts). */
@@ -51,7 +53,7 @@ const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase()
 export const isRight = (card: QuestionCard, choice: string) => norm(card.answer) === norm(choice)
 
 function ask(round: QuizRound, now: number, random: () => number): QuizRound {
-  const card = nextCard(round.pool, round.level, random)
+  const card = nextCard(round.pool, round.level, random, round.mastered, isReviewTurn(round.asked.length))
   if (!card) return round
   logLevel(`question ${round.asked.length + 1}: a ${card.level} card (level ${round.level})`, card.prompt)
   const question: QuizQuestion = { card, choices: shuffle(card.choices, random), level: card.level, picked: null, right: null, removed: null, hinted: false, shownAt: now, ms: 0 }
@@ -59,9 +61,16 @@ function ask(round: QuizRound, now: number, random: () => number): QuizRound {
 }
 
 /** A new round: up to the game's round size (fewer if the lesson has fewer cards), the first one asked. */
-export function startQuiz(cards: readonly QuestionCard[], level: Level, now: number, random = Math.random, game: QuizGame = 'quiz-show'): QuizRound {
+export function startQuiz(
+  cards: readonly QuestionCard[],
+  level: Level,
+  now: number,
+  random = Math.random,
+  game: QuizGame = 'quiz-show',
+  mastered: ReadonlySet<string> = new Set(),
+): QuizRound {
   const total = Math.min(GAMES[game].roundSize, cards.length)
-  return ask({ id: newRoundId(), game, pool: [...cards], total, startLevel: level, level, asked: [], startedAt: now, help: startHelp(), helpEvent: null }, now, random)
+  return ask({ id: newRoundId(), game, pool: [...cards], total, startLevel: level, level, mastered, asked: [], startedAt: now, help: startHelp(), helpEvent: null }, now, random)
 }
 
 export const current = (round: QuizRound) => round.asked[round.asked.length - 1]
@@ -99,7 +108,7 @@ export function takeBuddyHelp(round: QuizRound, random = Math.random): QuizRound
   return { ...round, help: spendHelp(round.help), asked: [...round.asked.slice(0, -1), { ...q, removed }] }
 }
 
-/** The Student picks a choice: right or wrong, and every 4 answers the level may change. */
+/** The Student picks a choice: right or wrong, and 3 right / 2 wrong in a row change the level. */
 export function answer(round: QuizRound, choice: string, now: number): QuizRound {
   const q = current(round)
   if (!q || q.picked !== null || choice === q.removed) return round
@@ -108,7 +117,7 @@ export function answer(round: QuizRound, choice: string, now: number): QuizRound
   // A helped answer counts as not right for the level (difficulty.ts rule 6).
   const decision = decideDuringRound(
     asked.map((a) => ({ right: !!a.right, helped: wasHelped(a) })),
-    round.level,
+    round.startLevel,
   )
   if (decision) logLevel(`after ${asked.length} answers: ${decision.change} -> ${decision.level}`, decision.reason)
   const { state: help, event: helpEvent } = afterAnswer(round.help, right, wasHelped(q))

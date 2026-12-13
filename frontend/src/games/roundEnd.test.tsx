@@ -26,9 +26,9 @@ const deps = (extra: Partial<RoundEndDeps> = {}): RoundEndDeps => ({
 })
 
 describe('finishRound', () => {
-  it('works out stars, right answers, XP and the level decision at once', () => {
+  it('works out stars, right answers and XP at once; the next level waits for the server', () => {
     const summary = finishRound('quiz-show', result([true, true, true, true]), 'easy', true, deps())
-    expect(summary).toMatchObject({ roundId: 'round-1', right: 4, total: 4, xpGained: 30, decision: { level: 'medium', change: 'up' }, save: 'none' })
+    expect(summary).toMatchObject({ roundId: 'round-1', right: 4, total: 4, xpGained: 30, decision: { level: 'easy', change: 'keep' }, save: 'none' })
     expect(summary.xpBefore).toEqual({ level: 3, xp: 120, goal: 300 })
   })
 

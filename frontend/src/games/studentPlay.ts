@@ -13,6 +13,8 @@ export interface StudentPlay {
   progress: Progress
   /** Topic key (trimmed, lowercase) → level. */
   levels: Record<string, Level>
+  /** The DepEd competencies the Student has mastered (asked mostly on review turns). Optional: none. */
+  mastered?: ReadonlySet<string>
   lessons: PlayLesson[]
   mission: ServerMission | null
   /** Saves a round (useSaveRound). Throws when it couldn't be saved. */

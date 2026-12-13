@@ -180,9 +180,9 @@ export function barState(input: {
 
 // ---------- Grey lines ----------
 
-const LEVEL_NAME: Record<QuestionCard['level'], string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
+const LEVEL_NAME: Record<QuestionCard['level'], string> = { easy: 'Remember', medium: 'Understand', hard: 'Apply' }
 
-/** "Easy · page 2", or just "Easy" (Word lessons have no page numbers). */
+/** "Remember · page 2", or just "Remember" (Word lessons have no page numbers). */
 export function levelLine(card: Pick<QuestionCard, 'level' | 'sourcePage'>, fileType: 'PDF' | 'DOC' | 'PPT'): string {
   const level = LEVEL_NAME[card.level]
   if (fileType === 'DOC' || !card.sourcePage) return level

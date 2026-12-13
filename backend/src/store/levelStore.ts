@@ -8,7 +8,8 @@
 import { prisma } from "../db/prisma";
 import type { Level } from "../games/difficulty";
 import { countChanges, groupByTopic, roundChecks, shownRounds, type LevelCheck, type PathAnswer } from "../games/levelPath";
-import { needsHelp, overallMastery, type TopicMastery } from "../games/mastery";
+import { type TopicMastery } from "../games/mastery";
+import { skillsByStudent, studentStanding, weakestFirst, type StudentSkill } from "../games/skills";
 import { levelFromXp } from "../games/rewards";
 import { phDay, shownStreak } from "../games/streak";
 import { showSchoolId } from "../sections/schoolId";
@@ -34,6 +35,20 @@ export interface LevelRound {
   /** Every answer in the order played: right / helped only (Match Up shows these, it has no checks). */
   answers: PathAnswer[];
   checks: LevelCheck[];
+  /** The topic mastery after this round (step 3 rule), or null (fewer than 8 answers, or an older round). */
+  masteryPercent: number | null;
+  /** The answers that mastery counted (max 20); null = a round saved before the step 3 rule. */
+  masteryAnswers: number | null;
+}
+
+/** One DepEd competency of a lesson, with the Student's mastery in it (all their lessons count). */
+export interface LevelCompetency {
+  id: string;
+  /** "Q2 · #11" or the English code. */
+  label: string;
+  /** The competency as a sentence. */
+  text: string;
+  mastery: TopicMastery;
 }
 
 export interface LevelTopic {
@@ -51,6 +66,8 @@ export interface LevelTopic {
   mastery: TopicMastery;
   ups: number;
   downs: number;
+  /** The DepEd competencies this topic's answers were about, weakest first (empty when none). */
+  competencies: LevelCompetency[];
   /** The newest 6, oldest first. */
   rounds: LevelRound[];
 }
@@ -143,6 +160,8 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
           endLevel: true,
           change: true,
           reason: true,
+          masteryPercent: true,
+          masteryAnswers: true,
           right: true,
           total: true,
           helpsUsed: true,
@@ -158,8 +177,21 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
 
     const groups = groupByTopic(rounds);
     const answersOf = new Map(reportRounds.map((r) => [r.id, r.answers]));
-    const masteryOf = new Map((topicsByStudent(reportRounds).get(studentId) ?? []).map((t) => [t.key, t.mastery]));
-    const allMastery = [...masteryOf.values()];
+    const studentTopics = topicsByStudent(reportRounds).get(studentId) ?? [];
+    const masteryOf = new Map(studentTopics.map((t) => [t.key, t.mastery]));
+    // Overall = topic average; Needs help also looks at each DepEd competency.
+    const skills = skillsByStudent(reportRounds).get(studentId) ?? [];
+    const skillOf = new Map(skills.map((k) => [k.key, k]));
+    /** The competencies the answers of these rounds were about, weakest first. */
+    const competenciesOf = (roundIds: readonly string[]): LevelCompetency[] => {
+      const ids = new Set<string>();
+      for (const id of roundIds) for (const a of answersOf.get(id) ?? []) if (a.competencyId) ids.add(a.competencyId);
+      return [...ids]
+        .map((id) => skillOf.get(id))
+        .filter((k): k is StudentSkill => !!k && k.competencyId !== null)
+        .sort(weakestFirst)
+        .map((k) => ({ id: k.competencyId!, label: k.label!, text: k.text, mastery: k.mastery }));
+    };
     const done = doneGames(reportRounds);
     const levelOf = new Map(topicLevels.map((t) => [t.topicKey, t]));
 
@@ -175,6 +207,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         scores: g.rounds.reduce((sum, r) => ({ right: sum.right + r.right, total: sum.total + r.total }), { right: 0, total: 0 }),
         mastery: masteryOf.get(g.key) ?? { percent: null, answers: 0 },
         ...countChanges(g.rounds),
+        competencies: competenciesOf(g.rounds.map((r) => r.id)),
         rounds: shownRounds(g.rounds).map((r) => ({
           id: r.id,
           game: r.game,
@@ -190,7 +223,9 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
           answers: [...(answersOf.get(r.id) ?? [])]
             .sort((a, b) => a.position - b.position)
             .map((a) => ({ right: a.right, helped: a.helped })),
-          checks: roundChecks(r.game, r.startLevel, answersOf.get(r.id) ?? []),
+          checks: roundChecks(r.game, r.startLevel, answersOf.get(r.id) ?? [], r.masteryAnswers === null ? "four" : "streak"),
+          masteryPercent: r.masteryPercent,
+          masteryAnswers: r.masteryAnswers,
         })),
       };
     });
@@ -226,8 +261,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         packsTotal: packRows.length,
         packsLate: packRows.filter((p) => p.status === "late").length,
         packs: packRows,
-        mastery: overallMastery(allMastery),
-        needsHelp: needsHelp(allMastery),
+        ...studentStanding(studentTopics, skills),
       },
       topics,
     };

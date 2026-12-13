@@ -4,9 +4,9 @@ import type { CardForm, FormField } from './checkLogic'
 import styles from '../Check.module.css'
 
 const LEVELS: { value: CardForm['level']; label: string }[] = [
-  { value: 'easy', label: 'Easy' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'hard', label: 'Hard' },
+  { value: 'easy', label: 'Remember' },
+  { value: 'medium', label: 'Understand' },
+  { value: 'hard', label: 'Apply' },
 ]
 
 interface QuestionEditorProps {

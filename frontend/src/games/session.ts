@@ -1,7 +1,7 @@
 // Building rounds and scoring them: shared by every mini game. Pure functions.
 import { CARD_TYPE_FOR_GAME, MIN_CARDS, type QuestionCard } from '../content/questionCard'
 import type { Decision } from './difficulty'
-import { starsFor } from './stars'
+import { STAR_AT, starsFor } from './stars'
 import type { AnswerRecord, GameId, GameResult } from './types'
 
 /** Each game's name, its card type and its round size. Must match ROUND_SIZE in backend/src/games/rewards.ts. */
@@ -72,9 +72,9 @@ export { starsFor }
 export function nextStarLine(right: number, total: number): string {
   const stars = starsFor(right, total)
   if (stars === 3) return 'Perfect round!'
-  if (stars === 2) return 'One more star if you get them all right.'
-  const need = Math.ceil(total * 0.75)
-  return `Get ${need} of ${total} right for the next star.`
+  // The fewest right answers that reach the next star's share (6 of 8 for 75%).
+  const need = Math.min(total, Math.ceil(total * STAR_AT[stars] - 1e-9))
+  return stars === 0 ? `Get ${need} of ${total} right for a star.` : `Get ${need} of ${total} right for the next star.`
 }
 
 /** FAKE XP rule for now: 5 per right answer (2 if the buddy helped) + 10 for finishing. */

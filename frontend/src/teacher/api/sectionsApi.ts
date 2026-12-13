@@ -61,7 +61,7 @@ export interface ServerStudent {
   streakDays: number
   /** Overall mastery (rule-based), or null while there aren't enough answers yet. */
   mastery: number | null
-  /** A topic under 50%. */
+  /** A topic or DepEd competency under 65%. */
   needsHelp: boolean
   /** 10 wrong tries in a row: can't log in until the Teacher gives a New code. */
   pinLocked?: boolean
@@ -79,8 +79,10 @@ export interface LevelAnswer {
   helped: boolean
 }
 
-/** One check made every 4 answers during a round (none for Match Up). */
+/** One level move during a round (none for Match Up): 3 right / 2 wrong in a row, or (older rounds) every 4 answers. */
 export interface LevelCheck {
+  /** streak: the step 3 rule (3 right / 2 wrong in a row). four: the old every-4-answers rule. Missing on an older server: four. */
+  kind?: 'streak' | 'four'
   from: number
   to: number
   answers: LevelAnswer[]
@@ -89,9 +91,9 @@ export interface LevelCheck {
   levelBefore: LevelName
   levelAfter: LevelName
   change: LevelChange
-  /** false: the leftover answers at the end (fewer than 4), no decision. */
+  /** false: the leftover answers at the end, no decision. */
   decided: boolean
-  /** e.g. "3 of 4 right, already the hardest level" */
+  /** e.g. "3 right in a row", "3 of 4 right, already the hardest level" */
   reason: string
 }
 
@@ -110,6 +112,19 @@ export interface LevelRound {
   helpsUsed: number
   answers: LevelAnswer[]
   checks: LevelCheck[]
+  /** The topic mastery after this round (step 3 rule), or null (fewer than 8 answers, or an older round). */
+  masteryPercent?: number | null
+  /** The answers that mastery counted (max 20); null or missing = a round saved before the step 3 rule. */
+  masteryAnswers?: number | null
+}
+
+/** One DepEd competency of a lesson, with the Student's mastery in it. */
+export interface LevelCompetency {
+  id: string
+  /** "Q2 · #11" or the English code. */
+  label: string
+  text: string
+  mastery: { percent: number | null; answers: number }
 }
 
 export interface LevelTopic {
@@ -127,6 +142,8 @@ export interface LevelTopic {
   mastery: { percent: number | null; answers: number }
   ups: number
   downs: number
+  /** The DepEd competencies this lesson's answers were about, weakest first. Missing on an older server: none. */
+  competencies?: LevelCompetency[]
   /** The newest 6, oldest first. */
   rounds: LevelRound[]
 }
@@ -217,7 +234,8 @@ export interface SectionProgress {
   mastery: number | null
   needHelpCount: number
   /** Weakest first, topics without a percent last (A–Z). */
-  topics: { topic: string; lesson: string; percent: number | null; needHelp: number; played: number }[]
+  /** Mastery per DepEd competency (label "Q2 · #11"), or per topic (label null), weakest first. */
+  topics: { label?: string | null; topic: string; lesson: string; percent: number | null; needHelp: number; played: number }[]
   /** Lowest percent first. */
   needHelp: { studentId: string; schoolId: string; buddy: string | null; buddyName: string | null; name: string | null; topic: string; percent: number }[]
   /** Due soonest first, no due date last, then newest. */

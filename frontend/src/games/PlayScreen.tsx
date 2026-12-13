@@ -26,7 +26,7 @@ export function PlayScreen() {
 
   const play = useMemo(
     (): StudentPlay | null =>
-      data ? { progress: data.progress, levels: data.levels, lessons: toPlayLessons(data), mission: data.mission, save } : null,
+      data ? { progress: data.progress, levels: data.levels, mastered: new Set(data.mastered ?? []), lessons: toPlayLessons(data), mission: data.mission, save } : null,
     [data, save],
   )
 

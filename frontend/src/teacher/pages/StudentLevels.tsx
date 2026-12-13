@@ -35,7 +35,7 @@ import { StatStrip } from './Home'
 import win from './StudentsWindow.module.css'
 import styles from './StudentLevels.module.css'
 import { buddyKindName } from '../../setup/petData'
-import { averageScore, lessonOrder, recentLine, roughly, standingOf, type Standing } from '../data/standing'
+import { averageScore, HELP_BELOW, lessonOrder, recentLine, roughly, standingOf, type Standing } from '../data/standing'
 import { PrintReportButton } from './StudentReport'
 
 /** The game icons on the path dots and in the key. */
@@ -70,8 +70,8 @@ interface StudentLevelsProps {
  * A Student's page inside My Students (no new route, no page flip), in plain words
  * first: how they're doing (a word, the % small), plain counts, then one line per
  * lesson (Needs help first). A lesson opens to each round's score; "See how the
- * difficulty changed" shows the level path over Easy, Medium and Hard, and tapping a
- * round dot shows the checks made during that round. Print gives a one-page report.
+ * difficulty changed" shows the level path over Remember, Understand and Apply, and tapping
+ * a round dot shows the level moves during that round (3 right / 2 wrong in a row). Print gives a one-page report.
  * Levels and mastery are rule-based: the same answers always give the same result.
  */
 export function StudentLevels({ titleId, student, sectionName, picked, onPick, onBack }: StudentLevelsProps) {
@@ -238,7 +238,7 @@ function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topic
   const standing = standingOf(info.mastery)
   const rounds = topics.reduce((s, t) => s + t.roundCount, 0)
   const avg = averageScore(topics)
-  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < 50).map((t) => t.topic)
+  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < HELP_BELOW).map((t) => t.topic)
   return (
     <div className={styles.summary}>
       <div className={`${styles.standing} ${styles['st_' + standing.tone]}`}>
@@ -417,6 +417,23 @@ function LessonCard({
           <p className={styles.lessonLine}>
             {t.lesson} · {recentLine(t.mastery.percent, t.mastery.answers)}.
           </p>
+          {t.competencies && t.competencies.length > 0 && (
+            <ul className={styles.comps} aria-label="DepEd competencies">
+              {t.competencies.map((c) => {
+                const cs = standingOf(c.mastery.percent)
+                return (
+                  <li key={c.id} className={styles.comp}>
+                    <span className={styles.compCode}>{c.label}</span>
+                    <span className={styles.compText}>{c.text}</span>
+                    <span className={styles.compPct}>{c.mastery.percent === null ? `${c.mastery.answers} of 8` : `${c.mastery.percent}%`}</span>
+                    <Chip tone={cs.tone} className={styles.compChip}>
+                      {cs.word}
+                    </Chip>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           <table className={styles.scores}>
             <thead>
               <tr>
@@ -528,10 +545,12 @@ function GuideButton() {
 /** What the words mean (inside the "?" pop-out). */
 function Guide() {
   const rows: { s: Standing; text: ReactNode }[] = [
-    { s: standingOf(80), text: <><b>70% or more</b> of recent answers right.</> },
-    { s: standingOf(60), text: <><b>50 to 69%</b> right. Practice helps.</> },
-    { s: standingOf(30), text: <><b>Under 50%</b> right. A good time to check in.</> },
-    { s: standingOf(null), text: <>Fewer than <b>8 answers</b> in that lesson.</> },
+    { s: standingOf(95), text: <><b>90% or more</b> of recent answers right.</> },
+    { s: standingOf(85), text: <><b>80 to 89%</b>. Mastered.</> },
+    { s: standingOf(77), text: <><b>75 to 79%</b>. Meets the minimum.</> },
+    { s: standingOf(70), text: <><b>65 to 74%</b>. Practice helps.</> },
+    { s: standingOf(30), text: <><b>Under 65%</b>. Needs help: a good time to check in.</> },
+    { s: standingOf(null), text: <>Fewer than <b>8 answers</b>.</> },
   ]
   return (
     <div className={styles.guidePop} role="dialog" aria-label="How to read this">
@@ -549,7 +568,7 @@ function Guide() {
         ))}
       </ul>
       <p className={styles.guideNote}>
-        <b>Recent</b> = the last 20 answers in a lesson, so old mistakes fade out. A <b>Buddy Help</b> answer counts as half.
+        Words from the <b>DepEd grading descriptors</b> (DO 15, s. 2026). <b>Recent</b> = the last 20 answers, so old mistakes fade out. A <b>Buddy Help</b> answer counts as half.
       </p>
       <p className={styles.honest}>
         <Lightbulb size={17} aria-hidden="true" />
@@ -693,13 +712,13 @@ function LevelRules() {
       </h3>
       <ol className={styles.rules}>
         <li>
-          <b>Everyone starts on Easy</b> for each topic.
+          <b>3 right in a row</b> → one level up.
         </li>
         <li>
-          <b>Every 4 answers:</b> 3 or 4 right → harder questions. 0 or 1 right → easier. 2 right → same.
+          <b>2 wrong in a row</b> → one level down.
         </li>
         <li>
-          <b>End of a round:</b> 80% or more right → next round starts harder. Under 50% → easier.
+          <b>Next round starts</b> from mastery: under 75% on Remember, 75–89% on Understand, 90% and up on Apply.
         </li>
         <li>
           <b>Buddy Help answers</b> don&rsquo;t count as right for the level.
@@ -717,7 +736,7 @@ function MasteryRules() {
       </h3>
       <ol className={styles.rules}>
         <li>
-          <b>Mastery</b> = right answers out of the <b>last 20</b> in a topic, so old mistakes fade out.
+          <b>Mastery</b> = right answers out of the <b>last 20</b> in a DepEd competency, so old mistakes fade out.
         </li>
         <li>
           A <b>Buddy Help</b> answer counts as <b>half</b> right.
@@ -726,7 +745,7 @@ function MasteryRules() {
           It shows after <b>8 answers</b>. One good round isn&rsquo;t mastery yet.
         </li>
         <li>
-          <b>Under 50%</b> in any topic → <b>Needs help</b>. 70% or more is green.
+          <b>80% or more</b> = mastered. <b>Under 65%</b> (Emerging) → <b>Needs help</b>.
         </li>
       </ol>
     </>
@@ -764,7 +783,7 @@ function Dots({ answers }: { answers: LevelAnswer[] }) {
 function CheckBox({ c }: { c: LevelCheck }) {
   const line = checkLine(c)
   return (
-    <div className={styles.check}>
+    <div className={c.kind === 'streak' ? `${styles.check} ${styles.move}` : styles.check}>
       <span className={styles.checkLabel}>
         Answers {c.from}
         {c.to > c.from ? `–${c.to}` : ''}

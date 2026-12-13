@@ -528,8 +528,8 @@ export function GamesRight({ lessonId, live }: PageProps) {
       <p className={styles.levelNote}>
         <ChartNoAxesColumn size={22} aria-hidden="true" />
         <span>
-          <strong>Each student gets their own level.</strong> KIDDEX starts on Easy and moves up after 80% right, using a
-          simple rule, not AI.
+          <strong>Each student gets their own level.</strong> KIDDEX starts on Remember, moves up after 3 right in a row
+          and down after 2 wrong, using a simple rule, not AI.
         </span>
       </p>
 

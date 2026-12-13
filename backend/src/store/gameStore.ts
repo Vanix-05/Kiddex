@@ -15,8 +15,10 @@ import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/AppError";
 import { dueDateText } from "../sections/dueDate";
 import { makeBoard, type Board } from "../games/board";
-import { decideAfterRound, START_LEVEL, type Decision, type Level } from "../games/difficulty";
+import { decideNextRound, START_LEVEL, type Decision, type Level } from "../games/difficulty";
+import { MASTERY_WINDOW, topicMastery } from "../games/mastery";
 import { pickMission, type MissionCandidate } from "../games/mission";
+import { masteredCompetencies, skillsByStudent, type SkillRound } from "../games/skills";
 import { cardCounts, GAMES, packGames } from "../games/packs";
 import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, starsLeft, xpFor } from "../games/rewards";
 import { nextStreak, phDay, shownStreak } from "../games/streak";
@@ -85,12 +87,18 @@ const CARD_FIELDS = {
   level: true,
   explanation: true,
   status: true,
+  competencyId: true,
 } satisfies Prisma.QuestionSelect;
 
 type CardRow = Prisma.QuestionGetPayload<{ select: typeof CARD_FIELDS }>;
 
 /** The QuestionCard shape the games read (no sourceQuote, no flag). */
-const toCard = ({ explanation, ...card }: CardRow) => (explanation ? { ...card, explanation } : card);
+/** A card for the games: no empty explanation or competency (the card schema has them optional, never null). */
+const toCard = ({ explanation, competencyId, ...card }: CardRow) => ({
+  ...card,
+  ...(explanation ? { explanation } : {}),
+  ...(competencyId ? { competencyId } : {}),
+});
 
 export interface GameEntry {
   id: GameId;
@@ -103,6 +111,8 @@ export interface GameEntry {
 export interface StudentGames {
   progress: Progress;
   levels: Record<string, Level>;
+  /** The DepEd competencies this Student has mastered (80%+): the games ask these less (1 card in 4 is review). */
+  mastered: string[];
   lessons: {
     assignmentId: string;
     lessonId: string;
@@ -134,12 +144,35 @@ export interface StudentGames {
 export const lessonTitle = (topic: string | null, fileName: string) => topic?.trim() || fileName.replace(/\.[^.]+$/, "");
 
 /**
- * Three queries, run together (never one per lesson): the Student with their topic
+ * A Student's rounds for skillsByStudent (mastery per DepEd competency): newest first,
+ * each round's answers highest position first, with each answer's competency.
+ */
+async function skillRoundsOf(studentId: string): Promise<SkillRound[]> {
+  const rounds = await prisma.gameRound.findMany({
+    where: { studentId },
+    orderBy: [{ endedAt: "desc" }, { createdAt: "desc" }],
+    select: {
+      topic: true,
+      endedAt: true,
+      answers: { orderBy: { position: "desc" }, select: { right: true, helped: true, question: { select: { competencyId: true } } } },
+    },
+  });
+  return rounds.map((r) => ({
+    studentId,
+    topic: r.topic,
+    lesson: "",
+    endedAt: r.endedAt,
+    answers: r.answers.map((a) => ({ right: a.right, helped: a.helped, competencyId: a.question?.competencyId ?? null })),
+  }));
+}
+
+/**
+ * Four queries, run together (never one per lesson): the Student with their topic
  * levels, the section's assignments with lesson + approved questions + Teacher, and
  * the Student's rounds grouped by lesson / game / assignment.
  */
 export async function studentGames(studentId: string, now = new Date()): Promise<StudentGames> {
-  const [student, assignments, groups] = await fromDb(() =>
+  const [student, assignments, groups, rounds] = await fromDb(() =>
     Promise.all([
       prisma.student.findUnique({
         where: { id: studentId },
@@ -173,6 +206,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
         where: { studentId },
         _max: { stars: true, createdAt: true },
       }),
+      skillRoundsOf(studentId),
     ]),
   );
   if (!student) throw loginNeeded();
@@ -254,6 +288,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
   return {
     progress: progressOf(student, now),
     levels: Object.fromEntries(student.topicLevels.map((t) => [t.topicKey, t.level])),
+    mastered: masteredCompetencies(skillsByStudent(rounds).get(studentId) ?? []),
     lessons,
     mission,
     wheel: { spunToday: spinToday(student, phDay(now)) },
@@ -441,8 +476,19 @@ export async function saveRound(studentId: string, input: RoundInput, now = new 
             });
             if (!student) throw loginNeeded();
 
+            // Step 3: the next round starts from the topic mastery, this round included
+            // (its answers newest first, then the newest earlier answers in the topic).
+            const earlier = await tx.roundAnswer.findMany({
+              where: { round: { studentId, topic: { equals: topic, mode: "insensitive" } } },
+              orderBy: [{ round: { endedAt: "desc" } }, { round: { createdAt: "desc" } }, { position: "desc" }],
+              take: MASTERY_WINDOW,
+              select: { right: true, helped: true },
+            });
+            const mastery = topicMastery([...[...answers].reverse().map((a) => ({ right: a.right, helped: a.helped })), ...earlier]);
+            const masteryAnswers = Math.min(mastery.answers, MASTERY_WINDOW);
+
             const startLevel: Level = topicLevel?.level ?? START_LEVEL;
-            const decision = decideAfterRound(answers, startLevel);
+            const decision = decideNextRound(answers, startLevel, mastery.percent);
             const earned = starsEarned(stars, best._max.stars ?? 0);
             const countsForMission = !earlierMission;
             const streak = nextStreak(student.lastPlayDay, student.streakDays, today);
@@ -465,6 +511,8 @@ export async function saveRound(studentId: string, input: RoundInput, now = new 
                 endLevel: decision.level,
                 change: decision.change,
                 reason: decision.reason,
+                masteryPercent: mastery.percent,
+                masteryAnswers,
                 right,
                 helpedRight,
                 total,

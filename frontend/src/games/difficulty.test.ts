@@ -1,64 +1,67 @@
 import { describe, expect, it } from 'vitest'
-import { decideAfterFour, decideAfterRound, decideDuringRound, levelOrder, pickCards } from './difficulty'
+import {
+  decideDuringRound,
+  decideNextRound,
+  isReviewTurn,
+  levelDuringRound,
+  levelFromMastery,
+  levelOrder,
+  nextCard,
+  pickCards,
+  roundScore,
+  streakMoves,
+} from './difficulty'
 
 const R = true
 const W = false
 
-describe('during a round: every 4 answers', () => {
-  it('4 of 4 right goes up', () => {
-    expect(decideAfterFour([R, R, R, R], 'easy')).toEqual({ level: 'medium', change: 'up', reason: '4 of 4 right' })
+describe('during a round: 3 right in a row up, 2 wrong in a row down', () => {
+  it('3 right in a row goes up', () => {
+    expect(decideDuringRound([R, R, R], 'easy')).toEqual({ level: 'medium', change: 'up', reason: '3 right in a row' })
   })
 
-  it('3 of 4 right also goes up', () => {
-    expect(decideAfterFour([R, W, R, R], 'medium').level).toBe('hard')
+  it('2 wrong in a row goes down', () => {
+    expect(decideDuringRound([W, W], 'medium')).toEqual({ level: 'easy', change: 'down', reason: '2 wrong in a row' })
   })
 
-  it('1 of 4 right goes down', () => {
-    expect(decideAfterFour([W, R, W, W], 'medium')).toMatchObject({ level: 'easy', change: 'down' })
+  it('only decides on the answer that finishes a streak', () => {
+    expect(decideDuringRound([R, R], 'easy')).toBeNull()
+    expect(decideDuringRound([R, R, W], 'easy')).toBeNull()
+    expect(decideDuringRound([R, R, R, R], 'easy')).toBeNull()
   })
 
-  it('2 of 4 right keeps the level', () => {
-    expect(decideAfterFour([R, W, R, W], 'medium')).toMatchObject({ level: 'medium', change: 'keep' })
+  it('the count starts again after a move', () => {
+    expect(levelDuringRound([R, R, R, R, R], 'easy')).toBe('medium')
+    expect(levelDuringRound([R, R, R, R, R, R], 'easy')).toBe('hard')
+    expect(streakMoves([R, R, R, W, W], 'easy').map((m) => [m.from, m.to, m.levelAfter])).toEqual([
+      [1, 3, 'medium'],
+      [4, 5, 'easy'],
+    ])
   })
 
-  it('hard can’t go higher', () => {
-    const d = decideAfterFour([R, R, R, R], 'hard')
-    expect(d).toMatchObject({ level: 'hard', change: 'keep' })
-    expect(d.reason).toContain('already the hardest level')
+  it('hard can’t go higher and easy can’t go lower', () => {
+    expect(decideDuringRound([R, R, R], 'hard')).toMatchObject({ level: 'hard', change: 'keep', reason: '3 right in a row, already the hardest level' })
+    expect(decideDuringRound([W, W], 'easy')).toMatchObject({ level: 'easy', change: 'keep', reason: '2 wrong in a row, already the easiest level' })
   })
 
-  it('easy can’t go lower', () => {
-    const d = decideAfterFour([W, W, W, W], 'easy')
-    expect(d).toMatchObject({ level: 'easy', change: 'keep' })
-    expect(d.reason).toContain('already the easiest level')
-  })
-
-  it('only decides after 4, 8, 12 … answers', () => {
-    expect(decideDuringRound([R, R, R], 'easy')).toBeNull()
-    expect(decideDuringRound([R, R, R, R], 'easy')?.level).toBe('medium')
-    // Only the last 4 count: 4 wrong after 4 right goes down.
-    expect(decideDuringRound([R, R, R, R, W, W, W, W], 'medium')?.level).toBe('easy')
+  it('answers after the last streak are not a decision', () => {
+    const moves = streakMoves([R, R, R, W], 'easy')
+    expect(moves[1]).toMatchObject({ from: 4, to: 4, decided: false, change: 'keep', levelAfter: 'medium' })
   })
 })
 
-describe('end of a round', () => {
-  it('80% or more goes up', () => {
-    expect(decideAfterRound([R, R, R, R, W], 'easy')).toEqual({ level: 'medium', change: 'up', reason: '4 of 5 right (80%)' })
+describe('the next round: from the topic mastery (DepEd cut-offs)', () => {
+  it('under 75% or not enough answers → easy, 75–89 → medium, 90+ → hard', () => {
+    expect([null, 74, 75, 89, 90].map((p) => levelFromMastery(p))).toEqual(['easy', 'easy', 'medium', 'medium', 'hard'])
   })
 
-  it('under 50% goes down', () => {
-    expect(decideAfterRound([R, W, W, R, W, W, R, W], 'medium')).toMatchObject({ level: 'easy', change: 'down' })
+  it('says the change from the level the round started at, with the round score', () => {
+    expect(decideNextRound([R, R, R, W], 'easy', 80)).toEqual({ level: 'medium', change: 'up', reason: '3 of 4 right (75%)' })
+    expect(decideNextRound([R, W], 'hard', 70)).toMatchObject({ level: 'easy', change: 'down' })
   })
 
-  it('50% to 79% keeps the level', () => {
-    expect(decideAfterRound([R, R, R, W, W], 'medium')).toMatchObject({ level: 'medium', change: 'keep' })
-  })
-
-  it('uses the level the round started at, not where the round ended', () => {
-    // 7 of 8: the round started on easy (and moved up to hard on the way). Next round: one up from easy.
-    const answers = [R, R, R, R, R, R, W, R]
-    expect(decideAfterRound(answers, 'easy').level).toBe('medium')
-    expect(decideAfterRound(answers, 'medium').level).toBe('hard')
+  it('before the server answers, Results says keep', () => {
+    expect(roundScore([R, R, W], 'medium')).toEqual({ level: 'medium', change: 'keep', reason: '2 of 3 right (67%)' })
   })
 })
 
@@ -75,27 +78,40 @@ describe('picking cards', () => {
     const picked = pickCards(cards, 'easy', 3, () => 0)
     expect(picked.map((c) => c.level)).toEqual(['easy', 'easy', 'medium'])
   })
+
+  it('asks competencies not mastered yet first, and a mastered one every 4th card', () => {
+    const mastered = new Set(['M1'])
+    const cards = [
+      { id: 'a', level: 'easy' as const, competencyId: 'M1' },
+      { id: 'b', level: 'easy' as const, competencyId: 'M2' },
+      { id: 'c', level: 'easy' as const },
+    ]
+    expect(nextCard(cards, 'easy', () => 0, mastered, false)?.id).toBe('b')
+    expect(nextCard(cards, 'easy', () => 0, mastered, true)?.id).toBe('a')
+    // No mastered card left: any card of the level.
+    expect(nextCard(cards.slice(1), 'easy', () => 0, mastered, true)?.id).toBe('b')
+    expect([0, 1, 2, 3, 4, 7].map(isReviewTurn)).toEqual([false, false, false, true, false, true])
+  })
+
+  it('the level still comes first', () => {
+    const cards = [
+      { id: 'a', level: 'easy' as const, competencyId: 'M1' },
+      { id: 'b', level: 'medium' as const, competencyId: 'M2' },
+    ]
+    expect(nextCard(cards, 'easy', () => 0, new Set(['M1']), false)?.id).toBe('a')
+  })
 })
 
 describe('Buddy Help: a helped answer counts as not right (rule 6)', () => {
   const ok = { right: true, helped: false }
   const helped = { right: true, helped: true }
 
-  it('every 4 answers: a helped right answer is counted as not right', () => {
-    // 4 right with 1 helped = 3 of 4 right. Rule 3 says 3 of 4 goes up, so it still does.
-    expect(decideAfterFour([ok, ok, ok, helped], 'easy')).toMatchObject({ change: 'up', reason: '3 of 4 right' })
-    // 4 right with 2 helped = 2 of 4: no level up (it would go up if helped counted).
-    expect(decideAfterFour([ok, ok, helped, helped], 'easy')).toMatchObject({ level: 'easy', change: 'keep', reason: '2 of 4 right' })
+  it('a helped answer breaks a right streak', () => {
+    expect(decideDuringRound([ok, ok, helped], 'easy')).toBeNull()
+    expect(levelDuringRound([ok, ok, helped, ok, ok, ok], 'easy')).toBe('medium')
   })
 
-  it('the end-of-round percent ignores helped answers', () => {
-    // 8 right, 2 of them helped: 6 of 8 = 75%, under 80%, so no level up.
-    const answers = [ok, ok, ok, ok, ok, ok, helped, helped]
-    expect(decideAfterRound(answers, 'easy')).toEqual({ level: 'easy', change: 'keep', reason: '6 of 8 right (75%)' })
-  })
-
-  it('a round of only helped right answers does not go up', () => {
-    expect(decideAfterRound([helped, helped, helped, helped], 'easy').change).not.toBe('up')
-    expect(decideDuringRound([helped, helped, helped, helped], 'medium')?.change).toBe('down')
+  it('two helped answers in a row count as 2 wrong', () => {
+    expect(decideDuringRound([helped, helped], 'medium')?.change).toBe('down')
   })
 })
