@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import { Icon } from '../../../components/Icon/Icon'
 import { ClothThumb, ExtraThumb } from '../../../companions/wardrobe/thumbs'
 import { ITEMS } from '../../../setup/customizeData'
@@ -276,7 +277,7 @@ export function ShopWindow({
                     <li key={item.id} className={styles.item} aria-label={`${item.label}, Coming Soon`}>
                       <span className={styles.pic}>
                         <span className={styles.emoji} aria-hidden="true">
-                          {item.emoji}
+                          <FluentEmoji emoji={item.emoji} size="1.15em" />
                         </span>
                       </span>
                       <span className={styles.name}>{item.label}</span>

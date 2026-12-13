@@ -1,21 +1,37 @@
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
 import { isBuddyId } from '../../setup/quizData'
-import { SpaceCutscene } from './SpaceCutscene'
+import { SpaceCenter } from './SpaceCenter'
 
 /**
- * KIDDEX Space Center (/island/space-center): interactive paper-cut astronomy cutscene
- * launched from Rene Island's Space Center "Go inside" action.
+ * KIDDEX Space Center (/island/space-center):
+ * Part A (History Cutscene) -> Part B (Walkable Interactive Space Museum & 6 Stations).
  */
 export function SpaceCenterScreen() {
   const navigate = useNavigate()
-  const { avatar, companionId } = useSession()
+  const [params] = useSearchParams()
+  const { user, avatar, companionId, buddyName, name, look, badges, completeSpaceStation } = useSession()
   if (!isBuddyId(companionId) || !avatar) return <Navigate to={paths.lobby} replace />
+
+  const view = params.get('view')
+  const initialMode = view === 'museum' ? 'museum' : view === 'cutscene' ? 'cutscene' : undefined
+
   return (
-    <SpaceCutscene
+    <SpaceCenter
+      student={{
+        id: user?.username,
+        name: name ?? '',
+        avatar,
+        buddy: companionId,
+        buddyName: buddyName ?? companionId,
+        look,
+        badges,
+      }}
+      saveAs={user?.username}
+      initialMode={initialMode}
+      onCompleteStation={(stationId) => completeSpaceStation(stationId)}
       onLeave={() => navigate(`${paths.lobby}?open=island`)}
-      onNextActivity={() => navigate(paths.games)}
     />
   )
 }

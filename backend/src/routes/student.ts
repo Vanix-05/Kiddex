@@ -23,12 +23,12 @@ import { z } from "zod";
 import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { makeStudentToken } from "../auth/tokens";
-import { AVATARS, BUDDY_IDS, BUILDING_NAMES, LOOK_ITEMS, MAX_NICKNAME, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
+import { AVATARS, BUDDY_IDS, BUILDING_NAMES, LOOK_ITEMS, MAX_NICKNAME, SPACE_STATION_IDS, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
 import { checkName, MAX_NAME } from "../content/studentName";
 import { nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
-import { addStudentBadge, buyShopItemOnce, studentBadges, studentLoginStore, studentProfile, studentShopState, studentXp, updateStudentProfile } from "../students/studentStore";
+import { addStudentBadge, buyShopItemOnce, completeSpaceStation, studentBadges, studentLoginStore, studentProfile, studentShopState, studentXp, updateStudentProfile } from "../students/studentStore";
 import { ROOM_MAX_TILES, SHOP_ITEMS, buyProblem, canUseFurniture, isShopItem, starItemIn } from "../content/shop";
 import { levelFromXp } from "../games/rewards";
 
@@ -193,8 +193,8 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
   res.json({ student });
 });
 
-// An island building finished (free practice): its badge is saved for good, which unlocks
-// its Dress Up items. No stars or XP here (those stay with the Teacher's lessons).
+// An island building finished: its badge is saved for good, which unlocks
+// its Dress Up items.
 studentRouter.post("/api/student/buildings/:building/finish", ...ownData, async (req, res) => {
   const building = String(req.params.building);
   if (!isBuilding(building)) throw new AppError(404, "NOT_FOUND", "That building isn’t open yet.");
@@ -202,6 +202,20 @@ studentRouter.post("/api/student/buildings/:building/finish", ...ownData, async 
   if (!student) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
   console.log(`[students] building finished: ${building}`);
   res.json({ student });
+});
+
+// Space Center station completion: awards station badge, XP, and stars once per station in sequential order.
+const SpaceStationBody = z.object({ stationId: z.enum(SPACE_STATION_IDS) }).strict();
+
+studentRouter.post("/api/student/space-center/complete", ...ownData, async (req, res) => {
+  const { stationId } = parse(SpaceStationBody, req.body);
+  const result = await completeSpaceStation(currentStudentId(req), stationId);
+  if (!result) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+  if ("locked" in result) {
+    throw new AppError(409, "STATION_LOCKED", "Finish the previous Space Center station first!");
+  }
+  console.log(`[students] space station completed: ${stationId} (rewarded=${result.rewarded})`);
+  res.json(result);
 });
 
 // ---------- Star Shop (My Room) ----------

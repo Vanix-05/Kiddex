@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
+import { fluentEmojiUrl } from '../../../components/FluentEmoji/fluentEmojiMap'
 import { Confetti } from '../../../games/Confetti'
 import { WHEEL_COLORS } from '../game/drawRoom'
 import type { Mission, WheelPrize } from '../lobbyData'
@@ -126,9 +128,13 @@ export function PrizeWheelCard({
                 strokeLinejoin="round"
               />
               <g transform={`rotate(${mid}) translate(0 -64)`}>
-                <text textAnchor="middle" fontSize="17" y="-2">
-                  {p.icon}
-                </text>
+                <image
+                  href={fluentEmojiUrl(p.icon) ?? undefined}
+                  x={-11}
+                  y={-19}
+                  width={22}
+                  height={22}
+                />
                 <text textAnchor="middle" fontSize="19" fontWeight="700" y="22" fill="#4a2c17">
                   {p.stars ? `+${p.stars}` : '0'}
                 </text>
@@ -184,7 +190,7 @@ export function PrizeWheelCard({
                 <>
                   Today you won{' '}
                   <b>
-                    {lastPrize.icon} {starsText(lastPrize.stars)}
+                    <FluentEmoji emoji={lastPrize.icon} /> {starsText(lastPrize.stars)}
                   </b>
                   .
                 </>
@@ -216,7 +222,7 @@ export function PrizeWheelCard({
           {phase === 'won' && won && won.stars > 0 ? (
             <>
               <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>
-                {won.icon} You won {starsText(won.stars)}!
+                <FluentEmoji emoji={won.icon} /> You won {starsText(won.stars)}!
               </h2>
               <p className={styles.sub}>They're saved to your stars. Spend them in the Star Shop in My Room!</p>
               <div className={styles.acts}>
@@ -227,7 +233,9 @@ export function PrizeWheelCard({
             </>
           ) : phase === 'won' && won ? (
             <>
-              <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>{won.icon} Aww, no stars!</h2>
+              <h2 className={`${styles.cardTitle} ${styles.prizePop}`}>
+                <FluentEmoji emoji={won.icon} /> Aww, no stars!
+              </h2>
               <p className={styles.sub}>You still did great on your mission. Spin again after tomorrow's mission!</p>
               <div className={styles.acts}>
                 <CardButton color="orange" primary onClick={onClose}>

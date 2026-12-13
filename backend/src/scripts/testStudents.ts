@@ -385,7 +385,8 @@ function lockedItemChecks() {
   check("building: both are fine after the Health Center", badgeItemIn({ top: "doctorcoat", buddyExtra: "stethoscope" }, ["health"]) === null);
   check("building: other items don't need a building", badgeItemIn({ top: "hoodie", buddyExtra: "scarf" }, []) === null);
   check("building: health is a building", isBuilding("health"));
-  check("building: unknown buildings are not", !isBuilding("space") && !isBuilding("__proto__"));
+  check("building: space is a building", isBuilding("space"));
+  check("building: unknown buildings are not", !isBuilding("arcade") && !isBuilding("__proto__"));
   check("locked: nothing locked in an empty look", lockedItemIn({}, 1) === null);
   check("locked: a free extra is fine at level 1", lockedItemIn({ youExtra: "glasses" }, 1) === null);
   check("locked: the cap needs level 2", lockedItemIn({ youExtra: "cap" }, 1)?.level === 2);

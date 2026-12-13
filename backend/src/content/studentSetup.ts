@@ -65,15 +65,36 @@ export function lockedItemIn(look: Partial<Record<LookKey, string>>, level: numb
 // ---------- Island buildings ----------
 
 /**
- * The island buildings a Student can finish (free practice, no stars or XP).
- * Finishing one saves its badge for good (Student.badges). Only the Health Center for now.
+ * The island buildings a Student can finish.
+ * Finishing one saves its badge for good (Student.badges).
  */
-export const BUILDINGS = ["health"] as const;
+export const BUILDINGS = ["health", "space"] as const;
 export type BuildingId = (typeof BUILDINGS)[number];
 export const isBuilding = (id: string): id is BuildingId => (BUILDINGS as readonly string[]).includes(id);
 
 /** What each building is called on screen (for messages). */
-export const BUILDING_NAMES: Record<BuildingId, string> = { health: "Health Center" };
+export const BUILDING_NAMES: Record<BuildingId, string> = {
+  health: "Health Center",
+  space: "Space Center",
+};
+
+/**
+ * Space Center exhibit stations in mandatory unlock order.
+ * Rewards credit directly into Student.xp, Student.stars, and Student.badges
+ * so no duplicate currency/progression system exists.
+ */
+export const SPACE_STATION_IDS = ["origins", "sun", "planets", "earth-moon", "gravity", "challenge"] as const;
+export type SpaceStationId = (typeof SPACE_STATION_IDS)[number];
+export const isSpaceStation = (id: string): id is SpaceStationId => (SPACE_STATION_IDS as readonly string[]).includes(id);
+
+export const SPACE_STATION_REWARDS: Record<SpaceStationId, { order: number; coins: number; xp: number; badgeKey: string; prevBadgeKey: string | null }> = {
+  origins: { order: 1, coins: 30, xp: 50, badgeKey: "space:origins", prevBadgeKey: null },
+  sun: { order: 2, coins: 30, xp: 50, badgeKey: "space:sun", prevBadgeKey: "space:origins" },
+  planets: { order: 3, coins: 40, xp: 70, badgeKey: "space:planets", prevBadgeKey: "space:sun" },
+  "earth-moon": { order: 4, coins: 30, xp: 50, badgeKey: "space:earth-moon", prevBadgeKey: "space:planets" },
+  gravity: { order: 5, coins: 40, xp: 60, badgeKey: "space:gravity", prevBadgeKey: "space:earth-moon" },
+  challenge: { order: 6, coins: 60, xp: 100, badgeKey: "space:challenge", prevBadgeKey: "space:gravity" },
+};
 
 /**
  * Dress Up items a Student only gets by finishing an island building (same as the

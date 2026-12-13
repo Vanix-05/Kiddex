@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import { usePhoneSideways } from '../../../hooks/usePhoneSideways'
 import { CardButton, LobbyCard } from './LobbyCard'
 import { IS_TOUCH } from './touch'
@@ -24,7 +25,14 @@ export function HowToPlayCard({ buddyName, island, onClose }: { buddyName: strin
         ['Tap the button', 'Do the action near you: sit, talk, play'],
         ['Tap a classmate', 'See their Buddy card, wave, walk together'],
         [`Tap ${buddyName}`, 'Give your buddy some love'],
-        phone ? ['😊 and gear', 'Send an emote, and Settings (Close / Far camera)'] : ['Round buttons', 'Zoom in or out, and Settings'],
+        phone
+          ? [
+              <>
+                <FluentEmoji emoji="smilingEyes" /> and gear
+              </>,
+              'Send an emote, and Settings (Close / Far camera)',
+            ]
+          : ['Round buttons', 'Zoom in or out, and Settings'],
       ]
     : [
         [

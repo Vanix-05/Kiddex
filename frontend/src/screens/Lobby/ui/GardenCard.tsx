@@ -1,4 +1,5 @@
 import type { ClassGarden } from '../lobbyData'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import { BigIcon, CardButton, LobbyCard } from './LobbyCard'
 import styles from './ui.module.css'
 
@@ -25,7 +26,9 @@ export function GardenCard({ garden, stage, section, onClose }: { garden: ClassG
       </div>
       <p className={styles.sub}>
         {bloomed ? (
-          <b>It bloomed! Everyone gets a flower for their room. 🌼</b>
+          <b>
+            It bloomed! Everyone gets a flower for their room. <FluentEmoji emoji="blossom" />
+          </b>
         ) : (
           <>
             <b>

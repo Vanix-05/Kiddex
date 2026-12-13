@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { bedroomArt } from '../../../assets/art'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import type { BedroomHandle } from '../../../components/Bedroom/Bedroom'
 import book from '../../../components/StoryBook/bookParts.module.css'
 import type { BuddyId } from '../../../setup/quizData'
@@ -609,7 +610,7 @@ export function usePullInClip({ bedroom, active, buddy, buddyColor, wideVideo, z
           <div data-pull="barTop" className={`${letterbox.bar} ${letterbox.barTop}`} />
           <div data-pull="barBottom" className={`${letterbox.bar} ${letterbox.barBottom}`}>
             <button ref={skipRef} type="button" className={letterbox.skip} onClick={() => skipNow.current()}>
-              Skip <span aria-hidden="true">⏭</span>
+              Skip <FluentEmoji emoji="nextTrack" />
             </button>
           </div>
         </div>

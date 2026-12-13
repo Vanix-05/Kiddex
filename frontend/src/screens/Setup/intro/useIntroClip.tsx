@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import type { BedroomHandle } from '../../../components/Bedroom/Bedroom'
 import { rightHandWithTipAt, rightPageToWorld, STILL_FRAME, type HandPose } from '../../../components/Bedroom/camera'
 import { OllieLive } from '../../../components/StoryBook/OllieLive'
@@ -372,7 +373,7 @@ export function useIntroClip({ bedroom, active, handedOver, freezeAt, onStory, o
           <div ref={barTopRef} className={`${styles.bar} ${styles.barTop}`} />
           <div ref={barBottomRef} className={`${styles.bar} ${styles.barBottom}`}>
             <button ref={skipRef} type="button" className={styles.skip} onClick={() => skipNow.current()}>
-              Skip <span aria-hidden="true">⏭</span>
+              Skip <FluentEmoji emoji="nextTrack" />
             </button>
           </div>
         </div>

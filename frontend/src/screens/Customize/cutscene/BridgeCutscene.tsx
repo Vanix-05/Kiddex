@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import type { CompanionId } from '../../../companions/registry'
 import { useSession } from '../../../session/session'
 import { ISLAND, SECTION, type Look } from '../../../setup/customizeData'
@@ -479,7 +480,7 @@ export function BridgeCutscene({ avatar, buddy, look, buddyName, onDone, freezeA
         <div className={`${styles.bar} ${styles.barTop}`} />
         <div className={`${styles.bar} ${styles.barBottom}`}>
           <button ref={skipRef} type="button" className={styles.skip} onClick={finish}>
-            Skip <span aria-hidden="true">⏭</span>
+            Skip <FluentEmoji emoji="nextTrack" />
           </button>
         </div>
       </div>

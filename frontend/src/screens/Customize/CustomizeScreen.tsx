@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { KiddexLogo } from '../../components/KiddexLogo/KiddexLogo'
+import { FluentEmoji, FluentEmojiText } from '../../components/FluentEmoji/FluentEmoji'
 import { NameTicket } from '../../components/NameTicket/NameTicket'
 import { boyColorKeys } from '../../companions/boy/colorKeys'
 import { Companion } from '../../companions/Companion'
@@ -321,7 +322,7 @@ export function Bridge({
         <Scene className={styles.scene} />
 
         <p className={styles.island}>
-          <span aria-hidden="true">🌴 </span>
+          <FluentEmoji emoji="palmTree" />{' '}
           {island ?? ISLAND}
           <small>{section ?? SECTION}</small>
         </p>
@@ -374,7 +375,7 @@ export function Bridge({
         })}
 
         <p className={styles.bubble} aria-live="polite">
-          {DEFAULT_BUBBLE}
+          <FluentEmojiText text={DEFAULT_BUBBLE} />
         </p>
 
         {/* ---------- Name ribbon + chip ---------- */}
@@ -447,7 +448,7 @@ export function Bridge({
               className={t.key === tab ? styles.tabOn : undefined}
               onClick={() => setTab(t.key)}
             >
-              <span aria-hidden="true">{t.icon} </span>
+              <FluentEmoji emoji={t.icon} />{' '}
               {t.label}
             </button>
           ))}
@@ -483,7 +484,7 @@ export function Bridge({
                       </svg>
                     ) : (
                       <span className={styles.icon} aria-hidden="true">
-                        {item.icon}
+                        {item.icon ? <FluentEmoji emoji={item.icon} /> : null}
                       </span>
                     )}
                     {item.label && <span className={styles.tileLabel}>{item.label}</span>}

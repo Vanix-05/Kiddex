@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { bedroomArt } from '../../assets/art'
+import { FluentEmoji } from '../../components/FluentEmoji/FluentEmoji'
 import { fitStage, stageScale } from '../../components/StoryBook/fitStage'
 import { Companion } from '../../companions/Companion'
 import { rigSettings } from '../../companions/rig/useSpringRig'
@@ -288,7 +289,7 @@ export function MagicFall({ buddy, buddyColor, video, onLeave, onGone, freezeAt 
         <div className={`${letterbox.bar} ${letterbox.barTop} ${styles.barIn}`} />
         <div className={`${letterbox.bar} ${letterbox.barBottom} ${styles.barIn}`}>
           <button ref={skipRef} type="button" className={letterbox.skip} onClick={() => leaveNow.current(true)}>
-            Skip <span aria-hidden="true">⏭</span>
+            Skip <FluentEmoji emoji="nextTrack" />
           </button>
         </div>
       </div>

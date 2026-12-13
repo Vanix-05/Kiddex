@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { Check, Eye, EyeOff, KeyRound, LogOut, Plus } from 'lucide-react'
+import { FluentEmoji } from '../../components/FluentEmoji/FluentEmoji'
 import { authApi } from '../api/authApi'
 import { ApiError, errorMessage } from '../api/client'
 import { setToken } from '../../session/authToken'
@@ -236,7 +237,7 @@ export function NewSectionDialog({ onClose }: { onClose: () => void }) {
           </label>
           <div className={styles.islandBox}>
             <span className={styles.islandPalm} aria-hidden="true">
-              🌴
+              <FluentEmoji emoji="palmTree" />
             </span>
             <input
               ref={islandRef}

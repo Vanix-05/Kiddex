@@ -27,6 +27,8 @@ import styles from './SpaceCutscene.module.css'
 export interface SpaceCutsceneProps {
   /** Leave back to Rene Island map. */
   onLeave: () => void
+  /** Transition from Part A cutscene directly into the physical Space Center Museum. */
+  onEnterMuseum?: () => void
   /** Launch the next learning activity after the final Solar System scene. */
   onNextActivity?: () => void
   /** Skip preload wait for deterministic unit tests or SSR preview. */
@@ -60,6 +62,7 @@ function solarModeFor(step: StoryStep, planetIndex: number): SolarMode {
  */
 export function SpaceCutscene({
   onLeave,
+  onEnterMuseum,
   onNextActivity,
   skipPreload = false,
   autoStart = false,
@@ -378,22 +381,34 @@ export function SpaceCutscene({
                     <Play size={17} aria-hidden="true" />
                     <span>Start Subtitles Only</span>
                   </button>
+                  {onEnterMuseum && (
+                    <button type="button" className={styles.secondaryBtn} onClick={onEnterMuseum}>
+                      <FastForward size={16} aria-hidden="true" />
+                      <span>Enter Museum Now</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Gentle Paper-Cut Ending Transition to Next Learning Activity */}
+          {/* Gentle Paper-Cut Ending Transition to Next Learning Activity / Museum */}
           {finished && (
             <div className={styles.overlayDim}>
               <div className={styles.storyCard} role="dialog" aria-modal="true" aria-label="Space Center Complete">
                 <span className={styles.cardTag}>Space Tour Complete!</span>
                 <h2 className={styles.cardTitle}>Great Exploring, Space Team!</h2>
                 <p className={styles.cardLead}>
-                  You traveled from the Orion Arm of the Milky Way past the Sun and all eight planets. Ready for your
-                  next learning activity?
+                  You traveled from the Orion Arm of the Milky Way past the Sun and all eight planets. Ready to walk
+                  inside the interactive Space Museum?
                 </p>
                 <div className={styles.cardActions}>
+                  {onEnterMuseum && (
+                    <button type="button" className={styles.primaryBtn} onClick={onEnterMuseum} autoFocus>
+                      <Sparkles size={18} aria-hidden="true" />
+                      <span>Enter Space Museum</span>
+                    </button>
+                  )}
                   {onNextActivity && (
                     <button type="button" className={styles.primaryBtn} onClick={onNextActivity}>
                       <Gamepad2 size={18} aria-hidden="true" />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { FluentEmoji } from '../../components/FluentEmoji/FluentEmoji'
 import { useSession } from '../../session/session'
 import { ISLAND, SECTION, type Look } from '../../setup/customizeData'
 import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
@@ -498,14 +499,14 @@ export function MainLobby({
               {/* Only this Student sees it: classmates see "Classmate" (turn it on in My Room). */}
               {!viewer && student?.name && !student.nameShown && (
                 <small className={styles.tagBadge}>
-                  <span aria-hidden="true">🙈 </span>Hidden
+                  <FluentEmoji emoji="seeNoEvilMonkey" /> Hidden
                 </small>
               )}
             </span>
 
             {Object.entries(bubbles).map(([who, bubble]) => (
               <span key={who} ref={game.anchorRef(`bubble:${who}`)} className={`${styles.anchored} ${styles.bubble} ${bubble.emoji ? styles.bubbleEmoji : ''}`}>
-                {bubble.text}
+                {bubble.emoji ? <FluentEmoji emoji={bubble.text} size="1.25em" /> : bubble.text}
               </span>
             ))}
 

@@ -3,6 +3,7 @@ import { storybookArt } from '../../assets/art'
 import { BuddyFigure } from '../../components/BuddyFigure/BuddyFigure'
 import { buddyPicture, isBuddyReady } from '../../components/BuddyFigure/buddyArt'
 import { Button } from '../../components/Button/Button'
+import { FluentEmoji } from '../../components/FluentEmoji/FluentEmoji'
 import { Icon } from '../../components/Icon/Icon'
 import { MAX_SKILL, pets, skillRows, type PetInfo } from '../../setup/petData'
 import type { BuddyId } from '../../setup/quizData'
@@ -177,7 +178,7 @@ export function PetSpread({
             return (
               <li key={key} className={styles.skill}>
                 <span className={styles.skillIcon} aria-hidden="true">
-                  {icon}
+                  <FluentEmoji emoji={icon} size="1.2em" />
                 </span>
                 <span className={styles.skillLabel}>{label}</span>
                 <span className={styles.dots} role="img" aria-label={`${level} out of ${MAX_SKILL}`}>
@@ -208,7 +209,7 @@ export function PetSpread({
       </div>
 
       <p className={styles.nameLine}>
-        <span aria-hidden="true">🎫</span>
+        <FluentEmoji emoji="ticket" />
         <span>
           <strong>Your</strong> own name goes on a boat ticket soon!
         </span>

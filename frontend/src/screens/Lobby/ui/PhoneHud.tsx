@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import type { Mission, StudentProgress } from '../lobbyData'
 import { EMOTES } from '../game/emotes'
 import { LobbyIcon } from './icons'
@@ -131,7 +132,7 @@ export function PhoneHud({
                     setEmotesOpen(false)
                   }}
                 >
-                  {emote.text}
+                  {emote.emoji ? <FluentEmoji emoji={emote.text} size="1.15em" /> : emote.text}
                 </button>
               ))}
             </div>
@@ -143,7 +144,7 @@ export function PhoneHud({
             aria-expanded={emotesOpen}
             onClick={() => setEmotesOpen((open) => !open)}
           >
-            {emotesOpen ? <span className={styles.close}>✕</span> : <span className={styles.smile}>😊</span>}
+            {emotesOpen ? <span className={styles.close}>✕</span> : <span className={styles.smile}><FluentEmoji emoji="smilingEyes" size="1.1em" /></span>}
           </button>
           <button type="button" className={styles.round} aria-label="Settings" onClick={onSettings}>
             <LobbyIcon name="gear" size={26} />

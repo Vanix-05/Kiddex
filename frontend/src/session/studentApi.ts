@@ -75,6 +75,15 @@ export const studentApi = {
   /** An island building finished: saves its badge (once), which unlocks its Dress Up items. */
   finishBuilding: (building: string) =>
     api<{ student: StudentProfile }>(`/api/student/buildings/${encodeURIComponent(building)}/finish`, { method: 'POST' }),
+  /** Completes one Space Center station (idempotent): awards badge, XP, and Star Coins once per station. */
+  completeSpaceStation: (stationId: string) =>
+    api<{
+      student: StudentProfile
+      progress: { xp: number; level: number; xpIntoLevel: number; xpGoal: number; stars: number; streakDays: number }
+      rewarded: boolean
+      xpAdded: number
+      starsAdded: number
+    }>('/api/student/space-center/complete', { method: 'POST', body: { stationId } }),
   /** Star Shop: buys one item with stars. 409 NOT_ENOUGH_STARS / OWNED / NOT_FOR_SALE. */
   buy: (id: string) => api<{ student: StudentProfile; starsLeft: number }>('/api/student/shop/buy', { method: 'POST', body: { id } }),
   /** My Room Decorate: the furniture layout. 403 FURNITURE_LOCKED for a piece that isn't theirs. */

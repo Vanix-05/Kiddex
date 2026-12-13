@@ -1,3 +1,4 @@
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import { EMOTES } from '../game/emotes'
 import styles from './ui.module.css'
 
@@ -13,7 +14,7 @@ export function EmoteBar({ onEmote }: { onEmote: (text: string, emoji: boolean) 
           aria-label={emote.emoji ? emote.label : undefined}
           onClick={() => onEmote(emote.text, emote.emoji)}
         >
-          {emote.text}
+          {emote.emoji ? <FluentEmoji emoji={emote.text} size="1.15em" /> : emote.text}
         </button>
       ))}
     </div>

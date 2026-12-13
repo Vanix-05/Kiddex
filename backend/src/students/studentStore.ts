@@ -2,7 +2,9 @@
 // behind requireStudent, and the profile the Student app gets. The profile never
 // holds a hash, a code or a classmate's School ID. Never log any of those.
 import { fromDb } from "../auth/authErrors";
-import { starsLeft } from "../games/rewards";
+import { SPACE_STATION_REWARDS, type SpaceStationId } from "../content/studentSetup";
+import { levelFromXp, starsLeft } from "../games/rewards";
+import { phDay, shownStreak } from "../games/streak";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { showSchoolId } from "../sections/schoolId";
@@ -142,4 +144,74 @@ export async function buyShopItemOnce(id: string, itemId: string, price: number,
     }),
   );
   return count === 1;
+}
+
+export interface SpaceStationCompletionResult {
+  student: StudentProfile;
+  progress: { xp: number; level: number; xpIntoLevel: number; xpGoal: number; stars: number; streakDays: number };
+  rewarded: boolean;
+  xpAdded: number;
+  starsAdded: number;
+}
+
+/**
+ * Completes a Space Center station idempotently using existing Student columns (`badges`, `xp`, `stars`).
+ * Prevents out-of-order jumps and prevents duplicate reward claims atomically.
+ */
+export async function completeSpaceStation(
+  id: string,
+  stationId: SpaceStationId,
+): Promise<SpaceStationCompletionResult | { locked: true } | null> {
+  const spec = SPACE_STATION_REWARDS[stationId];
+  const badges = await studentBadges(id);
+  if (badges === null) return null;
+
+  if (spec.prevBadgeKey && !badges.includes(spec.prevBadgeKey) && !badges.includes(spec.badgeKey)) {
+    return { locked: true };
+  }
+
+  let rewarded = false;
+  if (!badges.includes(spec.badgeKey)) {
+    const pushBadges = stationId === "challenge" && !badges.includes("space") ? [spec.badgeKey, "space"] : [spec.badgeKey];
+    const { count } = await fromDb(() =>
+      prisma.student.updateMany({
+        where: { id, removedAt: null, NOT: { badges: { has: spec.badgeKey } } },
+        data: {
+          badges: { push: pushBadges },
+          xp: { increment: spec.xp },
+          stars: { increment: spec.coins },
+        },
+      }),
+    );
+    rewarded = count === 1;
+  }
+
+  const row = await fromDb(() =>
+    prisma.student.findUnique({
+      where: { id, removedAt: null },
+      select: {
+        ...PROFILE_FIELDS,
+        xp: true,
+        stars: true,
+        wheelStars: true,
+        starsSpent: true,
+        streakDays: true,
+        lastPlayDay: true,
+      },
+    }),
+  );
+  if (!row) return null;
+
+  return {
+    student: toProfile(row),
+    progress: {
+      xp: row.xp,
+      ...levelFromXp(row.xp),
+      stars: starsLeft(row),
+      streakDays: shownStreak(row.lastPlayDay, row.streakDays, phDay(new Date())),
+    },
+    rewarded,
+    xpAdded: rewarded ? spec.xp : 0,
+    starsAdded: rewarded ? spec.coins : 0,
+  };
 }

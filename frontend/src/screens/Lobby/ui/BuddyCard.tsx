@@ -1,4 +1,5 @@
 import type { Classmate } from '../lobbyData'
+import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import { CardButton, LobbyCard } from './LobbyCard'
 import styles from './ui.module.css'
 
@@ -37,7 +38,7 @@ export function BuddyCard({
       {onWave && (
         <div className={styles.acts}>
           <CardButton color="orange" primary onClick={onWave}>
-            👋 Wave
+            <FluentEmoji emoji="wavingHand" /> Wave
           </CardButton>
         </div>
       )}

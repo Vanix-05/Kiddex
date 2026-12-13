@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { characterArt } from '../../assets/art'
+import { FluentEmoji, FluentEmojiText } from '../FluentEmoji/FluentEmoji'
 import { ApiError } from '../../teacher/api/client'
 import { cleanTypedName, MAX_NAME, nameReady, tidyName } from '../../setup/studentName'
 import styles from './NameTicket.module.css'
@@ -113,7 +114,7 @@ export function NameTicket({
       <form className={styles.wrap} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className={styles.ollie}>
           <p className={styles.say} aria-live="polite">
-            {say}
+            <FluentEmojiText text={say} />
           </p>
           <img src={characterArt.ollie} alt="" className={styles.owl} draggable={false} />
         </div>
@@ -122,7 +123,7 @@ export function NameTicket({
           <div className={styles.main}>
             <p className={styles.head}>
               <span id={titleId}>
-                <span aria-hidden="true">⛵ </span>Boat ticket
+                <FluentEmoji emoji="sailboat" /> Boat ticket
               </span>
               <small>To {island}</small>
             </p>
@@ -158,7 +159,7 @@ export function NameTicket({
             </div>
             {problem ? (
               <p id={hintId} className={styles.err} role="alert">
-                <span aria-hidden="true">⚠️</span> {problem.text}
+                <FluentEmoji emoji="warning" /> {problem.text}
               </p>
             ) : (
               <p id={hintId} className={styles.hint}>
@@ -186,7 +187,7 @@ export function NameTicket({
                 <span>
                   <strong>{shown ? 'Classmates see my name' : 'Name hidden in the Lobby'}</strong>
                   <small>
-                    <span aria-hidden="true">🔒 </span>Your Teacher always sees it
+                    <FluentEmoji emoji="locked" /> Your Teacher always sees it
                   </small>
                 </span>
               </button>
@@ -205,7 +206,7 @@ export function NameTicket({
         </div>
 
         <button type="submit" className={styles.go} disabled={saving || !!stamped}>
-          {saving ? 'Saving…' : mode === 'first' ? 'Stamp my ticket' : 'Save my name'} <span aria-hidden="true">⛵</span>
+          {saving ? 'Saving…' : mode === 'first' ? 'Stamp my ticket' : 'Save my name'} <FluentEmoji emoji="sailboat" />
         </button>
       </form>
     </div>
