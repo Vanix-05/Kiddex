@@ -81,3 +81,15 @@
   outline: 3px solid #f0a050;
   outline-offset: 2px;
 }
+
+.sparkyPage { min-height: 100vh; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 24px 32px; background: #fff7ec; font-family: Fredoka, sans-serif; align-content: center; }
+.sparkyCell { margin: 0; display: grid; justify-items: center; background: #fff; border-radius: 22px; box-shadow: 0 4px 0 #f1dcc4; padding: 6px 4px 10px; }
+.sparkyCell figcaption { font-weight: 600; color: #6b4a3a; font-size: 17px; }
+.sparkyCell .companion { width: 100%; }
+
+@media (max-height: 500px) {
+  .sparkyPage { padding: 10px 16px; gap: 6px; }
+  .sparkyCell { padding: 2px 2px 6px; border-radius: 16px; }
+  .sparkyCell .companion { width: 78%; }
+  .sparkyCell figcaption { font-size: 12px; }
+}

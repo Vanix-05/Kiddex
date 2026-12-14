@@ -64,6 +64,36 @@ describe('Space Center progress & reward reconciliation', () => {
     expect(sumSpaceTotals(merged).completedCount).toBe(3)
   })
 
+  it('marks stations the server has as synced', () => {
+    const merged = reconcileWithBadges({ cutsceneSeen: true, stations: { origins: { completed: true, correctAnswers: 8, incorrectAttempts: 0, scorePct: 100 } } }, ['space:origins'])
+    expect(merged.stations.origins?.synced).toBe(true)
+  })
+
+  it('keeps a station finished offline until the server has it', () => {
+    const offline = { cutsceneSeen: true, stations: { origins: { completed: true, correctAnswers: 8, incorrectAttempts: 0, scorePct: 100 } } }
+    expect(getCompletedStationIds(reconcileWithBadges(offline, []))).toEqual(['origins'])
+  })
+
+  it('drops synced stations after the server reset the Space Center', () => {
+    const done = reconcileWithBadges(
+      { cutsceneSeen: true, stations: {} },
+      ['health', 'space:origins', 'space:sun', 'space:planets', 'space:earth-moon', 'space:gravity', 'space:challenge', 'space'],
+    )
+    expect(getCompletedStationIds(done)).toHaveLength(6)
+    expect(done.certificateEarnedAt).toBeDefined()
+    const reset = reconcileWithBadges(done, ['health'])
+    expect(getCompletedStationIds(reset)).toEqual([])
+    expect(reset.certificateEarnedAt).toBeUndefined()
+    expect(reset.cutsceneSeen).toBe(true)
+  })
+
+  it('forgets progress saved before the reset rule (old key)', () => {
+    const store = memoryStore()
+    store.setItem('kiddex.spaceCenter.progress.2026-0144', JSON.stringify({ cutsceneSeen: true, stations: { origins: { completed: true } } }))
+    expect(getCompletedStationIds(loadSpaceProgress('2026-0144', () => store))).toEqual([])
+    expect(store.getItem('kiddex.spaceCenter.progress.2026-0144')).toBeNull()
+  })
+
   it('computes accuracy safely', () => {
     expect(computeAccuracyPct(0, 0)).toBe(100)
     expect(computeAccuracyPct(8, 2)).toBe(80)

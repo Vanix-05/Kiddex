@@ -18,6 +18,8 @@ export interface RigPivots {
   shoulderRight: Point
   hipLeft: Point
   hipRight: Point
+  wingLeft?: Point // where each wing meets the back (flyers: Sparky)
+  wingRight?: Point
 }
 
 /** One eye: its centre and half-width / half-height, in PNG pixels. */

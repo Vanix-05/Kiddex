@@ -111,6 +111,8 @@ export function useSpringRig(
   emotion: Emotion,
   /** Draw the resting pose once and don't animate (small copies, e.g. a head icon). */
   still = false,
+  /** The body holds still (no breathing, sway, hops or moves); the face still blinks and shows emotions. For Sparky, whose wings do the moving. */
+  calmBody = false,
 ) {
   const emotionRef = useRef(emotion)
   const playRef = useRef<(move?: Move) => void>(() => {})
@@ -206,7 +208,7 @@ export function useSpringRig(
 
     const update = (dt: number) => {
       time += dt
-      const reduced = motionQuery.matches
+      const reduced = motionQuery.matches || calmBody
 
       // ---- Emotion ----
       const wanted = emotionRef.current
@@ -220,7 +222,7 @@ export function useSpringRig(
       }
       const happy = clamp01(weights.happy.x)
       const sleepy = clamp01(weights.sleepy.x)
-      const amount = pose.motion.x
+      const amount = calmBody ? 0 : pose.motion.x
 
       // ---- Idle ----
       phase += dt * pose.tempo.x
@@ -451,7 +453,7 @@ export function useSpringRig(
       cancelAnimationFrame(frame)
       playing.delete(play)
     }
-  }, [svgRef, pivots, face, still])
+  }, [svgRef, pivots, face, still, calmBody])
 
   return useCallback(() => playRef.current(), [])
 }

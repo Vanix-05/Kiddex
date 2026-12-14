@@ -48,6 +48,10 @@ export interface CharacterPicture {
    * patch in picture px, shown for a blink. Null if it couldn't be cut.
    */
   blink?: LimbLayer | null
+  /** A flyer (Sparky): hovers above its shadow instead of walking. */
+  flyer?: boolean
+  /** A flyer's wings, cut out of the picture (drawn behind it), each with the joint it flaps around. */
+  wings?: { left: LimbLayer; right: LimbLayer } | null
 }
 
 /** One layer, trimmed to what is drawn in it. Places are in picture px. */
@@ -106,7 +110,11 @@ function cached(key: string, draw: () => Promise<CharacterPicture>): Promise<Cha
 export function characterPicture(id: CompanionId, look: RigLook = {}, mood: CharacterMood = 'calm'): Promise<CharacterPicture> {
   const { colors, extras, buddyColor } = look
   const key = JSON.stringify([id, colors?.skin, colors?.hair, colors?.shirt, extras, buddyColor, mood])
-  return cached(key, () => render(id, createElement(Companion, { id, still: true, emotion: mood, colors, extras, buddyColor })))
+  return cached(key, () =>
+    render(id, createElement(Companion, { id, still: true, emotion: mood, colors, extras, buddyColor })).then((p) =>
+      id === 'sparky' ? { ...p, flyer: true } : p,
+    ),
+  )
 }
 
 /**
@@ -168,6 +176,26 @@ async function render(id: CompanionId, element: ReactElement, split?: RigPivots)
     copy.setAttribute('viewBox', `${x} ${y} ${w} ${h}`)
     copy.setAttribute('width', String(width))
     copy.setAttribute('height', String(height))
+    // A flyer's wings (Sparky) become their own layers, so the Lobby can flap them;
+    // the picture is then drawn without them. Extra: on a failure, the wings stay in the picture, still.
+    let wings: CharacterPicture['wings'] = null
+    const wingLeft = copy.querySelector('[data-rig="wingLeft"]')
+    const wingRight = copy.querySelector('[data-rig="wingRight"]')
+    if (wingLeft && wingRight) {
+      try {
+        const [left, right] = await Promise.all(
+          ['wingLeft', 'wingRight'].map((name) => cutLayer(copy, `[data-rig="${name}"]`, x, y, scale, width, height)),
+        )
+        if (left && right) {
+          wings = { left, right }
+          wingLeft.remove()
+          wingRight.remove()
+        }
+      } catch (e) {
+        console.warn('[lobby] wings skipped:', e)
+      }
+    }
+
     const image = await loadSvg(new XMLSerializer().serializeToString(copy))
 
     const canvas = document.createElement('canvas')
@@ -211,6 +239,7 @@ async function render(id: CompanionId, element: ReactElement, split?: RigPivots)
       canvas,
       limbs,
       blink,
+      wings,
       url: canvas.toDataURL('image/png'),
       anchorX: (feetX - x) / w,
       anchorY: (feetY - y) / h,
@@ -341,6 +370,54 @@ async function cutLimbs(
     console.warn('[lobby] kid blink skipped:', e)
   }
   return { legLeft, legRight, core, head, armLeft, armRight, front, blink }
+}
+
+/**
+ * One part of the posed svg on its own (found by `selector`), trimmed to what is drawn,
+ * with its joint (the part's data-pivot, in board units) in picture px. Null if empty.
+ */
+async function cutLayer(
+  svg: SVGSVGElement,
+  selector: string,
+  x: number,
+  y: number,
+  scale: number,
+  width: number,
+  height: number,
+): Promise<LimbLayer | null> {
+  const copy = svg.cloneNode(true) as SVGSVGElement
+  const target = copy.querySelector(selector)
+  if (!target) return null
+  const [px, py] = (target.getAttribute('data-pivot') ?? '0 0').split(' ').map(Number)
+  keepOnly(copy, target)
+  const image = await loadSvg(new XMLSerializer().serializeToString(copy))
+  const full = document.createElement('canvas')
+  full.width = width
+  full.height = height
+  const ctx = full.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('No 2D canvas')
+  ctx.drawImage(image, 0, 0, width, height)
+  const data = ctx.getImageData(0, 0, width, height).data
+  let x0 = width
+  let y0 = height
+  let x1 = -1
+  let y1 = -1
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      if (data[(j * width + i) * 4 + 3] > 0) {
+        if (i < x0) x0 = i
+        if (i > x1) x1 = i
+        if (j < y0) y0 = j
+        if (j > y1) y1 = j
+      }
+    }
+  }
+  if (x1 < 0) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = x1 - x0 + 1
+  canvas.height = y1 - y0 + 1
+  canvas.getContext('2d')?.drawImage(full, -x0, -y0)
+  return { canvas, x: x0, y: y0, pivotX: (px - x) * scale, pivotY: (py - y) * scale }
 }
 
 /** The closed eye's line width, as a share of the eye's half-width (the happy eyes' 46 on an rx of 155). */

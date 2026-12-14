@@ -4,7 +4,7 @@ import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { ClothThumb, EyeThumb, ExtraThumb, HairThumb } from '../../../companions/wardrobe/thumbs'
 import { findExtra, type EyeStyle } from '../../../companions/wardrobe/items'
 import { Icon } from '../../../components/Icon/Icon'
-import { lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
+import { lookColors, lookYouExtras, sparkyFollows, type Look } from '../../../setup/customizeData'
 import type { LobbyStudent } from '../useLobbyCast'
 import { RoomIcon, type RoomIconName } from './roomIcons'
 import { SAVED_LOOK_PRESETS, readSavedLooks, writeSavedLooks, writeSelectedLookSlot } from './savedLooks'
@@ -30,6 +30,7 @@ const TAB_LOOK: Record<DressUpTab, { label: string; icon: RoomIconName }> = {
   extras: { label: 'Extras', icon: 'sparkle' },
   buddyColor: { label: 'Color', icon: 'palette' },
   buddyExtras: { label: 'Extras', icon: 'sparkle' },
+  sparkyExtras: { label: 'Extras', icon: 'sparkle' },
 }
 
 /** The Extras tiles' pictures (None has a dashed circle). */
@@ -64,6 +65,10 @@ export function DressUp({
   const avatar = student.avatar
   const d = useDressUp({ avatar, saved: student.look, level, badges: student.badges, owned: student.owned, onSave })
   const slot = clothSlot(d.tab)
+  // Sparky (earned at the Space Center) gets his own side: Extras only (no tuned colors for him).
+  const sparkyEarned = (student.badges ?? []).includes('space')
+  // Beside the kid stands the one who follows them; dressing a buddy puts that buddy in front.
+  const showSparky = d.side === 'sparky' || (d.side === 'you' && sparkyFollows(d.draft, student.badges))
   const [initialSavedLooks] = useState(() => readSavedLooks(student.look))
   const [savedLooks, setSavedLooks] = useState<(Look | null)[]>(initialSavedLooks.slots)
   const [selectedLookSlot, setSelectedLookSlot] = useState(initialSavedLooks.selected)
@@ -141,11 +146,15 @@ export function DressUp({
           </div>
         )}
         <div
-          key={`buddy-${d.side === 'buddy' ? d.picks : 0}`}
-          className={d.side === 'buddy' ? styles.buddyFront : styles.buddyWrap}
-          data-hop={(d.side === 'buddy' && d.picks > 0) || undefined}
+          key={`buddy-${d.side}-${d.side !== 'you' ? d.picks : 0}`}
+          className={d.side !== 'you' ? styles.buddyFront : styles.buddyWrap}
+          data-hop={(d.side !== 'you' && d.picks > 0) || undefined}
         >
-          <Companion id={student.buddy} className={styles.buddy} buddyColor={d.buddyColor} extras={d.buddyExtras} emotion="happy" />
+          {showSparky ? (
+            <Companion id="sparky" className={styles.buddy} extras={d.sparkyExtras} emotion="happy" />
+          ) : (
+            <Companion id={student.buddy} className={styles.buddy} buddyColor={d.buddyColor} extras={d.buddyExtras} emotion="happy" />
+          )}
         </div>
         <div className={styles.rug} aria-hidden="true" />
         <div className={styles.sideSwitch} role="group" aria-label="Who to dress up">
@@ -169,6 +178,18 @@ export function DressUp({
           >
             {student.buddyName}
           </button>
+          {sparkyEarned && (
+            <button
+              type="button"
+              aria-pressed={d.side === 'sparky'}
+              onClick={() => {
+                d.setSide('sparky')
+                setShowSavedLooks(false)
+              }}
+            >
+              Sparky
+            </button>
+          )}
         </div>
       </div>
 

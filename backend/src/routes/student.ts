@@ -116,6 +116,8 @@ const lookSchema = z
     youExtra: z.enum(LOOK_ITEMS.youExtra),
     buddyColor: z.enum(LOOK_ITEMS.buddyColor),
     buddyExtra: z.enum(LOOK_ITEMS.buddyExtra),
+    follower: z.enum(LOOK_ITEMS.follower),
+    sparkyExtra: z.enum(LOOK_ITEMS.sparkyExtra),
   })
   .partial()
   .strict();

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Mic, Pause, PawPrint, PencilLine } from 'lucide-react'
 import { Companion } from '../companions/Companion'
 import { KidRig } from '../companions/wardrobe/KidRig'
-import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras } from '../setup/customizeData'
+import { followerOf, kidLook, lookYouExtras } from '../setup/customizeData'
 import { STREAK_FOR_HELP } from './buddyHelp'
 import { Confetti } from './Confetti'
 import { PauseCard } from './PauseCard'
@@ -293,6 +293,8 @@ function Characters({
   // without rebuilding the rigs.
   const jumpClass = jump ? (jump % 2 ? styles.jumpA : styles.jumpB) : ''
   const leanClass = lean ? (lean % 2 ? styles.leanA : styles.leanB) : ''
+  // Their buddy, or Sparky when he is the one following them.
+  const follower = followerOf(player.buddy, player.buddyName, player.look, player.badges)
   return (
     <div className={styles.kids}>
       {kidLine && <SpeechBubble className={styles.kidBubble} text={kidLine} />}
@@ -302,11 +304,11 @@ function Characters({
           <span className={`${styles.figure} ${styles.buddyFigure} ${jumpClass}`}>
             <span className={styles.floorShadow} />
             <Companion
-              id={player.buddy}
+              id={follower.id}
               className={styles.rig}
               emotion={buddyFace}
-              buddyColor={lookBuddyColor(player.look)}
-              extras={lookBuddyExtras(player.look)}
+              buddyColor={follower.buddyColor}
+              extras={follower.extras}
             />
           </span>
         </span>

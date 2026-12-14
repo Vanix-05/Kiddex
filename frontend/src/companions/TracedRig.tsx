@@ -37,6 +37,9 @@ export type RigParts = Record<Exclude<RigPart, 'bodyFront' | 'headFront'>, reado
    * head but is drawn over the face, so sunglasses cover the eyes and blinks.
    */
   headFront?: readonly TracedPath[]
+  /** Optional (Sparky the dragon): wings drawn behind the body that flap around pivots.wingLeft / wingRight. */
+  wingLeft?: readonly TracedPath[]
+  wingRight?: readonly TracedPath[]
 }
 
 /** Head sub-groups that move on their own, and the data-rig name they get. */
@@ -158,6 +161,7 @@ export function TracedRig({
   extras = [],
   buddyColor,
   still = false,
+  flying = false,
 }: {
   parts: RigParts
   pivots: RigPivots
@@ -175,9 +179,12 @@ export function TracedRig({
   avatarEyes?: boolean
   /** The wardrobe kids' eye style (FaceOverlay): "sparkly" or "lashes"; unset = as drawn. */
   eyeStyle?: string
+  /** A flyer (Sparky): the body holds still and only the wings flap. Never walks. */
+  flying?: boolean
 } & RigLook) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const play = useSpringRig(svgRef, pivots, face, emotion, still)
+  // A flyer's body holds still: only the wings move (a bobbing body looked restless).
+  const play = useSpringRig(svgRef, pivots, face, emotion, still, flying)
   const id = 'rig' + useId().replace(/[^\w-]/g, '')
 
   // Customize recolor (avatar colors, or the buddy's palette): built once per look, not per frame.
@@ -215,11 +222,30 @@ export function TracedRig({
     </>
   )
 
+  const wing = (side: 'Left' | 'Right') => {
+    const paths = parts[`wing${side}`]
+    const pivot = pivots[`wing${side}`]
+    if (!paths?.length || !pivot) return null
+    return (
+      <g
+        data-rig={`wing${side}`}
+        // The Lobby cuts each wing out as its own layer and flaps it around this point (characterTexture.ts).
+        data-pivot={`${pivot[0]} ${pivot[1]}`}
+        className={[styles.wing, styles[`wing${side}`], still && styles.wingRest].filter(Boolean).join(' ')}
+        style={{ transformOrigin: `${pivot[0]}px ${pivot[1]}px` }}
+      >
+        <Shapes paths={paths} />
+      </g>
+    )
+  }
+
   const svg = (
     <svg ref={svgRef} className={styles.svg} viewBox="0 0 5000 5000" aria-hidden="true" focusable="false">
       {/* root (hop, sway) > squash (landing) > parts */}
       <g data-rig="root">
         <g data-rig="squash">
+          {wing('Left')}
+          {wing('Right')}
           {legsBehindBody && legs}
           <g data-rig="body">
             <Shapes paths={parts.body} recolor={recolor.body} />

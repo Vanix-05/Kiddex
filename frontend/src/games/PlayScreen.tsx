@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { companionRegistry } from '../companions/registry'
 import { paths } from '../routes/paths'
 import { useSession } from '../session/session'
+import { followerOf } from '../setup/customizeData'
 import { isBuddyId } from '../setup/quizData'
 import { GameRoute } from './GameRoute'
 import { GamesLoading, LoadProblem } from './LoadProblem'
@@ -19,7 +20,7 @@ import { useSaveRound, useStudentGames } from './useStudentGames'
  */
 export function PlayScreen() {
   const { gameId } = useParams()
-  const { avatar, companionId, buddyName, look } = useSession()
+  const { avatar, companionId, buddyName, look, badges } = useSession()
   const games = useStudentGames()
   const save = useSaveRound()
   const { data } = games
@@ -41,7 +42,8 @@ export function PlayScreen() {
   }
 
   // No Student name: Students have none in KIDDEX (lines spoken to them use no name).
-  const player = { avatar, buddy: companionId, buddyName: buddyName ?? companionRegistry[companionId].name, look }
+  // The buddy who follows the kid (their first buddy, or Sparky once picked in My Room) helps in the games.
+  const player = { avatar, buddy: companionId, buddyName: followerOf(companionId, buddyName ?? companionRegistry[companionId].name, look, badges).name, look, badges }
   return (
     <StudentPlayContext.Provider value={play}>
       <GameRoute gameId={gameId} player={player} lessons={play.lessons} base={paths.play} lobby={paths.lobby} games={paths.games} />

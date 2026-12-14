@@ -7,6 +7,7 @@ import {
   kidLook,
   lookBuddyColor,
   lookBuddyExtras,
+  lookSparkyExtras,
   pickFor,
   roomItemsFor,
   type CustomizeItem,
@@ -24,19 +25,21 @@ import {
  * - Items with a `level` are locked below that level, and items with a `badge` until that
  *   island building is finished (the backend checks both too).
  * - The doctor coat is always white: no color row for it.
- * - Two sides: You (the kid) and the Buddy (its color and extras).
+ * - Sides: You (the kid), the Buddy (its color and extras) and, once earned at the
+ *   Space Center, Sparky (extras only: no tuned colors for him).
  * - Saving keeps Dress Up open and says so (`justSaved`); the Student leaves with Room.
  */
 
-export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras' | 'buddyColor' | 'buddyExtras'
+export type DressUpTab = 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'extras' | 'buddyColor' | 'buddyExtras' | 'sparkyExtras'
 
-/** Who is being dressed: the kid (You) or the buddy. */
-export type DressUpSide = 'you' | 'buddy'
+/** Who is being dressed: the kid (You), the buddy, or Sparky. */
+export type DressUpSide = 'you' | 'buddy' | 'sparky'
 
 /** Each side's tabs, in order (the first opens when the side is picked). */
 export const DRESS_UP_TABS: Record<DressUpSide, readonly DressUpTab[]> = {
   you: ['hair', 'top', 'bottom', 'shoes', 'eyes', 'extras'],
   buddy: ['buddyColor', 'buddyExtras'],
+  sparky: ['sparkyExtras'],
 }
 
 /** Each tab's style key and color key (Extras has no colors). */
@@ -50,6 +53,7 @@ const TAB_KEYS: Record<DressUpTab, { style: LookKey; color?: WardrobeKey }> = {
   // The buddy's colors are whole looks (each buddy has its own tuned palette), so they're style tiles.
   buddyColor: { style: 'buddyColor' },
   buddyExtras: { style: 'buddyExtra' },
+  sparkyExtras: { style: 'sparkyExtra' },
 }
 
 /** The clothes thumbnail slot for a tab (null for hair, eyes and extras). */
@@ -94,6 +98,7 @@ export function useDressUp({
   const pickedId = (key: LookKey) => {
     if (key === 'youExtra') return findItem(key, draft.youExtra) ? draft.youExtra! : 'none'
     if (key === 'buddyExtra') return findItem(key, draft.buddyExtra) ? draft.buddyExtra! : 'none'
+    if (key === 'sparkyExtra') return findItem(key, draft.sparkyExtra) ? draft.sparkyExtra! : 'none'
     if (key === 'buddyColor') return lookBuddyColor(draft) ?? 'original'
     return pickFor(draft, key as WardrobeKey, avatar)
   }
@@ -142,6 +147,8 @@ export function useDressUp({
     /** The draft's buddy color and extras (drawn on the buddy). */
     buddyColor: lookBuddyColor(draft),
     buddyExtras: lookBuddyExtras(draft),
+    /** The draft's extras on Sparky. */
+    sparkyExtras: lookSparkyExtras(draft),
     picks,
     styles,
     colors,

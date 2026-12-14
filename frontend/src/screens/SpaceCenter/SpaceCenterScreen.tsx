@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { paths } from '../../routes/paths'
 import { useSession } from '../../session/session'
+import { followerOf } from '../../setup/customizeData'
 import { isBuddyId } from '../../setup/quizData'
 import { SpaceCenter } from './SpaceCenter'
 
@@ -24,7 +25,8 @@ export function SpaceCenterScreen() {
         name: name ?? '',
         avatar,
         buddy: companionId,
-        buddyName: buddyName ?? companionId,
+        // The one who follows the kid (Sparky, once picked in My Room) is named on the cards and certificate.
+        buddyName: followerOf(companionId, buddyName ?? companionId, look, badges).name,
         look,
         badges,
       }}
@@ -32,6 +34,7 @@ export function SpaceCenterScreen() {
       initialMode={initialMode}
       onCompleteStation={(stationId) => completeSpaceStation(stationId)}
       onLeave={() => navigate(`${paths.lobby}?open=island`)}
+      onMeetSparky={() => navigate(`${paths.lobby}?open=sparky`)}
     />
   )
 }

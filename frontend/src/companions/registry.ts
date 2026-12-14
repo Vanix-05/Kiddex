@@ -28,6 +28,9 @@ import { MonkeyRig } from './monkey/MonkeyRig'
 import otterImage from '../assets/companions/web/pet_otter.webp'
 import { otterAnchors } from './otter/anchors'
 import { OtterRig } from './otter/OtterRig'
+import sparkyImage from '../assets/companions/web/pet_sparky.webp'
+import { sparkyAnchors } from './sparky/anchors'
+import { SparkyRig } from './sparky/SparkyRig'
 import type { CompanionDefinition } from './types'
 
 /**
@@ -47,6 +50,8 @@ export const companionRegistry = {
   ram: { name: 'Ram', image: ramImage, anchors: ramAnchors, Rig: RamRig },
   monkey: { name: 'Monkey', image: monkeyImage, anchors: monkeyAnchors, Rig: MonkeyRig },
   otter: { name: 'Otter', image: otterImage, anchors: otterAnchors, Rig: OtterRig },
+  // Not pickable at setup: earned at the Space Center (reward buddy).
+  sparky: { name: 'Sparky', image: sparkyImage, anchors: sparkyAnchors, Rig: SparkyRig },
 } satisfies Record<string, CompanionDefinition>
 
 export type CompanionId = keyof typeof companionRegistry

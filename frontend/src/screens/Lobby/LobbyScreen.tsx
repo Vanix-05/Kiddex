@@ -35,6 +35,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const [params] = useSearchParams()
   const at = params.get('at')
   // Back from the Health Center: ?open=island or ?open=dressUp (&back=healthCenter: Dress Up's back button returns there).
+  // From the Space Center's "Meet Sparky": ?open=sparky (My Room on Sparky).
   const open = params.get('open')
   const fromHealthCenter = params.get('back') === 'healthCenter'
 
@@ -83,7 +84,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
       onShowName={setNameShown}
       data={data}
       startAt={at === 'stage' || at === 'match' ? at : undefined}
-      startIn={open === 'island' || open === 'dressUp' ? open : undefined}
+      startIn={open === 'island' || open === 'dressUp' || open === 'sparky' ? open : undefined}
       dressUpBack={fromHealthCenter ? { label: 'Health Center', go: () => navigate(paths.healthCenter) } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(paths.healthCenter)

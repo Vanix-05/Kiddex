@@ -1,0 +1,133 @@
+.dim {
+  z-index: 60;
+  --ink: #3b2a4f;
+  --orange: #ef9a43;
+}
+.card {
+  width: min(820px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  border: 4px solid #3b2a4f;
+  border-radius: 28px;
+  background: #fffdf7;
+  overflow: hidden;
+  box-shadow: 0 10px 0 rgba(16, 20, 44, 0.45);
+  font-family: var(--font-display);
+}
+.sky {
+  position: relative;
+  min-height: 380px;
+  background: radial-gradient(circle at 50% 38%, #4a3f8f 0%, #262a5e 55%, #191c42 100%);
+  border-right: 4px solid #3b2a4f;
+  overflow: hidden;
+}
+.sky i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff6c9;
+  box-shadow: 0 0 8px #ffe58a;
+  animation: twinkle 2.2s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { opacity: 0.25; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+.sparky {
+  position: absolute;
+  inset: 4% 6% 14% 6%;
+  display: grid;
+  place-items: center;
+}
+.rig {
+  width: 100%;
+  height: 100%;
+}
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  width: 34%;
+  height: 16px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.32);
+  animation: shadow 2.4s ease-in-out infinite alternate;
+}
+@keyframes shadow {
+  from { transform: scaleX(1); opacity: 0.9; }
+  to { transform: scaleX(0.75); opacity: 0.55; }
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 28px;
+  color: #3a2d22;
+}
+.title {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 1.1;
+  color: #242952;
+}
+.name {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffe3dc;
+  border: 2.5px solid #d9675f;
+  color: #9a3b33;
+  font-size: 18px;
+  font-weight: 700;
+}
+.note {
+  margin: 0;
+  font-family: var(--font-body, inherit);
+  font-size: 16px;
+  line-height: 1.4;
+  color: #4f547a;
+}
+.badge {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #553da6;
+}
+.buttons {
+  margin-top: 6px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Phones held sideways: shorter, everything fits without scrolling. */
+@media (max-height: 500px) {
+  .card { width: min(720px, 100%); height: min(330px, 92vh); }
+  .sky { min-height: 0; }
+  .sparky { inset: 12% 14% 16% 14%; }
+  .text { padding: 14px 18px; gap: 6px; }
+  .title { font-size: 24px; }
+  .name { font-size: 15px; padding: 4px 12px; }
+  .note { font-size: 13.5px; }
+  .badge { font-size: 13px; }
+  .buttons button { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+}
+/* A soft moonlight halo so Sparky stands out on the night sky. */
+.sparky::before {
+  content: '';
+  position: absolute;
+  inset: 8% 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 196, 0.55) 0%, rgba(255, 236, 196, 0.18) 45%, transparent 70%);
+}
+.rig { position: relative; }

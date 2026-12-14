@@ -25,6 +25,10 @@ export interface FigureArt {
   limbs?: LimbArt
   /** A flat picture's eyes shut, in picture px (a buddy's blink). A cut kid's is in `limbs`. */
   blink?: LimbPiece | null
+  /** A flyer (Sparky): hovers at one height above its shadow, never steps. Only his wings move. */
+  flyer?: boolean
+  /** A flyer's wings, behind the picture, each turning around its joint. */
+  wings?: { left: LimbPiece; right: LimbPiece } | null
 }
 
 /** One layer of a cut kid: its texture, top-left and joint, in picture px. */
@@ -190,6 +194,41 @@ export interface Figure {
   blinkT: number
   /** The current blink is the quick second one of a double blink. */
   blinkTwice: boolean
+  /** A flyer's wings (they flap), or null. */
+  wings: { left: Sprite; right: Sprite } | null
+  /** Seconds of flapping so far. */
+  wingT: number
+}
+
+/** A flyer's wing angle in radians at time t (s): a slow, soft flap; at rest, held a little up. */
+export function wingAngle(t: number, still: boolean): number {
+  const deg = still ? 8 : 7 + 11 * Math.sin((t * 2 * Math.PI) / WING_PERIOD_S)
+  return (deg * Math.PI) / 180
+}
+
+/** One full flap (down and up), in seconds: the same as the rig's 0.7 s each way. */
+const WING_PERIOD_S = 1.4
+
+/** A flyer's wing sprites, placed at their joints (feet at the rig's 0, 0) and added behind everything else. */
+export function addWings(rig: Container, art: { wings?: { left: LimbPiece; right: LimbPiece } | null }, ox: number, oy: number) {
+  if (!art.wings) return null
+  const wing = (p: LimbPiece) => {
+    const sprite = new Sprite(p.texture)
+    sprite.eventMode = 'none'
+    sprite.pivot.set(p.pivotX - p.x, p.pivotY - p.y)
+    sprite.position.set(ox + p.pivotX, oy + p.pivotY)
+    rig.addChildAt(sprite, 0)
+    return sprite
+  }
+  return { left: wing(art.wings.left), right: wing(art.wings.right) }
+}
+
+/** Flaps a flyer's wings (mirror images: the left turns one way, the right the other). */
+export function flapWings(wings: { left: Sprite; right: Sprite } | null, t: number, still: boolean) {
+  if (!wings) return
+  const a = wingAngle(t, still)
+  wings.left.rotation = a
+  wings.right.rotation = -a
 }
 
 function makeLid({ x, y, rx, ry }: Lid): Graphics {
@@ -289,6 +328,7 @@ function makeFigure(art: FigureArt, bodyHeight: number, shadowRx: number, shadow
   body.hitArea = new Rectangle(-width * 0.28 - bx, oy - by, width * 0.56, height * art.anchorY)
   const lidViews = lids.map(makeLid)
   for (const lid of lidViews) body.addChild(lid)
+  const wings = addWings(rig, art, ox, oy)
   view.addChild(shadow, rig)
   return {
     view,
@@ -321,6 +361,8 @@ function makeFigure(art: FigureArt, bodyHeight: number, shadowRx: number, shadow
     blinkIn: 1.5 + Math.random() * 2,
     blinkT: -1,
     blinkTwice: false,
+    wings,
+    wingT: 0,
   }
 }
 
@@ -885,6 +927,15 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
     tilt = pose.tilt
   }
 
+  // Sparky flies: about a quarter of his height up, at one height (his body holds still); only his wings flap.
+  if (f.art.flyer && !seat) {
+    lift = f.art.bodyPx * f.base * 0.26
+    squash = 1
+    tilt *= 0.6
+  }
+  f.wingT += still ? 0 : dt
+  flapWings(f.wings, f.wingT, still)
+
   // Straight view: the back of the room is a little smaller.
   const depth = proj.diag ? 1 : 0.86 + 0.14 * Math.min(1, Math.max(0, f.y / plan.d))
   // Turning around: narrow, then wide again facing the other way (a snap with reduced motion).
@@ -897,7 +948,7 @@ function drawFigure(f: Figure, dt: number, proj: Projection, still: boolean, sea
   f.rig.rotation = tilt
   f.rig.scale.set(f.base * f.turn * Math.sqrt(2 - squash) * depth, scaleY)
   // Ollie's shadow shrinks while he is up in the air.
-  f.shadow.scale.set(depth * (f.hopper ? 1 - Math.min(0.5, lift / 60) : 1))
+  f.shadow.scale.set(depth * (f.hopper ? 1 - Math.min(0.5, lift / 60) : f.art.flyer ? 0.8 : 1))
 
   if (f.item) {
     f.item.x0 = f.item.x1 = f.x

@@ -67,10 +67,12 @@ export function DevLobbyScreen() {
   const [savedLook, setSavedLook] = useState<Look | null>(null)
   const [nameShown, setNameShown] = useState(params.has('shown'))
   // &hc: the Health Center is finished (Dress Up unlocks the doctor coat and the stethoscope).
-  const badges = params.has('allBadges') ? ['health','wildlife','track','construction','barangay','library','activity','palengke','heritage','science','weather','space','farm','marine'] : params.has('hc') ? ['health'] : []
+  // &space: the Space Center is finished (Sparky in My Room); &follow=sparky: Sparky follows the kid.
+  const badges = params.has('allBadges') ? ['health','wildlife','track','construction','barangay','library','activity','palengke','heritage','science','weather','space','farm','marine'] : [...(params.has('hc') ? ['health'] : []), ...(params.has('space') ? ['space'] : [])]
   // &owned=bigbow,banig: Star Shop items already bought (the shop's Buy keeps more on this page).
   const owned = (params.get('owned') ?? '').split(',').filter(Boolean)
-  const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? preset.look, badges, owned }
+  const startLook: Look = params.get('follow') === 'sparky' ? { ...preset.look, follower: 'sparky' } : preset.look
+  const student = { id: `dev-${presetKey}`, ...preset, nameShown, look: savedLook ?? startLook, badges, owned }
   const at = params.get('at')
   // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
   const open = params.get('open')
@@ -87,7 +89,7 @@ export function DevLobbyScreen() {
       data={data}
       onLogOut={() => window.location.assign('/')}
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
-      startIn={board ? 'stars' : open === 'island' || open === 'dressUp' ? open : undefined}
+      startIn={board ? 'stars' : open === 'island' || open === 'dressUp' || open === 'sparky' ? open : undefined}
       dressUpBack={params.get('back') === 'healthCenter' ? { label: 'Health Center', go: () => navigate('/dev/health-center?done') } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(params.has('hc') ? '/dev/health-center?done' : '/dev/health-center')

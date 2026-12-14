@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SpaceCenter } from './SpaceCenter'
 import { STATION_BY_ID } from './spaceData'
+import { SparkyRewardModal } from './stations/SparkyRewardModal'
 
 /**
  * Dev only (/dev/space-center): previews the complete Space Center experience
@@ -15,6 +16,20 @@ export function DevSpaceCenterScreen() {
   const view = params.get('view')
   const initialMode = view === 'museum' ? 'museum' : view === 'cutscene' ? 'cutscene' : undefined
   const buddy = params.get('buddy') === 'fox' ? 'fox' : 'kitty'
+
+  // ?sparkyReward: the Challenge's reward card (Sparky the dragon) over the museum.
+  if (params.has('sparkyReward'))
+    return (
+      <>
+        <SpaceCenter
+          student={{ id: 'dev-space', name: 'Ana', avatar: 'girl', buddy, buddyName: 'Kitty', look: {}, badges: [] }}
+          saveAs="dev-space-r"
+          initialMode="museum"
+          onLeave={() => navigate('/dev/lobby')}
+        />
+        <SparkyRewardModal onMeet={() => navigate('/dev/lobby?open=sparky&space')} onBack={() => navigate('/dev/space-center?view=museum')} />
+      </>
+    )
 
   return (
     <SpaceCenter

@@ -47,6 +47,7 @@ type Card =
   | { type: 'myRoom'; shop: true }
   /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
   | { type: 'myRoom'; dressUp: true }
+  | { type: 'myRoom'; sparky: true }
   | { type: 'buddy'; id: string }
   | { type: 'soon'; kind: SoonKind }
 
@@ -153,8 +154,9 @@ export function MainLobby({
   onBuilding?: (id: IslandLandmarkId) => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
-  /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). The dev Lobby can open the Star Students board. */
-  startIn?: 'island' | 'dressUp' | 'stars'
+  /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). From the Space Center's
+   * "Meet Sparky": My Room on Sparky. The dev Lobby can open the Star Students board. */
+  startIn?: 'island' | 'dressUp' | 'stars' | 'sparky'
   /** With startIn 'dressUp' from a building's "Try it on": Dress Up's back button goes back there. */
   dressUpBack?: { label: string; go: () => void }
   /** The classroom is on screen, or couldn't open (called once). */
@@ -177,6 +179,7 @@ export function MainLobby({
     if (startIn === 'island') return { type: 'island' }
     if (startIn === 'stars') return { type: 'stars' }
     if (startIn === 'dressUp' && student && !viewer) return { type: 'myRoom', dressUp: true }
+    if (startIn === 'sparky' && student && !viewer) return { type: 'myRoom', sparky: true }
     return viewer || howToSeen() ? null : { type: 'howto' }
   })
   // While My Room is open, the classroom keeps the look it was drawn with: a new
@@ -650,6 +653,7 @@ export function MainLobby({
               sampleStats={sampleStats}
               startInShop={'shop' in card}
               startInDressUp={'dressUp' in card}
+              startOnSparky={'sparky' in card}
               dressUpBack={'dressUp' in card ? dressUpBack : undefined}
               onBuy={onBuy}
               onSaveRoom={onSaveRoom}

@@ -21,6 +21,8 @@ export const MAX_NICKNAME = 12;
  */
 const CLOTH_COLORS = ["yellow", "red", "rose", "blue", "teal", "green", "grey", "peach", "pink", "purple", "navy", "mint", "white", "charcoal"] as const;
 
+const BUDDY_EXTRAS = ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown", "stethoscope"] as const;
+
 export const LOOK_ITEMS = {
   skin: ["skin1", "skin2", "skin3", "skin4", "skin5", "skin6", "skin7"],
   /** Hair color. */
@@ -37,7 +39,11 @@ export const LOOK_ITEMS = {
   shoesColor: CLOTH_COLORS,
   youExtra: ["none", "glasses", "starClip", "flower", "cap", "sunglasses", "headphones", "crown", "bigbow", "flowercrown", "buckethat"],
   buddyColor: ["original", "pink", "blue", "mint", "purple", "gold"],
-  buddyExtra: ["none", "scarf", "bow", "flower", "glasses", "cap", "sunglasses", "headphones", "crown", "stethoscope"],
+  buddyExtra: BUDDY_EXTRAS,
+  /** Who follows the kid (one at a time): their first buddy, or Sparky once the Space Center is finished. */
+  follower: ["buddy", "sparky"],
+  /** Sparky's extra: the same extras as every buddy. */
+  sparkyExtra: BUDDY_EXTRAS,
 } as const;
 
 export type LookKey = keyof typeof LOOK_ITEMS;
@@ -50,6 +56,7 @@ export const LOCKED_ITEMS: Partial<Record<LookKey, Record<string, number>>> = {
   top: { raincoat: 3 },
   youExtra: { cap: 2, sunglasses: 3, headphones: 4, crown: 5 },
   buddyExtra: { cap: 2, sunglasses: 3, headphones: 4, crown: 5 },
+  sparkyExtra: { cap: 2, sunglasses: 3, headphones: 4, crown: 5 },
 };
 
 /** The first locked item in a look this level can't wear yet, or null when it's all allowed. */
@@ -107,6 +114,9 @@ export const SPACE_STATION_BADGES: Record<SpaceStationId, { order: number; badge
 export const BADGE_ITEMS: Partial<Record<LookKey, Record<string, BuildingId>>> = {
   top: { doctorcoat: "health" },
   buddyExtra: { stethoscope: "health" },
+  sparkyExtra: { stethoscope: "health" },
+  // Sparky the dragon, the Space Center's reward buddy.
+  follower: { sparky: "space" },
 };
 
 /** The first building item in a look this Student hasn't earned yet, or null when it's all allowed. */

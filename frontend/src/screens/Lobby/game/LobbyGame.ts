@@ -1381,11 +1381,15 @@ function convexHull(points: [number, number][]): [number, number][] {
 
 /** A picture as walker art; a cut kid's layers become textures too. (The Health Center room uses it too.) */
 export function figureArt(picture: CharacterPicture, texture: (canvas: HTMLCanvasElement) => Texture): FigureArt {
-  const art: FigureArt = { texture: texture(picture.canvas), anchorX: picture.anchorX, anchorY: picture.anchorY, bodyPx: picture.bodyPx }
+  const art: FigureArt = { texture: texture(picture.canvas), anchorX: picture.anchorX, anchorY: picture.anchorY, bodyPx: picture.bodyPx, flyer: picture.flyer }
   const l = picture.limbs
   if (picture.blink) {
     const b = picture.blink
     art.blink = { texture: texture(b.canvas), x: b.x, y: b.y, pivotX: 0, pivotY: 0 }
+  }
+  if (picture.wings) {
+    const w = (p: NonNullable<CharacterPicture['wings']>['left']): LimbPiece => ({ texture: texture(p.canvas), x: p.x, y: p.y, pivotX: p.pivotX, pivotY: p.pivotY })
+    art.wings = { left: w(picture.wings.left), right: w(picture.wings.right) }
   }
   if (l) {
     const piece = (p: typeof l.core): LimbPiece => ({ texture: texture(p.canvas), x: p.x, y: p.y, pivotX: p.pivotX, pivotY: p.pivotY })

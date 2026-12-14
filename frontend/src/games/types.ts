@@ -50,8 +50,11 @@ export interface GameResult {
 export interface Player {
   avatar: Avatar
   buddy: BuddyId
+  /** The follower's name (Sparky, when he follows). */
   buddyName: string
   look: Look
+  /** Island buildings finished: Sparky follows only with the Space Center's. */
+  badges?: readonly string[]
 }
 
 /** The lesson a round is about, as the frame shows it ("From Ms. Cruz · Math"). */

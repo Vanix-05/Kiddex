@@ -54,7 +54,7 @@ export interface CustomizeItem {
   /** Dress Up only: unlocks at this level (unset = free). */
   level?: number
   /** Dress Up only: earned by finishing this island building (unset = not a building reward). */
-  badge?: 'health'
+  badge?: 'health' | 'space'
   /** Dress Up only: bought in the Star Shop for this many stars (the backend's SHOP_ITEMS has the same price). */
   stars?: number
 }
@@ -79,6 +79,10 @@ export interface Look {
   youExtra?: string
   buddyColor?: string
   buddyExtra?: string
+  /** Who follows the kid around (one at a time): their first buddy, or Sparky once earned. */
+  follower?: string
+  /** Sparky's extra (he has no Color tab). */
+  sparkyExtra?: string
 }
 export type LookKey = keyof Look
 
@@ -244,6 +248,12 @@ const buddyExtra: CustomizeItem[] = [
   { id: 'stethoscope', label: 'Stethoscope', accessory: 'stethoscope', room: true, badge: 'health' },
 ]
 
+/** Who follows the kid (picked in My Room). Sparky the dragon is earned at the Space Center. */
+const follower: CustomizeItem[] = [
+  { id: 'buddy', label: 'Buddy', room: true },
+  { id: 'sparky', label: 'Sparky', room: true, badge: 'space' },
+]
+
 export const ITEMS: Record<LookKey, CustomizeItem[]> = {
   skin,
   hair,
@@ -260,10 +270,13 @@ export const ITEMS: Record<LookKey, CustomizeItem[]> = {
   youExtra,
   buddyColor,
   buddyExtra,
+  follower,
+  // Sparky wears the same extras as every buddy (same levels and badges).
+  sparkyExtra: buddyExtra,
 }
 
 /** Look keys that share another key's items (the backend's copy checks them against it). */
-export const SHARED_ITEMS: Partial<Record<LookKey, LookKey>> = { bottomColor: 'shirt', shoesColor: 'shirt' }
+export const SHARED_ITEMS: Partial<Record<LookKey, LookKey>> = { bottomColor: 'shirt', shoesColor: 'shirt', sparkyExtra: 'buddyExtra' }
 
 /** The Customize Bridge's items for a key (no My Room ones), in tray order. */
 export const bridgeItems = (key: LookKey): CustomizeItem[] => ITEMS[key].filter((i) => !i.room)
@@ -338,6 +351,28 @@ export const lookYouExtras = (look: Look): AccessoryId[] => {
 export const lookBuddyExtras = (look: Look): AccessoryId[] => {
   const a = findItem('buddyExtra', look.buddyExtra)?.accessory
   return a ? [a] : []
+}
+
+export const lookSparkyExtras = (look: Look): AccessoryId[] => {
+  const a = findItem('sparkyExtra', look.sparkyExtra)?.accessory
+  return a ? [a] : []
+}
+
+/**
+ * Sparky follows the kid: he picked Sparky in My Room AND has the Space Center badge.
+ * Classmates' looks come with no badges: the server only saves Sparky for a Student who earned him.
+ */
+export const sparkyFollows = (look: Look, badges?: readonly string[]) =>
+  look.follower === 'sparky' && (!badges || badges.includes('space'))
+
+/**
+ * Who walks with the kid (Lobby, island, buildings, games, classmates' screens): their first
+ * buddy, or Sparky once picked in My Room. Only one follows at a time.
+ */
+export function followerOf<B extends string>(buddy: B, buddyName: string, look: Look, badges?: readonly string[]) {
+  return sparkyFollows(look, badges)
+    ? { id: 'sparky' as const, name: 'Sparky', buddyColor: undefined, extras: lookSparkyExtras(look) }
+    : { id: buddy, name: buddyName, buddyColor: lookBuddyColor(look), extras: lookBuddyExtras(look) }
 }
 
 /** The buddy's color id for the rig (undefined = the buddy as drawn). */

@@ -3,7 +3,7 @@ import { characterArt } from '../../assets/art'
 import type { CompanionId } from '../../companions/registry'
 import type { Avatar } from '../../setup/avatar'
 import { DEFAULT_LOOK, loadKidPieces } from '../../companions/wardrobe/items'
-import { kidLook, lookBuddyColor, lookBuddyExtras, lookYouExtras, type Look } from '../../setup/customizeData'
+import { followerOf, kidLook, lookBuddyColor, lookBuddyExtras, lookSparkyExtras, lookYouExtras, sparkyFollows, type Look } from '../../setup/customizeData'
 import type { BuddyId } from '../../setup/quizData'
 import { characterPicture, kidCharacterPicture } from './characterTexture'
 import type { CastMember, LobbyCast } from './game/LobbyGame'
@@ -47,6 +47,13 @@ export async function kidPicture(avatar: Avatar, look: Look, mood?: 'happy') {
 export const buddyPicture = (buddy: CompanionId, look: Look) =>
   characterPicture(buddy, { buddyColor: lookBuddyColor(look), extras: lookBuddyExtras(look) })
 
+/** Sparky in his own extras (My Room shows him even when he isn't the one following). */
+export const sparkyPicture = (look: Look) => characterPicture('sparky', { extras: lookSparkyExtras(look) })
+
+/** Who follows the kid: their buddy, or Sparky (picked in My Room). Classmates' looks come with no badges. */
+export const followerPicture = (buddy: BuddyId, look: Look, badges?: readonly string[]) =>
+  sparkyFollows(look, badges) ? sparkyPicture(look) : buddyPicture(buddy, look)
+
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
@@ -57,7 +64,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function prewarmStudent(avatar: Avatar, buddy: BuddyId, look: Look, restMs = 400) {
   // Start downloading the kid's wardrobe pieces now (the pictures below wait for them).
   void loadKidPieces(avatar, kidLook(look, avatar)).catch(() => {})
-  const draws = [() => kidPicture(avatar, look), () => kidPicture(avatar, look, 'happy'), () => buddyPicture(buddy, look)]
+  const draws = [() => kidPicture(avatar, look), () => kidPicture(avatar, look, 'happy'), () => followerPicture(buddy, look)]
   for (const draw of draws) {
     if (restMs > 0) await pause(restMs)
     await draw().catch(() => {}) // the Lobby tries again, and shows its own message if it can't
@@ -84,21 +91,24 @@ export function useLobbyCast(student: LobbyStudent | null) {
   const avatar = student?.avatar
   const buddy = student?.buddy
   const buddyName = student?.buddyName
+  // Sparky follows only with the Space Center badge (as text: a new but equal list doesn't redraw).
+  const badgesKey = student?.badges ? student.badges.join() : null
   // The look as text, so a new but equal object doesn't redraw everyone.
   const lookKey = JSON.stringify(student?.look ?? null)
 
   useEffect(() => {
     let alive = true
     const look = JSON.parse(lookKey) as Look | null
+    const badges = badgesKey === null ? undefined : badgesKey.split(',').filter(Boolean)
     const loadMe = async (): Promise<CastMember | null> => {
       if (!look || !avatar || !buddy || name === undefined || buddyName === undefined) return null
       const [kid, happy, pet] = await Promise.all([
         kidPicture(avatar, look),
         // The happy face is a bonus: without it, the kid keeps the calm face.
         kidPicture(avatar, look, 'happy').catch(() => undefined),
-        buddyPicture(buddy, look),
+        followerPicture(buddy, look, badges),
       ])
-      return { id: 'me', name, buddyName, kid, happy, buddy: pet }
+      return { id: 'me', name, buddyName: followerOf(buddy, buddyName, look, badges).name, kid, happy, buddy: pet }
     }
     const load = async (): Promise<LobbyCast> => {
       const [me, ollie] = await Promise.all([loadMe(), loadImage(characterArt.ollie)])
@@ -114,7 +124,7 @@ export function useLobbyCast(student: LobbyStudent | null) {
     return () => {
       alive = false
     }
-  }, [name, avatar, buddy, buddyName, lookKey])
+  }, [name, avatar, buddy, buddyName, lookKey, badgesKey])
 
   return { cast, failed }
 }

@@ -7,7 +7,7 @@ import { API_URL } from '../../../teacher/api/client'
 import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
 import { BOARD_KEY } from '../board/starBoard'
-import { buddyPicture, kidPicture } from '../useLobbyCast'
+import { followerPicture, kidPicture } from '../useLobbyCast'
 import { classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
@@ -89,7 +89,7 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       drawing = drawing.then(async () => {
         if (!alive || people.get(mate.id) !== entry) return
         try {
-          const [kid, buddy] = [await kidPicture(mate.avatar, mate.look), await buddyPicture(mate.buddy, mate.look)]
+          const [kid, buddy] = [await kidPicture(mate.avatar, mate.look), await followerPicture(mate.buddy, mate.look)]
           if (!alive || people.get(mate.id) !== entry) return
           entry.member = { id: mate.id, name: mate.name, buddyName: mate.buddyName, kid, buddy }
           gameRef.current?.addClassmate(entry.member, entry.spot)

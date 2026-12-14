@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Companion } from '../../companions/Companion'
 import type { CompanionId } from '../../companions/registry'
 import { EMOTIONS, type Emotion } from '../../companions/rig/emotions'
@@ -10,7 +11,9 @@ const HUMANS: CompanionId[] = ['boy', 'girl']
 /** Every accessory that draws something, for checking the fit on each companion. */
 const EXTRAS: AccessoryId[] = ['glasses', 'starClip', 'flowerYellow', 'scarf', 'bow', 'flowerPink', 'stethoscope']
 
-const TRACED: CompanionId[] = ['fox', 'boy', 'girl', 'kitty', 'axolotl', 'raccoon', 'ram', 'monkey', 'otter', 'dog']
+const TRACED: CompanionId[] = ['fox', 'boy', 'girl', 'kitty', 'axolotl', 'raccoon', 'ram', 'monkey', 'otter', 'dog', 'sparky']
+/** ?sparky: Sparky wearing each accessory, to check the fit. */
+const ALL_EXTRAS: AccessoryId[] = ['glasses', 'sunglasses', 'starClip', 'flowerYellow', 'flowerPink', 'bow', 'cap', 'headphones', 'crown', 'scarf', 'stethoscope']
 
 /**
  * Dev only (/dev/companions): every traced companion in a grid, to check the
@@ -45,6 +48,20 @@ export function DevCompanionsScreen() {
     },
     [],
   )
+
+  const [params] = useSearchParams()
+  if (params.has('sparky')) {
+    return (
+      <main className={styles.sparkyPage}>
+        {[null, ...ALL_EXTRAS].map((a) => (
+          <figure key={a ?? 'none'} className={styles.sparkyCell}>
+            <Companion id={(params.get("sparky") || "sparky") as CompanionId} className={styles.companion} extras={a ? [a] : []} still={params.has('still')} />
+            <figcaption>{a ? ({ starClip: 'Star clip', flowerYellow: 'White flower', flowerPink: 'Pink flower' } as Record<string, string>)[a] ?? ITEMS.buddyExtra.find((i) => i.id === a)?.label ?? a : 'No extras'}</figcaption>
+          </figure>
+        ))}
+      </main>
+    )
+  }
 
   return (
     <main className={styles.page}>

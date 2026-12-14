@@ -3,7 +3,7 @@
  * how they become Classmates. Pure, so it can be tested without a server.
  */
 import { isAvatar } from '../../../setup/avatar'
-import { cleanLook } from '../../../setup/customizeData'
+import { cleanLook, followerOf } from '../../../setup/customizeData'
 import { buddyKindName } from '../../../setup/petData'
 import { MAX_NAME } from '../../../setup/studentName'
 import { isBuddyId } from '../../../setup/quizData'
@@ -59,13 +59,15 @@ export const FINAL_REFUSALS: readonly string[] = ['LOGIN_NEEDED', 'SETUP_NEEDED'
 /** A player from the server as a Classmate, or null if anything in it is unknown here. */
 export function classmateOf(p: LivePlayer): Classmate | null {
   if (!p || typeof p.pid !== 'string' || !isAvatar(p.avatar) || !isBuddyId(p.buddy)) return null
+  const look = cleanLook(p.look)
   return {
     id: p.pid,
     name: shownName(p.name),
     avatar: p.avatar,
-    look: cleanLook(p.look),
+    look,
     buddy: p.buddy,
-    buddyName: buddyKindName(p.buddy),
+    // Sparky, when he is the one following them (the server only saves him once earned).
+    buddyName: followerOf(p.buddy, buddyKindName(p.buddy), look).name,
     level: Number.isInteger(p.level) && p.level > 0 ? p.level : 1,
   }
 }

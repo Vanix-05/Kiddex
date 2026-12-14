@@ -4,7 +4,7 @@ import coatUrl from '../../assets/health/doctor-coat.webp'
 import { Companion } from '../../companions/Companion'
 import type { Avatar } from '../../setup/avatar'
 import type { BuddyId } from '../../setup/quizData'
-import { lookBuddyColor, lookBuddyExtras, type Look } from '../../setup/customizeData'
+import { followerOf, type Look } from '../../setup/customizeData'
 import { STATIONS, type StationId } from './healthCenterData'
 import { GermScrubStation } from './GermScrub'
 import { HealthRoom } from './room/HealthRoom'
@@ -83,7 +83,9 @@ export function HealthCenter({
   const [save, setSave] = useState<SaveState>('saving')
   const saving = useRef(false)
 
-  const buddy = <Companion id={student.buddy} buddyColor={lookBuddyColor(student.look)} extras={lookBuddyExtras(student.look)} emotion="happy" className={styles.buddyFigure} />
+  // Their buddy, or Sparky when he is the one following them.
+  const follower = followerOf(student.buddy, student.buddyName, student.look)
+  const buddy = <Companion id={follower.id} buddyColor={follower.buddyColor} extras={follower.extras} emotion="happy" className={styles.buddyFigure} />
 
   // The newest onFinish/saveAs, read when saving. Saving updates the session, which
   // redraws this screen with a new onFinish: depending on it would save again, forever.

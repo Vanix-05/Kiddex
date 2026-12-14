@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Companion, type Emotion } from '../../../companions/Companion'
 import { KidRig } from '../../../companions/wardrobe/KidRig'
 import { Icon } from '../../../components/Icon/Icon'
-import { kidLook, lookBuddyColor, lookBuddyExtras, lookColors, lookYouExtras, type Look } from '../../../setup/customizeData'
+import { kidLook, lookBuddyColor, lookBuddyExtras, lookColors, lookSparkyExtras, lookYouExtras, sparkyFollows, type Look } from '../../../setup/customizeData'
 import type { CharacterPicture } from '../characterTexture'
 import type { StudentProgress } from '../lobbyData'
 import { LockerGame, type DecorateSnapshot, type LockerActiveChar } from '../locker/LockerGame'
@@ -20,7 +20,7 @@ import {
   type PlacedFurniture,
 } from '../locker/lockerFurniture'
 import type { LockerId } from '../locker/lockerRoom'
-import { buddyPicture, kidPicture, type LobbyStudent } from '../useLobbyCast'
+import { buddyPicture, kidPicture, sparkyPicture, type LobbyStudent } from '../useLobbyCast'
 import { DressUp } from './DressUp'
 import { LobbyIcon } from './icons'
 import styles from './MyRoomPanel.module.css'
@@ -40,12 +40,15 @@ import type { StudentStats } from '../stats/studentStats'
 
 type SubModal = 'stats' | 'shop' | 'wardrobe' | null
 
-const CHAR_ORDER: readonly LockerActiveChar[] = ['buddy', 'hero', 'both']
+/** The switch's views: only the buddies the Student has (Sparky once earned), then the kid, then both together. */
+const charOrder = (sparkyEarned: boolean): readonly LockerActiveChar[] =>
+  sparkyEarned ? ['buddy', 'sparky', 'hero', 'both'] : ['buddy', 'hero', 'both']
 
 interface LoadedPictures {
   kid: CharacterPicture
   buddy: CharacterPicture
   happyKid?: CharacterPicture
+  sparky?: CharacterPicture
 }
 
 function measureViewport() {
@@ -71,6 +74,7 @@ export function MyRoomPanel({
   sampleStats,
   startInShop = false,
   startInDressUp = false,
+  startOnSparky = false,
   dressUpBack,
   onBuy,
   onSaveRoom,
@@ -93,6 +97,8 @@ export function MyRoomPanel({
   startInShop?: boolean
   /** Open straight into Dress Up (the Health Center's Try it on). */
   startInDressUp?: boolean
+  /** From the Space Center's "Meet Sparky": open on Sparky's view. */
+  startOnSparky?: boolean
   /** Opened from a building's "Try it on": Dress Up's back button goes back there instead of to the Locker. */
   dressUpBack?: { label: string; go: () => void }
   /** Star Shop's Buy: waits for the server (throws an ApiError, e.g. 409 NOT_ENOUGH_STARS). Unset = the dev page (kept here). */
@@ -116,7 +122,12 @@ export function MyRoomPanel({
     const placed = server ?? cleanPlacedList(local.placed, canUse) ?? DEFAULT_PLACED_FURNITURE.map((p) => ({ ...p }))
     return { ...local, placed }
   })
-  const [activeChar, setActiveChar] = useState<LockerActiveChar>('buddy')
+  // Sparky the dragon: earned at the Space Center ('space' badge). Only one buddy follows the kid:
+  // the one picked here (saved in the look as `follower`; shown on screen right away).
+  const sparkyEarned = (student.badges ?? []).includes('space')
+  const [followerPick, setFollowerPick] = useState<'buddy' | 'sparky' | null>(null)
+  const follower = sparkyEarned ? (followerPick ?? (sparkyFollows(student.look, student.badges) ? 'sparky' : 'buddy')) : 'buddy'
+  const [activeChar, setActiveChar] = useState<LockerActiveChar>(startOnSparky && sparkyEarned ? 'sparky' : 'buddy')
   const [subModal, setSubModal] = useState<SubModal>(startInShop ? 'shop' : null)
   const [snapshotMode, setSnapshotMode] = useState(false)
   const [dressUp, setDressUp] = useState(startInDressUp)
@@ -146,6 +157,7 @@ export function MyRoomPanel({
 
   const timers = useRef<number[]>([])
   const activeCharRef = useRef<LockerActiveChar>(activeChar)
+  const followerRef = useRef(follower)
   const lessMotionRef = useRef(lessMotion)
   const roomStateRef = useRef(roomState)
   const storageKeyRef = useRef(storageKey)
@@ -167,8 +179,15 @@ export function MyRoomPanel({
   }, [])
 
   const heroName = student.name || 'You'
+  const followerName = follower === 'sparky' ? 'Sparky' : student.buddyName
   const activeName =
-    activeChar === 'hero' ? heroName : activeChar === 'both' ? `You & ${student.buddyName}` : student.buddyName
+    activeChar === 'hero'
+      ? heroName
+      : activeChar === 'both'
+        ? `You & ${followerName}`
+        : activeChar === 'sparky'
+          ? 'Sparky'
+          : student.buddyName
 
   const triggerReaction = useCallback(
     (text: string, nextMood: string, nextEmotion: Emotion = 'happy') => {
@@ -211,12 +230,13 @@ export function MyRoomPanel({
   useEffect(() => {
     dressUpBackRef.current = dressUpBack
     activeCharRef.current = activeChar
+    followerRef.current = follower
     lessMotionRef.current = lessMotion
     roomStateRef.current = roomState
     storageKeyRef.current = storageKey
     triggerReactionRef.current = triggerReaction
     openLockerRef.current = openLocker
-  }, [dressUpBack, activeChar, lessMotion, roomState, storageKey, triggerReaction, openLocker])
+  }, [dressUpBack, activeChar, follower, lessMotion, roomState, storageKey, triggerReaction, openLocker])
 
   // Load official KIDDEX character pictures whenever student look/avatar/buddy updates.
   const lookKey = JSON.stringify(student.look)
@@ -227,9 +247,10 @@ export function MyRoomPanel({
       kidPicture(student.avatar, look),
       buddyPicture(student.buddy, look),
       kidPicture(student.avatar, look, 'happy').catch(() => undefined),
+      sparkyEarned ? sparkyPicture(look).catch(() => undefined) : Promise.resolve(undefined),
     ]).then(
-      ([kid, buddy, happyKid]) => {
-        if (alive) setPictures({ kid, buddy, happyKid })
+      ([kid, buddy, happyKid, sparky]) => {
+        if (alive) setPictures({ kid, buddy, happyKid, sparky })
       },
       () => {
         // Retry allowed on next look update if a network image failed.
@@ -238,7 +259,7 @@ export function MyRoomPanel({
     return () => {
       alive = false
     }
-  }, [student.avatar, student.buddy, lookKey])
+  }, [student.avatar, student.buddy, lookKey, sparkyEarned])
 
   // Start the PixiJS Locker scene once when pictures & host are ready; keep position across Dress Up / Shop returns.
   useEffect(() => {
@@ -253,6 +274,8 @@ export function MyRoomPanel({
         kid: pictures.kid,
         buddy: pictures.buddy,
         happyKid: pictures.happyKid,
+        sparky: pictures.sparky,
+        sparkyFollows: followerRef.current === 'sparky',
       },
       {
         lessMotion: lessMotionRef.current,
@@ -261,12 +284,15 @@ export function MyRoomPanel({
         initialPlaced: initial.placed,
         onArriveLocker: (id) => openLockerRef.current(id),
         onTapCharacter: () => {
+          const followerName = followerRef.current === 'sparky' ? 'Sparky' : student.buddyName
           const name =
             activeCharRef.current === 'hero'
               ? student.name || 'You'
               : activeCharRef.current === 'both'
-                ? `You & ${student.buddyName}`
-                : student.buddyName
+                ? `You & ${followerName}`
+                : activeCharRef.current === 'sparky'
+                  ? 'Sparky'
+                  : student.buddyName
           triggerReactionRef.current(`Hi, ${name}!`, 'Super Happy!', 'happy')
         },
         onLayoutChange: (nextPlaced) => handleLayoutChange(nextPlaced),
@@ -294,8 +320,10 @@ export function MyRoomPanel({
       kid: pictures.kid,
       buddy: pictures.buddy,
       happyKid: pictures.happyKid,
+      sparky: pictures.sparky,
+      sparkyFollows: follower === 'sparky',
     })
-  }, [pictures, activeChar])
+  }, [pictures, activeChar, follower])
 
   useEffect(() => {
     gameRef.current?.setLessMotion(lessMotion)
@@ -388,14 +416,17 @@ export function MyRoomPanel({
       triggerReaction(`${heroName} is ready to learn!`, 'Ready!', 'happy')
     } else if (next === 'both') {
       triggerReaction('Better together!', 'Best friends!', 'happy')
+    } else if (next === 'sparky') {
+      triggerReaction('Rawr! Let’s fly!', 'Soaring!', 'happy')
     } else {
       triggerReaction('Ready to explore?', 'Super Cozy!', 'calm')
     }
   }
 
   const cycleCharacter = (dir: -1 | 1) => {
-    const idx = CHAR_ORDER.indexOf(activeChar)
-    const next = CHAR_ORDER[(idx + dir + CHAR_ORDER.length) % CHAR_ORDER.length]
+    const order = charOrder(sparkyEarned)
+    const idx = Math.max(0, order.indexOf(activeChar))
+    const next = order[(idx + dir + order.length) % order.length]
     switchCharacter(next)
   }
 
@@ -477,14 +508,40 @@ export function MyRoomPanel({
     />
   )
 
+  const renderSparky = (still: boolean) => (
+    <Companion id="sparky" className={styles.rigFigure} extras={lookSparkyExtras(student.look)} emotion={still ? 'calm' : emotion} still={still} />
+  )
+
   const renderActiveFigure = (still = false) => {
     if (activeChar === 'buddy') return renderBuddy(still)
     if (activeChar === 'hero') return renderKid(still)
+    if (activeChar === 'sparky') return renderSparky(still)
     return (
       <div className={styles.pair}>
         <div className={styles.pairKid}>{renderKid(still)}</div>
-        <div className={styles.pairBuddy}>{renderBuddy(still)}</div>
+        <div className={styles.pairBuddy}>{follower === 'sparky' ? renderSparky(still) : renderBuddy(still)}</div>
       </div>
+    )
+  }
+
+  // Under the buddy: who follows the kid (one at a time). Only once there is more than one buddy.
+  const followRow = () => {
+    if (!sparkyEarned || (activeChar !== 'buddy' && activeChar !== 'sparky')) return null
+    const who = activeChar
+    return follower === who ? (
+      <span className={styles.followingTag}>✓ Follows you</span>
+    ) : (
+      <button
+        type="button"
+        className={styles.followBtn}
+        onClick={() => {
+          setFollowerPick(who)
+          onSaveLook({ ...student.look, follower: who })
+          triggerReaction(who === 'sparky' ? 'Sparky will fly with you!' : `${student.buddyName} will walk with you!`, 'Best friends!', 'happy')
+        }}
+      >
+        Follow me
+      </button>
     )
   }
 
@@ -706,6 +763,8 @@ export function MyRoomPanel({
                     </div>
                     <span className={styles.moodTag}>{mood}</span>
                   </button>
+
+                  {followRow()}
 
                   {activeChar === 'hero' && <NameCard name={student.name} shown={!!student.nameShown} onShow={onShowName} />}
                 </div>

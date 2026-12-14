@@ -26,6 +26,7 @@ import { EarthMoonStation } from './stations/EarthMoonStation'
 import { GravityLabStation } from './stations/GravityLabStation'
 import { OriginsStation } from './stations/OriginsStation'
 import { PlanetGalleryStation } from './stations/PlanetGalleryStation'
+import { SparkyRewardModal } from './stations/SparkyRewardModal'
 import { StationRewardModal } from './stations/StationRewardModal'
 import type { StationActivityResult, StationProps } from './stations/StationShell'
 import { SunStation } from './stations/SunStation'
@@ -58,6 +59,7 @@ export function SpaceCenter({
   initialMode,
   onCompleteStation,
   onLeave,
+  onMeetSparky,
 }: {
   student: LobbyStudent
   /** Student username/schoolId for persistent local attempt & certificate tracking. */
@@ -68,6 +70,8 @@ export function SpaceCenter({
   onCompleteStation?: (stationId: SpaceStationId) => Promise<SpaceCenterCompleteResponse>
   /** Back to Rene Island map. */
   onLeave: () => void
+  /** The Challenge's reward card "Meet Sparky": My Room on Sparky. */
+  onMeetSparky?: () => void
 }) {
   const [rawProgress, setProgress] = useState<SpaceCenterProgressState>(() =>
     reconcileWithBadges(loadSpaceProgress(saveAs), student.badges),
@@ -87,8 +91,9 @@ export function SpaceCenter({
   const resyncStarted = useRef(false)
   useEffect(() => {
     if (!onCompleteStation || resyncStarted.current) return
+    // Only stations the server never had: a station it had and lost was reset (reconcileWithBadges drops it).
     const missing = SPACE_STATIONS.filter(
-      (s) => rawProgress.stations[s.id]?.completed && !(student.badges ?? []).includes(s.reward.badgeKey),
+      (s) => progress.stations[s.id]?.completed && !progress.stations[s.id]?.synced && !(student.badges ?? []).includes(s.reward.badgeKey),
     )
     if (!missing.length) return
     resyncStarted.current = true
@@ -101,7 +106,7 @@ export function SpaceCenter({
         }
       }
     })()
-  }, [onCompleteStation, rawProgress.stations, student.badges])
+  }, [onCompleteStation, progress.stations, student.badges])
 
   const [mode, setMode] = useState<'cutscene' | 'museum' | 'hall' | 'station'>(() => {
     if (initialMode === 'museum') return 'museum'
@@ -170,11 +175,13 @@ export function SpaceCenter({
       const firstTimeCompleted = !prevRecord?.completed
 
       let rewardedNow = firstTimeCompleted
+      let synced = false
 
       if (onCompleteStation) {
         try {
           const res = await onCompleteStation(stationId)
           rewardedNow = res.rewarded
+          synced = true
         } catch {
           // Kept on this device; the badge is sent again the next time the Space Center opens.
           notify('Saved on this device! Your badge will be saved when you are back online.')
@@ -187,6 +194,7 @@ export function SpaceCenter({
         incorrectAttempts: result.incorrectAttempts,
         scorePct: computeAccuracyPct(result.correctAnswers, result.incorrectAttempts),
         completedAt: prevRecord?.completedAt ?? new Date().toISOString(),
+        synced: synced || prevRecord?.synced,
       }
 
       setProgress((prev) => {
@@ -353,7 +361,20 @@ export function SpaceCenter({
         </div>
       )}
 
-      {rewardState && (
+      {/* The Challenge, the first time (badge saved): Sparky the dragon joins. Offline: the usual card until it syncs. */}
+      {rewardState && rewardState.spec.id === 'challenge' && rewardState.rewardedNow && (student.badges ?? []).includes('space') ? (
+        <SparkyRewardModal
+          onBack={() => {
+            setRewardState(null)
+            setMode(roomFailed ? 'hall' : 'museum')
+          }}
+          onMeet={() => {
+            setRewardState(null)
+            if (onMeetSparky) onMeetSparky()
+            else setMode(roomFailed ? 'hall' : 'museum')
+          }}
+        />
+      ) : rewardState && (
         <StationRewardModal
           spec={rewardState.spec}
           studentName={student.name}

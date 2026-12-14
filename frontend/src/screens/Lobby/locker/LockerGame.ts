@@ -14,7 +14,7 @@ import { sortDepth, type DepthItem } from '../game/depth'
 import { WALK_KEYS } from '../game/walkKeys'
 import { makeProjection, type Projection } from '../game/projection'
 import { OUTLINE, makeLayers, makeScene, type Scene } from '../game/scene'
-import { walkPose, type LimbArt, type LimbPiece, type LimbSprites } from '../game/walker'
+import { addWings, flapWings, walkPose, type LimbArt, type LimbPiece, type LimbSprites } from '../game/walker'
 import {
   drawFurnitureGraphic,
   drawLockerFloor,
@@ -59,13 +59,17 @@ import {
 import { LockerWalkController, NORMAL_MARKER_LIFE_S } from './lockerWalker'
 import { PinchZoomController } from './pinchZoom'
 
-export type LockerActiveChar = 'buddy' | 'hero' | 'both'
+export type LockerActiveChar = 'buddy' | 'hero' | 'both' | 'sparky'
 
 export interface LockerCast {
   activeChar: LockerActiveChar
   kid: CharacterPicture
   buddy: CharacterPicture
   happyKid?: CharacterPicture
+  /** Sparky the dragon's picture (once earned). */
+  sparky?: CharacterPicture
+  /** "Together" shows Sparky instead of the first buddy (he is the one who follows the kid). */
+  sparkyFollows?: boolean
 }
 
 export interface DecorateSnapshot {
@@ -113,6 +117,10 @@ interface ActorFigure {
   blinkT: number
   blinkTwice: boolean
   blinkOff: boolean
+  /** A flyer (Sparky): hovers at one height above its shadow, never steps. Only his wings flap. */
+  flyer?: boolean
+  wings: { left: Sprite; right: Sprite } | null
+  wingT: number
 }
 
 interface DragState {
@@ -237,6 +245,13 @@ function buildActor(
     }
   }
 
+  const wings = addWings(
+    rig,
+    picture.wings ? { wings: { left: pieceArt(picture.wings.left, mkTex), right: pieceArt(picture.wings.right, mkTex) } } : {},
+    ox,
+    oy,
+  )
+
   rig.eventMode = 'static'
   rig.cursor = 'pointer'
   rig.on('pointertap', (e) => {
@@ -266,6 +281,8 @@ function buildActor(
     blinkT: -1,
     blinkTwice: false,
     blinkOff: false,
+    wings,
+    wingT: 0,
   }
 }
 
@@ -957,8 +974,8 @@ export class LockerGame {
         id: '__primary__',
         x: this.walk.pos.x,
         y: this.walk.pos.y,
-        radius: this.cast.activeChar === 'buddy' ? 0.42 : 0.38,
-        heightPx: this.cast.activeChar === 'buddy' ? BUDDY_HEIGHT : this.cast.activeChar === 'hero' ? KID_HEIGHT : PAIR_KID_HEIGHT,
+        radius: this.cast.activeChar === 'buddy' || this.cast.activeChar === 'sparky' ? 0.42 : 0.38,
+        heightPx: this.cast.activeChar === 'buddy' || this.cast.activeChar === 'sparky' ? BUDDY_HEIGHT : this.cast.activeChar === 'hero' ? KID_HEIGHT : PAIR_KID_HEIGHT,
       })
     }
     if (this.buddyActor) {
@@ -1376,8 +1393,10 @@ export class LockerGame {
       this.options.onTapCharacter()
     }
 
-    if (activeChar === 'buddy') {
-      const actor = buildActor(buddy, BUDDY_HEIGHT, 32, 12, this.mkTex, onTap)
+    const sparky = this.cast.sparky
+    if (activeChar === 'buddy' || activeChar === 'sparky') {
+      const actor = buildActor(activeChar === 'sparky' && sparky ? sparky : buddy, BUDDY_HEIGHT, 32, 12, this.mkTex, onTap)
+      actor.flyer = activeChar === 'sparky' && !!sparky
       actor.face = this.walk.face
       this.primaryActor = actor
       this.actorItem = scene.add(
@@ -1410,7 +1429,9 @@ export class LockerGame {
         this.walk.pos.y + ACTOR_HALF,
       )
 
-      const petActor = buildActor(buddy, PAIR_BUDDY_HEIGHT, 25, 9.5, this.mkTex, onTap)
+      const flies = !!(this.cast.sparkyFollows && sparky)
+      const petActor = buildActor(flies && sparky ? sparky : buddy, PAIR_BUDDY_HEIGHT, 25, 9.5, this.mkTex, onTap)
+      petActor.flyer = flies
       petActor.face = this.walk.buddyFace
       this.buddyActor = petActor
       this.buddyItem = scene.add(
@@ -1506,6 +1527,18 @@ export class LockerGame {
     // The same walk as the Classroom Lobby (game/walker.ts): the kid steps and swings their arms,
     // the head looks where they go, the buddy bobs and leans. Nobody flips.
     const { lift, squash, tilt } = walkPose(f, f.bodyPx, moving, dt, still)
+    f.wingT += still ? 0 : dt
+    flapWings(f.wings, f.wingT, still)
+    if (f.flyer) {
+      // Sparky hovers at one height: no bob (only his wings move).
+      const h = f.bodyPx * f.base
+      f.rig.position.set(0, -h * 0.26)
+      f.rig.rotation = tilt * 0.6
+      f.rig.scale.set(f.base, f.base)
+      f.shadow.scale.set(0.8)
+      f.shadow.alpha = 0.75
+      return
+    }
     f.rig.position.set(0, -lift)
     f.rig.rotation = tilt
     f.rig.scale.set(f.base * Math.sqrt(2 - squash), f.base * squash)

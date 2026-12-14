@@ -31,3 +31,27 @@
   cursor: default;
   pointer-events: none;
 }
+
+/* Flyers (Sparky): the body holds still, only the wings flap (slow and soft). */
+.wing {
+  transform-box: view-box;
+}
+.wingLeft {
+  animation: flapLeft 0.7s ease-in-out infinite alternate;
+}
+.wingRight {
+  animation: flapRight 0.7s ease-in-out infinite alternate;
+}
+@keyframes flapLeft {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(18deg); }
+}
+@keyframes flapRight {
+  from { transform: rotate(4deg); }
+  to { transform: rotate(-18deg); }
+}
+.wingRest.wingLeft { animation: none; transform: rotate(8deg); }
+.wingRest.wingRight { animation: none; transform: rotate(-8deg); }
+@media (prefers-reduced-motion: reduce) {
+  .wingLeft, .wingRight { animation-duration: 1.6s; }
+}

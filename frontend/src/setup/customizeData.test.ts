@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findBottom, findHair, findShoes, findTop } from '../companions/wardrobe/items'
-import { bridgeItems, cleanLook, isUnlocked, ITEMS, itemsFor, kidLook, lookBuddyExtras, lookYouExtras, pickFor, roomItemsFor, type LookKey } from './customizeData'
+import { bridgeItems, cleanLook, followerOf, isUnlocked, ITEMS, itemsFor, kidLook, lookBuddyExtras, lookSparkyExtras, lookYouExtras, pickFor, roomItemsFor, sparkyFollows, type LookKey } from './customizeData'
 
 const keys = Object.keys(ITEMS) as LookKey[]
 
@@ -113,10 +113,27 @@ describe('My Room Dress Up: more items, some locked by level', () => {
     expect(steth.accessory).toBe('stethoscope')
     expect(lookBuddyExtras({ buddyExtra: 'stethoscope' })).toEqual(['stethoscope'])
     expect(cleanLook({ top: 'doctorcoat' })).toEqual({ top: 'doctorcoat' })
-    // Nothing else is a building item, and the level items still need only their level.
-    const others = (Object.keys(ITEMS) as LookKey[]).flatMap((k) => ITEMS[k]).filter((i) => i.badge && i !== coat && i !== steth)
+    // Nothing else is a building item (but Sparky, the Space Center's), and the level items still need only their level.
+    const sparky = ITEMS.follower.find((i) => i.id === 'sparky')!
+    const others = (Object.keys(ITEMS) as LookKey[]).flatMap((k) => ITEMS[k]).filter((i) => i.badge && i !== coat && i !== steth && i !== sparky)
     expect(others).toEqual([])
     expect(isUnlocked(ITEMS.youExtra.find((i) => i.id === 'cap')!, 3, [])).toBe(true)
+  })
+
+  it('Sparky follows only once the Space Center is finished, and wears every buddy extra', () => {
+    const sparky = ITEMS.follower.find((i) => i.id === 'sparky')!
+    expect(sparky.badge).toBe('space')
+    expect(sparkyFollows({ follower: 'sparky' }, ['space'])).toBe(true)
+    expect(sparkyFollows({ follower: 'sparky' }, ['health'])).toBe(false)
+    // Classmates' looks come without badges: the server only saves Sparky for those who earned him.
+    expect(sparkyFollows({ follower: 'sparky' })).toBe(true)
+    expect(sparkyFollows({})).toBe(false)
+    expect(ITEMS.sparkyExtra).toBe(ITEMS.buddyExtra)
+    expect(lookSparkyExtras({ sparkyExtra: 'stethoscope' })).toEqual(['stethoscope'])
+    expect(cleanLook({ follower: 'sparky', sparkyExtra: 'crown', bogus: 'x' })).toEqual({ follower: 'sparky', sparkyExtra: 'crown' })
+    const follower = followerOf('fox', 'Fox', { follower: 'sparky', sparkyExtra: 'scarf', buddyColor: 'pink' }, ['space'])
+    expect(follower).toEqual({ id: 'sparky', name: 'Sparky', buddyColor: undefined, extras: ['scarf'] })
+    expect(followerOf('fox', 'Fox', { buddyColor: 'pink' }, ['space']).id).toBe('fox')
   })
 
   it('every new outfit has its traced piece', () => {
