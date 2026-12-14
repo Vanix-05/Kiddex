@@ -177,7 +177,11 @@ export interface StudentLevelsAnswer {
     /** Overall mastery, or null while no topic has enough answers. */
     mastery: number | null
     needsHelp: boolean
+    /** Their weakest DepEd competency (else topic) with 8+ answers, or null. */
+    weakest: WeakestCompetency | null
   }
+  /** Week by week: rounds in each of the last 6 weeks (Mon "from"), and overall mastery after each of the last 20 rounds. */
+  trend: { weeks: { from: string; rounds: number }[]; mastery: { day: string; percent: number }[] }
   topics: LevelTopic[]
 }
 
@@ -230,17 +234,53 @@ export interface SectionProgress {
     studyDays: { days: number; count: number }[]
     /** Mon to Fri always, Sat and Sun only when someone played. Future days: count null. */
     days: { day: string; weekday: string; count: number | null }[]
+    /** Rounds finished this week (Mon–Sun). */
+    rounds: number
   }
+  /** The "Each day" chart: Mon–Fri of the last 4 weeks (Sat/Sun only when someone played), oldest first. Days to come: null. */
+  daily: { day: string; weekday: string; students: number | null; rounds: number | null }[]
   mastery: number | null
   needHelpCount: number
   /** Weakest first, topics without a percent last (A–Z). */
   /** Mastery per DepEd competency (label "Q2 · #11"), or per topic (label null), weakest first. */
-  topics: { label?: string | null; topic: string; lesson: string; percent: number | null; needHelp: number; played: number }[]
+  topics: { label?: string | null; topic: string; lesson: string; percent: number | null; needHelp: number; played: number; bands: BandCounts }[]
+  /** Every registered Student with their weakest competency: lowest first, just started last. */
+  students: ProgressStudent[]
+  /** No round in the last 7 days (never played included), School ID order. */
+  away: { studentId: string; schoolId: string }[]
   /** Lowest percent first. */
   needHelp: { studentId: string; schoolId: string; buddy: string | null; buddyName: string | null; name: string | null; topic: string; percent: number }[]
   /** Due soonest first, no due date last, then newest. */
   packs: ProgressPack[]
   neverPlayed: { studentId: string; schoolId: string; registeredAt: string | null }[]
+}
+
+/** How many Students who answered a competency are in each DepEd band (justStarted = fewer than 8 answers). */
+export type BandCounts = Record<'emerging' | 'developing' | 'connecting' | 'benchmarking' | 'advancing' | 'justStarted', number>
+
+/** A Student's weakest DepEd competency (label null = a topic) with 8+ answers. */
+export interface WeakestCompetency {
+  label: string | null
+  text: string
+  percent: number
+}
+
+export interface ProgressStudent {
+  studentId: string
+  schoolId: string
+  buddy: string | null
+  buddyName: string | null
+  name: string | null
+  /** Overall mastery (topic average), or null. */
+  mastery: number | null
+  needsHelp: boolean
+  /** null = just started (no competency or topic with 8 answers yet). */
+  weakest: WeakestCompetency | null
+  answers: number
+  rounds: number
+  packsDone: number
+  /** Days this week with a finished round. */
+  studyDays: number
 }
 
 export type SkipReason =

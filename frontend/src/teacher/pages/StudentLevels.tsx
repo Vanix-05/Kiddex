@@ -35,8 +35,9 @@ import { StatStrip } from './Home'
 import win from './StudentsWindow.module.css'
 import styles from './StudentLevels.module.css'
 import { buddyKindName } from '../../setup/petData'
-import { averageScore, HELP_BELOW, lessonOrder, recentLine, roughly, standingOf, type Standing } from '../data/standing'
+import { averageScore, lessonOrder, recentLine, roughly, standingOf, type Standing } from '../data/standing'
 import { PrintReportButton } from './StudentReport'
+import { StudentTrend } from './StudentTrend'
 
 /** The game icons on the path dots and in the key. */
 const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': Link2, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon }
@@ -166,6 +167,7 @@ export function StudentLevels({ titleId, student, sectionName, picked, onPick, o
       ) : (
         <div className={styles.body}>
         {info && <Summary info={info} topics={topics} />}
+        {info && data?.trend && <StudentTrend trend={data.trend} />}
         {info && <ReviewPacks packs={info.packs} />}
         <div className={styles.cols}>
           <section className={styles.main} aria-labelledby={real ? `${titleId}-topics` : undefined}>
@@ -238,7 +240,6 @@ function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topic
   const standing = standingOf(info.mastery)
   const rounds = topics.reduce((s, t) => s + t.roundCount, 0)
   const avg = averageScore(topics)
-  const weak = topics.filter((t) => t.mastery.percent !== null && t.mastery.percent < HELP_BELOW).map((t) => t.topic)
   return (
     <div className={styles.summary}>
       <div className={`${styles.standing} ${styles['st_' + standing.tone]}`}>
@@ -252,14 +253,16 @@ function Summary({ info, topics }: { info: StudentLevelsAnswer['student']; topic
         </span>
         <span className={styles.standingLine}>
           {info.mastery === null ? 'Needs 8 answers in a lesson before we can tell.' : `${roughly(info.mastery)} of recent answers right.`}
-          {weak.length > 0 && (
-            <>
-              {' '}
-              Needs help in <b>{weak[0]}</b>
-              {weak.length > 1 && ` and ${weak.length - 1} more`}.
-            </>
-          )}
         </span>
+        {info.weakest && (
+          <span className={styles.weakLine}>
+            Weakest: {info.weakest.label && <span className={styles.compCode}>{info.weakest.label}</span>}
+            <b>{info.weakest.text}</b>{' '}
+            <span className={`${styles.weakPct} ${styles['wp_' + standingOf(info.weakest.percent).tone]}`}>
+              {info.weakest.percent}% · {standingOf(info.weakest.percent).word}
+            </span>
+          </span>
+        )}
       </div>
       <div className={styles.summaryRight}>
         <div className={styles.strip}>

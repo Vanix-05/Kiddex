@@ -17,6 +17,7 @@ import { sectionErrors } from "../sections/sectionErrors";
 import { lessonTitle } from "./gameStore";
 import { packStatus, studentPackOrder, type PackStatus } from "../games/packs";
 import { dueDateText } from "../sections/dueDate";
+import { masteryTrend, weakestCompetency, weeklyRounds, type WeakestCompetency } from "../games/analytics";
 import { packDoneTime, doneGames, loadRounds, sectionPacks, studyDaysThisWeek, topicsByStudent } from "./reportStore";
 import { db } from "./sectionStore";
 
@@ -117,6 +118,13 @@ export interface StudentLevels {
     /** Overall mastery, or null while no topic has enough answers. */
     mastery: number | null;
     needsHelp: boolean;
+    /** Their weakest DepEd competency (else topic) with 8+ answers, or null (step 5). */
+    weakest: WeakestCompetency | null;
+  };
+  /** Week by week (step 5): rounds in each of the last 6 weeks, and overall mastery after each of the last 20 rounds. */
+  trend: {
+    weeks: { from: string; rounds: number }[];
+    mastery: { day: string; percent: number }[];
   };
   topics: LevelTopic[];
 }
@@ -262,7 +270,9 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
         packsLate: packRows.filter((p) => p.status === "late").length,
         packs: packRows,
         ...studentStanding(studentTopics, skills),
+        weakest: weakestCompetency(studentTopics, skills),
       },
+      trend: { weeks: weeklyRounds(reportRounds, now), mastery: masteryTrend(reportRounds) },
       topics,
     };
   });

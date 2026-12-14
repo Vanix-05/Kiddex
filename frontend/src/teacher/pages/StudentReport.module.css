@@ -227,3 +227,15 @@
   width: auto;
   min-width: 60%;
 }
+
+.ink_ok { color: #2d7a46; }
+.ink_warn { color: #a35a12; }
+.ink_bad { color: #b13a32; }
+.ink_neutral { color: #6b5a4e; }
+
+/* Room for the two charts on one A4 page (revision step 5). */
+.page .h2 { margin: 4mm 0 1.5mm; }
+.table td { padding-top: 0.8mm; padding-bottom: 0.8mm; }
+.standing { margin-top: 4mm; padding: 3mm 5mm; }
+.signs { margin-top: 7mm; }
+.foot { margin-top: 4mm; }

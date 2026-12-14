@@ -11,6 +11,7 @@ import { topicKeyOf } from "../games/levelPath";
 import { needsHelp, overallMastery, topicMastery, HELP_BELOW, type TopicMastery } from "../games/mastery";
 import { skillsByStudent, studentStanding, weakestSpot, type StudentSkill } from "../games/skills";
 import { cardCounts, doneOnTime, packDone, playableGames } from "../games/packs";
+import { bandCounts, dailyActivity, isAway, weakestCompetency, type ActivityDay, type BandCounts, type WeakestCompetency } from "../games/analytics";
 import { phDay, phWeekDays } from "../games/streak";
 import { dueDateText } from "../sections/dueDate";
 import { showSchoolId } from "../sections/schoolId";
@@ -223,7 +224,11 @@ export interface SectionProgress {
     studyDaysAverage: number | null;
     studyDays: { days: number; count: number }[];
     days: { day: string; weekday: string; count: number | null }[];
+    /** Rounds finished this week (Mon–Sun). */
+    rounds: number;
   };
+  /** The "Each day" chart: Mon–Fri of the last 4 weeks (Sat/Sun only when played), oldest first. */
+  daily: ActivityDay[];
   mastery: number | null;
   needHelpCount: number;
   /** Mastery per DepEd competency (or per topic for questions without one), weakest first. */
@@ -236,7 +241,29 @@ export interface SectionProgress {
     percent: number | null;
     needHelp: number;
     played: number;
+    /** How many of the Students who answered it are in each DepEd band (justStarted = fewer than 8 answers). */
+    bands: BandCounts;
   }[];
+  /** Every registered Student with their weakest competency: lowest percent first, just started last, then School ID. */
+  students: {
+    studentId: string;
+    schoolId: string;
+    buddy: string | null;
+    buddyName: string | null;
+    name: string | null;
+    /** Overall mastery (topic average), or null. */
+    mastery: number | null;
+    needsHelp: boolean;
+    weakest: WeakestCompetency | null;
+    /** All their answers (for "3 of 8 answers so far"). */
+    answers: number;
+    rounds: number;
+    packsDone: number;
+    /** Different days this week with a finished round. */
+    studyDays: number;
+  }[];
+  /** No round in the last 7 Philippine days (never played included), School ID order. */
+  away: { studentId: string; schoolId: string }[];
   needHelp: {
     studentId: string;
     schoolId: string;
@@ -331,18 +358,19 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
     const overall = students.map((s) => standingOf(s.id).mastery);
 
     // Per competency across the section: shown with the lesson of anyone's newest round.
-    const bySkill = new Map<string, { newest: StudentSkill; percents: number[]; played: number }>();
+    const bySkill = new Map<string, { newest: StudentSkill; percents: number[]; all: (number | null)[]; played: number }>();
     for (const s of students) {
       for (const t of skillsOf.get(s.id) ?? []) {
-        const entry = bySkill.get(t.key) ?? { newest: t, percents: [], played: 0 };
+        const entry = bySkill.get(t.key) ?? { newest: t, percents: [], all: [], played: 0 };
         if (t.newestAt > entry.newest.newestAt) entry.newest = t;
         if (t.mastery.percent !== null) entry.percents.push(t.mastery.percent);
+        entry.all.push(t.mastery.percent);
         entry.played++;
         bySkill.set(t.key, entry);
       }
     }
     const topics = [...bySkill.values()]
-      .map(({ newest, percents, played }) => {
+      .map(({ newest, percents, all, played }) => {
         const avgPercent = average(percents);
         return {
           label: newest.label,
@@ -351,6 +379,7 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
           percent: avgPercent === null ? null : Math.round(avgPercent),
           needHelp: percents.filter((p) => p < HELP_BELOW).length,
           played,
+          bands: bandCounts(all),
         };
       })
       .sort((a, b) => {
@@ -381,6 +410,42 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
       .map(({ sortId: _, ...rest }) => rest);
 
     const done = doneGames(rounds);
+    const roundsOf = new Map<string, ReportRound[]>();
+    for (const r of rounds) {
+      const list = roundsOf.get(r.studentId) ?? [];
+      list.push(r);
+      roundsOf.set(r.studentId, list);
+    }
+
+    // Every Student with their weakest competency (panel point 9), for "Each Student" and the printed report.
+    const everyStudent = students
+      .map((s, i) => {
+        const mine = roundsOf.get(s.id) ?? [];
+        const standing = standingOf(s.id);
+        return {
+          studentId: s.id,
+          schoolId: showSchoolId(s.schoolId),
+          buddy: s.buddy,
+          buddyName: s.buddyName,
+          name: s.name,
+          mastery: standing.mastery,
+          needsHelp: standing.needsHelp,
+          weakest: weakestCompetency(topicsOf.get(s.id) ?? [], skillsOf.get(s.id) ?? []),
+          answers: mine.reduce((n, r) => n + r.answers.length, 0),
+          rounds: mine.length,
+          packsDone: packs.filter((p) => isPackDone(p, s.id, done)).length,
+          studyDays: studyDays[i]!,
+          sortId: s.schoolId,
+        };
+      })
+      .sort((a, b) => {
+        const pa = a.weakest?.percent ?? null;
+        const pb = b.weakest?.percent ?? null;
+        if (pa === null || pb === null) return pa === pb ? a.sortId.localeCompare(b.sortId) : pa === null ? 1 : -1;
+        return pa - pb || a.sortId.localeCompare(b.sortId);
+      })
+      .map(({ sortId: _, ...rest }) => rest);
+
     const masteries = overall.filter((m): m is number => m !== null);
     const masteryAvg = average(masteries);
 
@@ -394,10 +459,16 @@ export function sectionProgress(teacherId: string, sectionId: string, now = new 
         studyDaysAverage: avg === null ? null : Math.round(avg * 10) / 10,
         studyDays: histogram,
         days,
+        rounds: rounds.filter((r) => weekSet.has(roundDay(r))).length,
       },
+      daily: dailyActivity(rounds, now),
       mastery: masteryAvg === null ? null : Math.round(masteryAvg),
       needHelpCount: needHelp.length,
       topics,
+      students: everyStudent,
+      away: students
+        .filter((s) => isAway(roundsOf.get(s.id) ?? [], now))
+        .map((s) => ({ studentId: s.id, schoolId: showSchoolId(s.schoolId) })),
       needHelp,
       packs: packs.map((p) => {
         const notDone: typeof students = [];

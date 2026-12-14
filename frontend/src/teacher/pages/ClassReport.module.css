@@ -1,0 +1,327 @@
+/*
+ * The printed class report and the Student report's charts, on top of
+ * StudentReport.module.css (A4 portrait, 12 mm margins, sized in mm and pt).
+ */
+
+.page {
+  overflow: hidden;
+  font-size: 10pt;
+}
+
+.page h2 {
+  margin: 4.5mm 0 1.5mm;
+}
+
+.page2 {
+  break-before: page;
+}
+
+.stats6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.stats6 > div {
+  padding: 2.2mm 3mm;
+}
+
+.stats6 dd {
+  font-size: 13pt;
+}
+
+.weak {
+  margin-top: 3.5mm;
+  padding: 2.5mm 5mm;
+}
+
+.weakName {
+  font: 600 12.5pt/1.3 var(--font-display);
+  color: #2b211b;
+}
+
+.weakPct {
+  color: #b13a32;
+}
+
+.code {
+  display: inline-block;
+  padding: 0 1.8mm;
+  border: 0.6pt solid #9cb9d9;
+  border-radius: 10mm;
+  background: #eaf2fb;
+  color: #2b5c8f;
+  font: 600 8pt var(--font-display);
+  vertical-align: 0.5pt;
+}
+
+.chart {
+  display: flex;
+  gap: 2mm;
+  height: 25mm;
+  margin-top: 4mm;
+}
+
+.yAxis {
+  position: relative;
+  width: 6mm;
+}
+
+.yAxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  font-size: 7.5pt;
+  color: #6b5a4e;
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  display: grid;
+  gap: 5mm;
+  border-bottom: 1pt solid #2b211b;
+}
+
+.grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 0.5pt dashed #cbbfb3;
+}
+
+.week {
+  position: relative;
+  display: grid;
+  gap: 1.2mm;
+  align-items: end;
+  height: 100%;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+
+.num {
+  margin-bottom: 0.6mm;
+  font-size: 6.5pt;
+  color: #6b5a4e;
+}
+
+.bar {
+  width: 100%;
+  border: 0.6pt solid #4e9f62;
+  border-bottom: 0;
+  border-radius: 1mm 1mm 0 0;
+  background: #9ed4a0;
+}
+
+.weekLabels {
+  display: grid;
+  gap: 5mm;
+  margin-left: 8mm;
+  padding-top: 1mm;
+  font-size: 8pt;
+  color: #6b5a4e;
+  text-align: center;
+}
+
+.h2Hint {
+  margin-left: 2mm;
+  font: 400 8.5pt var(--font-body);
+  color: #6b5a4e;
+}
+
+.clip {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compTable td {
+  padding-top: 0.7mm;
+  padding-bottom: 0.7mm;
+}
+
+.compCell {
+  max-width: 62mm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.n {
+  width: 6mm;
+  padding-left: 0.5mm !important;
+  padding-right: 0.5mm !important;
+  text-align: center !important;
+}
+
+.barCol {
+  width: 26mm;
+}
+
+.bandBar {
+  display: flex;
+  gap: 0.4mm;
+  height: 3mm;
+  overflow: hidden;
+  border-radius: 2mm;
+}
+
+.band {
+  flex-basis: 0;
+  min-width: 0.8mm;
+}
+
+.b_emerging { background: #e8918a; }
+.b_developing { background: #f2ab6f; }
+.b_connecting { background: #f2c46b; }
+.b_benchmarking { background: #9ed4a0; }
+.b_advancing { background: #4e9f62; }
+.b_justStarted { background: #ddd3c6; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 4mm;
+  margin: 2mm 0 0;
+  font-size: 7.5pt;
+  color: #6b5a4e;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2mm;
+}
+
+.sw {
+  display: inline-block;
+  width: 2.6mm;
+  height: 2.6mm;
+  border-radius: 0.6mm;
+}
+
+.foot {
+  margin-top: 4mm;
+  padding-top: 2mm;
+  font-size: 7.5pt;
+}
+
+.head2 {
+  padding-bottom: 2.5mm;
+}
+
+.name2 {
+  margin: 1mm 0 0;
+  font: 600 16pt/1.1 var(--font-display);
+}
+
+.stuTable {
+  width: 100%;
+  margin-top: 3mm;
+  table-layout: fixed;
+  font-size: 8.4pt;
+}
+
+.stuTable th {
+  padding: 1.2mm 1.4mm;
+}
+
+.stuTable td {
+  padding: 0.55mm 1.4mm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stuTable td span {
+  font-size: 7.6pt;
+}
+
+.cNo { width: 8mm; }
+.cId { width: 19mm; }
+.cName { width: 29mm; }
+.cMastery { width: 29mm; }
+.cRounds { width: 15mm; }
+.cPacks { width: 13mm; }
+.cDays { width: 11mm; }
+
+.priv {
+  margin: 4mm 0 0;
+  font-size: 8.5pt;
+}
+
+/* ---------- The Student report's two charts ---------- */
+
+.trendRow {
+  display: flex;
+  gap: 5mm;
+  margin-top: 4mm;
+  break-inside: avoid;
+}
+
+.trendBox {
+  flex: 1;
+  padding: 2mm 4mm 1.5mm;
+  border: 1pt solid #d8cdc2;
+  border-radius: 3mm;
+}
+
+.trendWide {
+  flex: 1.6;
+}
+
+.page .trendH,
+.trendH {
+  margin: 0 0 2mm;
+  font-size: 10.5pt;
+}
+
+.wk {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2mm;
+  height: 19mm;
+  align-items: end;
+}
+
+.wkCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+
+.wkBar {
+  width: 70%;
+  border: 0.6pt solid #4e9f62;
+  border-bottom: 0;
+  border-radius: 1mm 1mm 0 0;
+  background: #9ed4a0;
+}
+
+.wkL {
+  width: 100%;
+  padding-top: 0.6mm;
+  border-top: 0.8pt solid #2b211b;
+  font-size: 6.5pt;
+  color: #6b5a4e;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 22mm;
+}
+
+.empty {
+  margin: 4mm 0;
+  font-size: 8.5pt;
+  color: #6b5a4e;
+}

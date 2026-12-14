@@ -16,6 +16,7 @@ import { bandOf, needsHelp, overallMastery, stage, topicMastery, type MasteryAns
 import { masteredCompetencies, skillKeyOf, skillsByStudent, studentStanding, weakestFirst, weakestSpot } from "../games/skills";
 import { phWeekDays } from "../games/streak";
 import { packStatus, studentPackOrder } from "../games/packs";
+import { bandCounts, dailyActivity, isAway, masteryTrend, weakestCompetency, weeklyRounds } from "../games/analytics";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
 
@@ -159,6 +160,73 @@ function studentPackChecks() {
     "pack order: not done first (past due, then soonest, no due date last), then done (newest first)",
     same(order, ["open-past-due", "open-due-soon", "open-due-later", "open-no-due", "done-new", "done-old"]),
     JSON.stringify(order),
+  );
+}
+
+
+// ---------- Learning analytics (step 5) ----------
+
+function analyticsChecks() {
+  // "now" = Wednesday Dec 16, 2026, 10:00 PH time (02:00 UTC). This week = Dec 14–20.
+  const now = new Date("2026-12-16T02:00:00Z");
+  const at = (day: string, hourPh = 10) => new Date(Date.parse(`${day}T00:00:00Z`) + (hourPh - 8) * 3_600_000);
+  const rounds = [
+    { studentId: "a", createdAt: at("2026-12-14") },
+    { studentId: "a", createdAt: at("2026-12-14", 15) },
+    { studentId: "b", createdAt: at("2026-12-14") },
+    { studentId: "b", createdAt: at("2026-12-12") }, // a Saturday
+    { studentId: "a", createdAt: at("2026-11-23") }, // Monday 3 weeks ago (first chart day)
+    { studentId: "a", createdAt: at("2026-11-22") }, // Sunday before: not in the chart
+  ];
+  const daily = dailyActivity(rounds, now);
+  check(
+    "dailyActivity: 4 weeks Mon–Fri (20 days) + the Saturday someone played, oldest first",
+    daily.length === 21 && daily[0]?.day === "2026-11-23" && daily.some((d) => d.day === "2026-12-12" && d.weekday === "Sat"),
+    JSON.stringify(daily.map((d) => d.day)),
+  );
+  const d = (day: string) => daily.find((x) => x.day === day);
+  check("dailyActivity: Mon Dec 14 = 2 Students, 3 rounds", same(d("2026-12-14"), { day: "2026-12-14", weekday: "Mon", students: 2, rounds: 3 }), JSON.stringify(d("2026-12-14")));
+  check("dailyActivity: a past day nobody played = 0, a future day = null", d("2026-12-15")?.students === 0 && d("2026-12-17")?.students === null && d("2026-12-17")?.rounds === null);
+  check("dailyActivity: Sun Nov 22 (before the 4 weeks) is left out", !d("2026-11-22"));
+
+  check(
+    "bandCounts: 40, 70, 77, 85, 95, 64, null",
+    same(bandCounts([40, 70, 77, 85, 95, 64, null]), { emerging: 2, developing: 1, connecting: 1, benchmarking: 1, advancing: 1, justStarted: 1 }),
+  );
+
+  const skill = (key: string, label: string | null, percent: number | null) => ({
+    key, competencyId: label ? key : null, label, text: key, lesson: "L", newestAt: now, mastery: { percent, answers: percent === null ? 3 : 20 },
+  });
+  check(
+    "weakestCompetency: lowest competency with 8+ answers, even above 65",
+    same(weakestCompetency([], [skill("C1", "Q1 · #1", 88), skill("C2", "Q1 · #2", 72), skill("C3", "Q1 · #3", null)]), { label: "Q1 · #2", text: "C2", percent: 72 }),
+  );
+  check(
+    "weakestCompetency: no competency with 8+ answers → the weakest topic; nothing → null",
+    same(weakestCompetency([{ topic: "Fractions", mastery: { percent: 60, answers: 9 } }], [skill("C3", "Q1 · #3", null)]), { label: null, text: "Fractions", percent: 60 }) &&
+      weakestCompetency([], []) === null,
+  );
+
+  check("isAway: played 6 days ago (Thu Dec 10) → not away", isAway([{ createdAt: at("2026-12-10") }], now) === false);
+  check("isAway: last played 7 days ago (Wed Dec 9) → away; never played → away", isAway([{ createdAt: at("2026-12-09") }], now) === true && isAway([], now) === true);
+
+  const weeks = weeklyRounds(rounds, now);
+  check(
+    "weeklyRounds: 6 weeks Mon Nov 9 … Mon Dec 14, rounds 0,1,1,0,1,3",
+    same(weeks.map((w) => w.from), ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"]) &&
+      same(weeks.map((w) => w.rounds), [0, 1, 1, 0, 1, 3]),
+    JSON.stringify(weeks),
+  );
+
+  const r = (topic: string, day: string, right: number, total: number) => ({
+    topic, endedAt: at(day), answers: times(total, W).map((a, i) => (i < right ? R : a)),
+  });
+  // Newest first: round 1 (4 answers, no point yet), round 2 makes 8 → 50%, round 3 another topic 100 → (50+100)/2 = 75.
+  const trend = masteryTrend([r("Nouns", "2026-12-14", 8, 8), r("Fractions", "2026-12-11", 0, 4), r("Fractions", "2026-12-10", 4, 4)]);
+  check(
+    "masteryTrend: no point before 8 answers, then the topic average after each round",
+    same(trend, [{ day: "2026-12-11", percent: 50 }, { day: "2026-12-14", percent: 75 }]),
+    JSON.stringify(trend),
   );
 }
 
@@ -336,6 +404,34 @@ async function databaseWalkthrough() {
       JSON.stringify(pk && { ...pk, notDone: pk.notDone.length }),
     );
     check("progress: neverPlayed = C only", same(p.neverPlayed.map((n) => n.studentId), [c.id]));
+    check("analytics: 3 rounds this week", p.week.rounds === 3, `${p.week.rounds}`);
+    check(
+      "analytics: Each day = 4 weeks Mon–Fri from Oct 26; this week Mon/Tue/Wed 1 Student 1 round, Thu/Fri null",
+      p.daily.length === 20 &&
+        p.daily[0]?.day === "2026-10-26" &&
+        same(p.daily.slice(15).map((x) => [x.weekday, x.students, x.rounds]), [["Mon", 1, 1], ["Tue", 1, 1], ["Wed", 1, 1], ["Thu", null, null], ["Fri", null, null]]),
+      JSON.stringify(p.daily.slice(15)),
+    );
+    check(
+      "analytics: topic bands = 1 Emerging (B 38) + 1 Advancing (A 100)",
+      same(topic?.bands, { emerging: 1, developing: 0, connecting: 0, benchmarking: 0, advancing: 1, justStarted: 0 }),
+      JSON.stringify(topic?.bands),
+    );
+    const everyone = p.students;
+    check(
+      "analytics: Each Student = B (38) first, then A (100), then C (just started)",
+      same(everyone.map((x) => x.studentId), [b.id, a.id, c.id]),
+      JSON.stringify(everyone.map((x) => x.weakest?.percent ?? null)),
+    );
+    check(
+      "analytics: B's weakest = the topic at 38; A: 2 rounds, 11 answers, 1 pack, 2 days; C: nothing yet",
+      same(everyone[0]?.weakest, { label: null, text: "Equivalent Fractions", percent: 38 }) &&
+        everyone[0]?.needsHelp === true &&
+        everyone[1]?.rounds === 2 && everyone[1]?.answers === 11 && everyone[1]?.packsDone === 1 && everyone[1]?.studyDays === 2 && everyone[1]?.mastery === 100 &&
+        everyone[2]?.weakest === null && everyone[2]?.answers === 0 && everyone[2]?.rounds === 0,
+      JSON.stringify(everyone.map((x) => ({ ...x, studentId: undefined, schoolId: undefined }))),
+    );
+    check("analytics: away 7+ days = C only", same(p.away.map((x) => x.studentId), [c.id]), JSON.stringify(p.away.length));
     check(
       "progress: no question text in the answer",
       !JSON.stringify(p).includes("Q0?") && !JSON.stringify(p).includes("1/2"),
@@ -413,6 +509,11 @@ async function databaseWalkthrough() {
       "Student page packs: B not done yet (no doneAt, not late)",
       packRow(lvB).status === "notDone" && packRow(lvB).doneAt === null && lvB.body.student?.packsLate === 0,
       JSON.stringify({ ...packRow(lvB), assignmentId: undefined }),
+    );
+    check(
+      "Student page trend: 6 weeks, overall mastery 100 after each of A's 2 rounds, weakest = the topic at 100",
+      lv.body.trend?.weeks?.length === 6 && same(lv.body.trend?.mastery?.map((m: any) => m.percent), [100, 100]) && same(s.weakest, { label: null, text: "Equivalent Fractions", percent: 100 }),
+      JSON.stringify({ trend: lv.body.trend?.mastery, weakest: s.weakest }),
     );
     const lvNotMine = await call(`/api/students/${a.id}/levels`, token2);
     check("Student page: another Teacher → 404", lvNotMine.status === 404, `status ${lvNotMine.status}`);
@@ -543,6 +644,7 @@ async function databaseWalkthrough() {
 
 async function main() {
   pureChecks();
+  analyticsChecks();
   studentPackChecks();
   await databaseWalkthrough();
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);

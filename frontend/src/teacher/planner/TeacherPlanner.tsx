@@ -36,7 +36,7 @@ import { ResetNameDialog } from './ResetNameDialog'
 import { DeleteStudentDialog, RemoveStudentDialog } from './RemoveStudentDialog'
 import { LessonPopups, type LessonPopup } from './LessonDialogs'
 import { LazyTeacherLobbyScreen } from '../../screens/Lobby/LazyLobby'
-import { isLobbyPath, isStudentsPath, pageOrder, pathOf, resolvePage, studentsPath, type PageKey } from './pages'
+import { isLobbyPath, isStudentsPath, pageOrder, pathOf, progressViewOf, resolvePage, studentsPath, type PageKey } from './pages'
 import { PlannerActionsContext, usePlannerActions } from './plannerActions'
 import { PhonePagesContext, wantsPage2, type PageSide } from './phonePages'
 import { SPREADS } from './spreads'
@@ -449,7 +449,7 @@ function Planner() {
             // home-screen app (Play like an app) already opens full screen.
             <div className={styles.topRight}>
               {/* Hidden while My Students floats over the book: its pages are behind it. */}
-              {win !== 'open' && <Pager names={PAGE_NAMES[page]} side={side} onTurn={turnPage} />}
+              {win !== 'open' && <Pager names={pageNames(page, bookUrl)} side={side} onTurn={turnPage} />}
             </div>
           ) : (
             !fullscreen && (
@@ -662,9 +662,13 @@ const PAGE_NAMES: Record<PageKey, readonly [string, string]> = {
   making: ['My lessons', 'Making'],
   check: ['Look closely', 'All questions'],
   games: ['Mini games', 'Review pack'],
-  progress: ['This week', 'Review packs'],
+  progress: ['Activity', 'Review packs'],
   lobby: ['Lobby', 'Lobby'],
 }
+
+/** Progress names its pages after the view on show (Activity or Learning). */
+const pageNames = (page: PageKey, url: string): readonly [string, string] =>
+  page === 'progress' && progressViewOf(resolvePage(url).query) === 'learning' ? ['Learning', 'Each Student'] : PAGE_NAMES[page]
 
 /**
  * Phone: the two pages of the spread by name, in the top bar between the

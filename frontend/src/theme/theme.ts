@@ -172,6 +172,9 @@ export const theme = {
     barYellow: '#F2C46B',
     barGreen: '#9ED4A0',
     barTrack: '#EDE2D2',
+    barOrange: '#F2AB6F', // DepEd "Developing" in the band bars (between red and yellow)
+    barToday: '#F6B26B', // today's bar in the Progress "Each day" chart
+    barTrackDark: '#DDD3C6', // "Just started" in the band bars
     aiText: '#5D53B0', // the "AI" tag (= returningButtonEdge)
     aiBg: '#E8E5FA',
     aiLine: '#B9B2EC',

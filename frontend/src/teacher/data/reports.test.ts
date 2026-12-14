@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { ProgressPack, SectionProgress } from '../api/sectionsApi'
 import { autoTodos, currentPack, dueChip, dueWords, masteryCell, ollieNote, orderPacks, packCountsLine, packStatusText, phToday, weekLabel } from './reports'
 
+const NO_BANDS = { emerging: 0, developing: 0, connecting: 0, benchmarking: 0, advancing: 0, justStarted: 0 }
+
 // Wednesday, Nov 25 2026 (Philippine time). Friday is the 27th.
 const TODAY = '2026-11-25'
 
@@ -35,10 +37,14 @@ const base = (over: Partial<SectionProgress> = {}): SectionProgress => ({
     studyDaysAverage: 2.1,
     studyDays: [0, 1, 2, 3, 4, 5].map((days) => ({ days, count: days === 2 ? 7 : 0 })),
     days: [],
+    rounds: 20,
   },
+  daily: [],
   mastery: 80,
   needHelpCount: 0,
-  topics: [{ topic: 'Equivalent Fractions', lesson: 'Fractions Review', percent: 80, needHelp: 0, played: 7 }],
+  topics: [{ topic: 'Equivalent Fractions', lesson: 'Fractions Review', percent: 80, needHelp: 0, played: 7, bands: NO_BANDS }],
+  students: [],
+  away: [],
   needHelp: [],
   packs: [],
   neverPlayed: [],
@@ -149,7 +155,7 @@ describe('ollieNote', () => {
 
   it('2. two or more under 50% in one topic, with the due date when its pack is due soon', () => {
     const p = base({
-      topics: [{ topic: 'Equivalent Fractions', lesson: 'Fractions Review', percent: 58, needHelp: 2, played: 6 }],
+      topics: [{ topic: 'Equivalent Fractions', lesson: 'Fractions Review', percent: 58, needHelp: 2, played: 6, bands: NO_BANDS }],
       packs: [pack()],
       neverPlayed: never(1),
     })
@@ -175,7 +181,7 @@ describe('ollieNote', () => {
   })
 
   it('one Student under 50% in a topic is not rule 2', () => {
-    const p = base({ topics: [{ topic: 'Plant Parts', lesson: 'Plants Quiz', percent: 45, needHelp: 1, played: 5 }] })
+    const p = base({ topics: [{ topic: 'Plant Parts', lesson: 'Plants Quiz', percent: 45, needHelp: 1, played: 5, bands: NO_BANDS }] })
     expect(ollieNote(p, TODAY)).toBe('Everyone is on track this week. Nice work!')
   })
 })

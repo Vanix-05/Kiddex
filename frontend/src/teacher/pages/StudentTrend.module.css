@@ -1,0 +1,107 @@
+/* The Student page's week-by-week row: two cards side by side (laptop and phone). */
+
+.trend {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.box {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px 12px;
+  border: 2px solid var(--color-neutral-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-input-bg) 85%, transparent);
+}
+
+.wide {
+  flex: 1.7;
+}
+
+.h {
+  margin: 0 0 6px;
+  font: 600 18px/1.2 var(--font-display);
+  color: var(--color-planner-ink);
+}
+
+.hint {
+  margin-left: 6px;
+  font: 400 14px/1 var(--font-body, inherit);
+  color: var(--color-text-subtle);
+}
+
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  align-items: end;
+  height: 150px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+
+.num {
+  margin-bottom: 4px;
+  font: 600 14px/1 var(--font-display);
+  color: var(--color-planner-ink);
+}
+
+.bar {
+  width: 70%;
+  border: 2px solid var(--color-ok-fill);
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--color-bar-green);
+}
+
+.barNow {
+  border-color: var(--color-bookmark-active-edge);
+  background: var(--color-bar-today);
+}
+
+.label {
+  width: 100%;
+  padding-top: 5px;
+  border-top: 2.5px solid var(--color-card-border);
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.labelNow {
+  font-weight: 600;
+  color: var(--color-warn-text);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.empty {
+  margin: 40px 0;
+  font-size: 15px;
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.zoneLow { fill: color-mix(in srgb, var(--color-tint-pink) 60%, transparent); }
+.grid { stroke: var(--color-neutral-line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.line80 { stroke: var(--color-ok-fill); stroke-width: 2; stroke-dasharray: 6 4; }
+.axis { font: 400 12px var(--font-body, sans-serif); fill: var(--color-text-subtle); }
+.zoneOk { font: 600 12px var(--font-display); fill: var(--color-ok-text); }
+.zoneLowText { font: 600 12px var(--font-display); fill: var(--color-danger-text); }
+.line { fill: none; stroke: var(--color-bookmark-active-edge); stroke-width: 2.5; stroke-linejoin: round; }
+.dot { fill: var(--color-card-bg); stroke: var(--color-bookmark-active-edge); stroke-width: 2; }
+.dotNow { fill: var(--color-bookmark-active-edge); stroke: var(--color-card-bg); stroke-width: 2; }
+.lastText { font: 600 14px var(--font-display); fill: var(--color-planner-ink); }

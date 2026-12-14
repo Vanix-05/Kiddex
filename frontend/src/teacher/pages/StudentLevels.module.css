@@ -1431,3 +1431,27 @@
   min-width: 0;
   line-height: 1.7;
 }
+
+/* "Weakest: Q2 · #12 Rewrite improper fractions… 52% · Emerging" (revision step 5). */
+.weakLine {
+  display: block;
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.weakLine b {
+  color: var(--color-text);
+}
+
+.weakPct {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.wp_bad { color: var(--color-danger-text); }
+.wp_warn { color: var(--color-warn-text); }
+.wp_ok { color: var(--color-ok-text); }
+.wp_neutral { color: var(--color-text-subtle); }
+.weakLine .compCode { margin-right: 6px; }
