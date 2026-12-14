@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { authApi, type Me, type PasswordFlags } from '../api/authApi'
+import { authApi, type AdminVisit, type Me, type PasswordFlags } from '../api/authApi'
 
 /** GET /api/auth/me in the Teacher cache: loaded once per page load. */
 export const meKey = ['me'] as const
@@ -9,13 +9,33 @@ export const meKey = ['me'] as const
  * loading or if the call failed: then nothing shows (it never blocks the page).
  */
 export function usePasswordFlags(): PasswordFlags | null {
+  return useMe()?.password ?? null
+}
+
+function useMe(): Me | undefined {
   const { data } = useQuery({
     queryKey: meKey,
     queryFn: authApi.me,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
-  return data?.password ?? null
+  return data
+}
+
+/** Revision step 7: true in Admin mode (the Admin inside these classes), from the server. */
+export function useAdminModeFlag(): boolean {
+  return useMe()?.adminMode === true
+}
+
+/** Revision step 7: the Admin's newest visit to show the Teacher (null = none, or not loaded). */
+export function useAdminVisit(): AdminVisit | null {
+  return useMe()?.adminVisit ?? null
+}
+
+/** The visit note's X: gone at once on this tab. */
+export function useHideAdminVisit() {
+  const queryClient = useQueryClient()
+  return () => queryClient.setQueryData<Me>(meKey, (old) => (old ? { ...old, adminVisit: null } : old))
 }
 
 /** Changes the cached flags at once (after Change password, or the note's X). */

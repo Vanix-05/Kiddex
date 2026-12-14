@@ -2,13 +2,14 @@
 // (`Authorization: Bearer <token>`), and puts the Teacher on `req.teacher`.
 // Any problem (no token, wrong or expired token, an admin token, Teacher deleted,
 // password reset since the token was made, account turned off) answers 401 LOGIN_NEEDED.
+// In Admin mode (the Admin's "Open as Teacher" token) req.teacher.adminId is set too.
 import type { RequestHandler } from "express";
-import type { AccountInfo } from "./accounts";
-import { signedInAccount } from "./accountLogin";
+import { signedInAccount, type SignedInAccount } from "./accountLogin";
 
 export { loginNeeded } from "./accountLogin";
 
-export type SignedInTeacher = AccountInfo;
+/** The Teacher, plus `adminId` when it is the Admin in Admin mode. */
+export type SignedInTeacher = SignedInAccount;
 
 declare global {
   namespace Express {

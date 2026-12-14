@@ -69,6 +69,8 @@ export interface StudentLoggedIn {
 export interface SessionContextValue extends SessionState {
   /** Real login (backend). Throws an Error with a friendly message on failure. */
   logInTeacher: (email: string, password: string) => Promise<User>
+  /** Admin mode's new tab (admin/AdminModeStart.tsx): act as this Teacher with the Admin's 30-minute token. */
+  startAdminMode: (token: string, teacher: { name: string; email: string }) => void
   /** New Student book, before the PIN code page: right School ID + one-time code?
       Throws an ApiError (401 WRONG_LOGIN, 429 TOO_MANY_TRIES, NETWORK…). Does not log in. */
   checkStudentCode: (schoolId: string, code: string) => Promise<void>

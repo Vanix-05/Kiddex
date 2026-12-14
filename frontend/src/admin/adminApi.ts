@@ -37,6 +37,28 @@ export interface AdminStats {
   approvedLessons: number
 }
 
+/** One row of the Activity log (GET /api/admin/log), newest first. */
+export interface AdminLogRow {
+  id: string
+  /** ISO time. */
+  createdAt: string
+  /** mode = done in Admin mode (inside a Teacher's classes); account = Teacher accounts. */
+  kind: 'mode' | 'account'
+  /** A short code, e.g. mode_open, mode_exit, preview, new_code, account_reset. */
+  action: string
+  teacherName: string | null
+  text: string
+  detail: string | null
+}
+
+/** "Open as Teacher": a 30-minute token for the new tab (never shown or logged). */
+export interface AdminModeStart {
+  token: string
+  teacher: { id: string; name: string; email: string }
+  /** ISO time. */
+  endsAt: string
+}
+
 /** The free backend can take about 50 seconds to wake up: the login waits up to 75. */
 const LOGIN_TIMEOUT_MS = 75_000
 
@@ -81,4 +103,6 @@ export const adminApi = {
     adminCall<TeacherWithPassword>(`/api/admin/teachers/${enc(id)}/reset-password`, { method: 'POST' }),
   setActive: (id: string, active: boolean) =>
     adminCall<{ teacher: AdminTeacher }>(`/api/admin/teachers/${enc(id)}`, { method: 'PATCH', body: { active } }),
+  openAdminMode: (id: string) => adminCall<AdminModeStart>(`/api/admin/teachers/${enc(id)}/admin-mode`, { method: 'POST' }),
+  log: () => adminCall<AdminLogRow[]>('/api/admin/log'),
 }

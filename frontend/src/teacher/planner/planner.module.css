@@ -1608,3 +1608,16 @@
     border-width: 3px;
   }
 }
+
+/* ---------- The Admin visit note (revision step 7) ---------- */
+
+/* A pale blue sticky, so it never looks like the password note. */
+.visitNote {
+  background: var(--color-sticky-blue);
+  rotate: 1.5deg;
+}
+
+.visitWhen {
+  font: 500 14px / 1.2 var(--font-display);
+  color: var(--color-text-subtle);
+}

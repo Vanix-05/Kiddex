@@ -14,6 +14,7 @@ import styles from './ui.module.css'
  */
 export function ViewerHud({
   section,
+  watchOnly = false,
   studentsHere,
   live,
   zoom,
@@ -25,6 +26,8 @@ export function ViewerHud({
 }: {
   /** e.g. "Grade 4 – Sampaguita" */
   section: string
+  /** Admin mode: "watch only", and no "move Ollie" hint. */
+  watchOnly?: boolean
   studentsHere: number
   /** The live Lobby's state; 'sample': the dev page, which never connects. */
   live: LiveStatus | 'sample'
@@ -47,10 +50,10 @@ export function ViewerHud({
       </button>
 
       <p className={styles.viewing}>
-        Viewing <b>{section}</b> · view only
+        Viewing <b>{section}</b> · {watchOnly ? 'Admin, watch only' : 'view only'}
       </p>
 
-      <div className={`${styles.hint} ${styles.hintLow} ${showHint ? '' : styles.hintGone}`} aria-hidden={!showHint}>
+      <div className={`${styles.hint} ${styles.hintLow} ${showHint && !watchOnly ? '' : styles.hintGone}`} aria-hidden={!showHint || watchOnly}>
         {IS_TOUCH ? (
           'Tap the floor to move Ollie'
         ) : (

@@ -9,6 +9,7 @@ import type { Classmate } from '../lobbyData'
 import { BOARD_KEY } from '../board/starBoard'
 import { followerPicture, kidPicture } from '../useLobbyCast'
 import { classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
+import { isAdminMode } from '../../../admin/adminMode'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
 export interface LiveClassmate extends Classmate {
@@ -211,7 +212,8 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   }, [])
   const sendOllie = useCallback((spot: OllieSpot) => {
     const socket = socketRef.current
-    if (socket?.connected) socket.emit('ollie', spot)
+    // Admin mode: watch only, Ollie stays with the real Teacher (the server ignores it too).
+    if (socket?.connected && !isAdminMode()) socket.emit('ollie', spot)
   }, [])
 
   /** The Teacher's messages. The server answers ok, or why not (or no answer: OFFLINE). */

@@ -15,9 +15,23 @@ export interface PasswordFlags {
   noteHidden: boolean
 }
 
+/** The Admin opened this Teacher's classes (Admin mode) since the Teacher closed the note. */
+export interface AdminVisit {
+  /** ISO time of the newest visit. */
+  at: string
+  /** How long it lasted; null if it hasn't ended yet. */
+  minutes: number | null
+  /** How many visits since the note was closed. */
+  count: number
+}
+
 export interface Me {
   teacher: ServerTeacher
   password: PasswordFlags
+  /** true only in Admin mode (the Admin inside these classes). */
+  adminMode?: true
+  /** The Teacher's own login only (null = none to show). */
+  adminVisit?: AdminVisit | null
 }
 
 /**
@@ -44,4 +58,11 @@ export const authApi = {
     api<{ token: string }>('/api/auth/teacher/password', { method: 'POST', body: { currentPassword, newPassword } }),
   /** The sticky note's X. */
   hidePasswordNote: () => api<{ ok: true }>('/api/auth/teacher/password-note', { method: 'PATCH', body: { hidden: true } }),
+  /** The "The Admin opened your classes" note's X. */
+  hideAdminVisitNote: () => api<{ ok: true }>('/api/auth/teacher/admin-visit-note', { method: 'PATCH', body: { seen: true } }),
+  /** Admin mode only: the Admin pressed Exit, or the time ran out (Activity log row). */
+  adminModeExit: () => api<{ ok: true }>('/api/admin-mode/exit', { method: 'POST' }),
+  /** Admin mode only: the Admin played a game as a Student (Activity log row). */
+  adminModePreview: (game: string, lessonId: string) =>
+    api<{ ok: true }>('/api/admin-mode/preview', { method: 'POST', body: { game, lessonId } }),
 }

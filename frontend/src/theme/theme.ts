@@ -179,6 +179,7 @@ export const theme = {
     aiBg: '#E8E5FA',
     aiLine: '#B9B2EC',
     stickyYellow: '#FCF0A6', // Ollie's note
+    stickyBlue: '#DCEAFB', // the Teacher's "The Admin opened your classes" note (step 7)
     turnPhone: '#FDE6C4', // the sideways phone on the "Turn your phone sideways" card
     tape: '#F3C78E',
     tapeBlue: '#BFDDF2',

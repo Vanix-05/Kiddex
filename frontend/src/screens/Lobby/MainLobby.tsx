@@ -89,6 +89,12 @@ export interface LobbyViewer {
   onBack: () => void
   /** The Star Students cork board: opens Progress → Star Students. */
   onBoard?: () => void
+  /**
+   * Admin mode (revision step 7): the Admin only watches. No Talk to class, no
+   * pinned-note X, and the Students never see this visit (the server refuses too):
+   * Ollie stays with the real Teacher.
+   */
+  watchOnly?: boolean
 }
 
 /**
@@ -247,7 +253,11 @@ export function MainLobby({
     setShownStatus(liveStatus)
     if (liveStatus === 'elsewhere') setToast({ text: 'Your classroom is open in another tab, so your classmates show there', id: -1 })
     // The Teacher's view: once they are live, the Students in the room see them as Ollie.
-    if (liveStatus === 'live' && viewer) setToast({ text: 'Students in the classroom can see you as Ollie', id: -3 })
+    if (liveStatus === 'live' && viewer)
+      setToast({
+        text: viewer.watchOnly ? `Watching only: Students can't see you. Ollie stays with ${viewer.name}.` : 'Students in the classroom can see you as Ollie',
+        id: -3,
+      })
   }
 
   // The Students' view: the Teacher came in (as Ollie).
@@ -529,6 +539,7 @@ export function MainLobby({
           {viewer ? (
             <ViewerHud
               section={viewer.section}
+              watchOnly={viewer.watchOnly}
               studentsHere={liveClassmates.here}
               live={live ? liveStatus : 'sample'}
               zoom={settings.zoom}
@@ -561,9 +572,9 @@ export function MainLobby({
 
           {/* The Teacher's pinned note (everyone in the section), and the Teacher's Talk to class. */}
           <div className={`${announce.layer} ${announce.noteLayer}`} ref={noteRef}>
-            {note && <PinnedNote note={note} viewer={!!viewer} onRemove={viewer ? () => pinIt(null) : undefined} />}
+            {note && <PinnedNote note={note} viewer={!!viewer} onRemove={viewer && !viewer.watchOnly ? () => pinIt(null) : undefined} />}
           </div>
-          {viewer && !card && (
+          {viewer && !viewer.watchOnly && !card && (
             <div className={announce.layer}>
               {talking ? (
                 <TalkPanel

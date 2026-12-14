@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { isAdminMode } from '../../admin/adminMode'
+import { authApi } from '../api/authApi'
 import { GameNotReady, GameScreen } from '../../games/GameRoute'
 import { PREVIEW_PLAYER } from '../../games/samplePlayer'
 import { GAMES, isGameId } from '../../games/session'
@@ -21,6 +24,13 @@ export function TeacherPreviewScreen() {
   const { lesson, loading } = useLessonLoad(id)
 
   const back = () => navigate(id ? gamesPagePath(id) : '/teacher/lessons')
+
+  // Admin mode: "Played Quiz Show as a Student" goes in the Admin's Activity log (once per game opened).
+  const ready = !!lesson && isGameId(gameId) && canPreview(lesson.questions, gameId)
+  useEffect(() => {
+    if (!ready || !id || !isGameId(gameId) || !isAdminMode()) return
+    authApi.adminModePreview(GAMES[gameId].name, id).catch(() => console.warn('[admin mode] Could not save the preview row.'))
+  }, [ready, id, gameId])
 
   if (loading) {
     return (

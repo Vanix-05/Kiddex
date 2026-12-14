@@ -34,6 +34,8 @@ export const paths = {
     students: '/teacher/students',
     progress: '/teacher/progress',
     lobby: '/teacher/lobby',
+    /** Admin mode's new tab: takes the Admin's token from the Admin page, then opens the planner. */
+    adminMode: '/teacher/admin-mode',
   },
   /** The Admin page (Teacher accounts). No link to it anywhere in the app: the admin types the address. */
   admin: {

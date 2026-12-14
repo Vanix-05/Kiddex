@@ -45,10 +45,10 @@ export type LobbyRefusal = "LOGIN_NEEDED" | "SETUP_NEEDED" | "NO_SECTION" | "DB_
 
 type Who =
   | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3]; note: LobbyNote | null }
-  | { role: "teacher"; sectionId: string; name: string; note: LobbyNote | null };
+  | { role: "teacher"; sectionId: string; name: string; note: LobbyNote | null; adminId?: string };
 
 /** The answer to the Teacher's "say" / "pin" / "unpin". */
-type Ack = (answer: { ok: true; note?: LobbyNote | null } | { ok: false; reason: "BAD_TEXT" | "NOT_HERE" | "TOO_SOON" | "DB_UNAVAILABLE" }) => void;
+type Ack = (answer: { ok: true; note?: LobbyNote | null } | { ok: false; reason: "BAD_TEXT" | "NOT_HERE" | "TOO_SOON" | "DB_UNAVAILABLE" | "WATCH_ONLY" }) => void;
 const ackOf = (value: unknown): Ack => (typeof value === "function" ? (value as Ack) : () => {});
 
 const noteOf = (text: string | null, name: string): LobbyNote | null => (text ? { name, text } : null);
@@ -94,14 +94,27 @@ async function whoIs(auth: unknown): Promise<Who> {
   const teacher = readTeacherToken(token);
   if (teacher) {
     const account = await accountTables.teacher.findForCheck(teacher.accountId);
-    if (!account || !account.active || account.tokenVersion !== teacher.tokenVersion) throw refuse("LOGIN_NEEDED");
+    if (!account || account.tokenVersion !== teacher.tokenVersion) throw refuse("LOGIN_NEEDED");
+    // Admin mode (the Admin inside this Teacher's classes): the admin must still be valid;
+    // a turned-off Teacher may be opened. Otherwise the Teacher must be active.
+    if (teacher.admin) {
+      const admin = await accountTables.admin.findForCheck(teacher.admin.id);
+      if (!admin || admin.tokenVersion !== teacher.admin.tokenVersion) throw refuse("LOGIN_NEEDED");
+    } else if (!account.active) throw refuse("LOGIN_NEEDED");
     if (typeof sectionId !== "string" || sectionId.length > 100) throw refuse("NO_SECTION");
     const section = await prisma.section.findFirst({
       where: { id: sectionId, teacherId: account.id },
       select: { id: true, lobbyNote: true, teacher: { select: { name: true } } },
     });
     if (!section) throw refuse("NO_SECTION");
-    return { role: "teacher", sectionId: section.id, name: section.teacher.name, note: noteOf(section.lobbyNote, section.teacher.name) };
+    return {
+      role: "teacher",
+      sectionId: section.id,
+      name: section.teacher.name,
+      note: noteOf(section.lobbyNote, section.teacher.name),
+      // Admin mode: the Admin only watches (see "watch only" below).
+      ...(teacher.admin ? { adminId: teacher.admin.id } : {}),
+    };
   }
 
   throw refuse("LOGIN_NEEDED");
@@ -133,6 +146,22 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     const who = socket.data.who as Who;
     const room = roomOf(who.sectionId);
     void socket.join(room);
+
+    // Admin mode (revision step 7): WATCH ONLY. The Admin sees the Students but never
+    // becomes Ollie: no join as the Teacher, no moves, no speech bubble, no pinned note.
+    // So the Students only ever hear from their real Teacher, and the Teacher keeps Ollie.
+    if (who.role === "teacher" && who.adminId) {
+      const { sectionId } = who;
+      socket.emit("everyone", rooms.players(sectionId));
+      socket.emit("pin", who.note);
+      const teacherNow = rooms.teacherOf(sectionId);
+      if (teacherNow) socket.emit("teacher", teacherNow);
+      const watchOnly = (ackValue: unknown) => ackOf(ackValue)({ ok: false, reason: "WATCH_ONLY" });
+      socket.on("say", (_value: unknown, ackValue: unknown) => watchOnly(ackValue));
+      socket.on("pin", (_value: unknown, ackValue: unknown) => watchOnly(ackValue));
+      socket.on("unpin", (ackValue: unknown) => watchOnly(ackValue));
+      return;
+    }
 
     // The Teacher: sees the Students, and is Ollie to them.
     if (who.role === "teacher") {

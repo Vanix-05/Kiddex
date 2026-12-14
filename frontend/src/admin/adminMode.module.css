@@ -1,0 +1,167 @@
+/* The "Admin mode" ribbon: a maroon tab hanging from the top edge, gold line at the bottom. */
+.bar {
+  position: fixed;
+  top: 0;
+  left: 58%;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 7px 10px;
+  transform: translateX(-50%);
+  border: 0;
+  border-bottom: 3px solid var(--color-story-gold);
+  border-radius: 0 0 18px 18px;
+  background: var(--color-story-cover);
+  box-shadow: 0 6px 16px rgba(63, 16, 25, 0.28);
+  color: var(--color-card-bg);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  white-space: nowrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-story-gold);
+  color: var(--color-story-cover-edge);
+  font-weight: 600;
+}
+
+.who b {
+  font-weight: 600;
+}
+
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.88;
+}
+
+.exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid var(--color-card-bg);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-bg);
+  color: var(--color-story-cover-edge);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Sideways phones: smaller, short words. */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Between the section tabs (+ New) and Today / This week. */
+  .bar {
+    left: 53.5%;
+    gap: 8px;
+    padding: 3px 5px 4px 6px;
+    border-radius: 0 0 14px 14px;
+    font-size: 0.82rem;
+  }
+
+  .pill {
+    padding: 2px 9px 2px 6px;
+  }
+
+  /* The planner on a phone is drawn at laptop size and scaled down: keep the laptop size there. */
+  .bar.inline,
+  .bar.inline .exit {
+    font-size: 1rem;
+  }
+
+  .pill svg,
+  .time svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .long {
+    display: none;
+  }
+
+  .exit {
+    position: relative;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+  }
+
+  /* 44px tap area around the small button. */
+  .exit::before {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+  }
+}
+
+/* In a game (preview as a Student): a small tab between Pause and the title. */
+.bar.game {
+  left: 26%;
+  gap: 8px;
+  padding: 4px 5px 5px 6px;
+  font-size: 0.95rem;
+}
+
+.exitRound {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-card-bg);
+  color: var(--color-story-cover-edge);
+  cursor: pointer;
+}
+
+.exitRound::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar.game {
+    gap: 6px;
+    padding: 3px 4px 4px 5px;
+    font-size: 0.78rem;
+  }
+
+  .exitRound {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* The Lobby: at the bottom middle (its top middle says "Viewing … · Admin, watch only"). */
+.bar.bottom {
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  border-top: 3px solid var(--color-story-gold);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 16px rgba(63, 16, 25, 0.28);
+}
+
+/* The planner: a pill in its top row, left of Full screen (phone: left of the pager). */
+.bar.inline {
+  position: static;
+  transform: none;
+  height: 44px;
+  padding: 0 4px 0 6px;
+  border: 3px solid var(--color-story-gold);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 10px rgba(63, 16, 25, 0.25);
+}

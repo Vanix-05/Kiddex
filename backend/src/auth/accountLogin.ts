@@ -95,17 +95,34 @@ export function loginHandlers(role: AccountRole, options: LoginOptions = {}): Re
   return [limit, login];
 }
 
+/** Who is signed in. `adminId` is set only in Admin mode (the Admin inside a Teacher's classes). */
+export interface SignedInAccount extends AccountInfo {
+  adminId?: string;
+}
+
 /**
  * The account behind the request's `Authorization: Bearer <token>`, for this role only.
  * Throws 401 LOGIN_NEEDED when there is no token, it is wrong, expired or for another
  * role, the account is gone, its password was reset since (tokenVersion) or it is turned off.
  */
-export async function signedInAccount(role: AccountRole, req: Request): Promise<AccountInfo> {
+export async function signedInAccount(role: AccountRole, req: Request): Promise<SignedInAccount> {
   const match = /^Bearer\s+(\S+)$/i.exec(req.get("authorization") ?? "");
   const content = match ? readToken(role, match[1]!) : null;
   if (!content) throw loginNeeded();
 
   const account: CheckedAccount | null = await fromDb(() => accountTables[role].findForCheck(content.accountId));
-  if (!account || account.tokenVersion !== content.tokenVersion || !account.active) throw loginNeeded();
-  return { id: account.id, name: account.name, email: account.email };
+  if (!account || account.tokenVersion !== content.tokenVersion) throw loginNeeded();
+  const info = { id: account.id, name: account.name, email: account.email };
+
+  // Admin mode: the admin must still exist with the same password (tokenVersion).
+  // It may open a Teacher who is turned off (to look after their Students).
+  if (content.admin) {
+    const adminId = content.admin.id;
+    const admin = await fromDb(() => accountTables.admin.findForCheck(adminId));
+    if (!admin || admin.tokenVersion !== content.admin.tokenVersion) throw loginNeeded();
+    return { ...info, adminId: admin.id };
+  }
+
+  if (!account.active) throw loginNeeded();
+  return info;
 }

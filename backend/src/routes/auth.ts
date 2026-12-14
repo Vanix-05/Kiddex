@@ -4,6 +4,10 @@
 //                                                              password: { temporary, noteHidden } }
 //   POST  /api/auth/teacher/password       (needs a token) { currentPassword, newPassword } -> { token }
 //   PATCH /api/auth/teacher/password-note  (needs a token) { hidden: true } -> { ok: true }
+//   PATCH /api/auth/teacher/admin-visit-note (needs a token) { seen: true } -> { ok: true }
+// Revision step 7: /api/auth/me also answers `adminVisit` = the newest time the Admin
+// opened this Teacher's classes (Admin mode) since the Teacher last closed that note:
+// { at, minutes, count } or null. In Admin mode it answers `adminMode: true` instead.
 // The login rules (wrong login, lock, per-computer limit) are shared with the admin
 // login: src/auth/accountLogin.ts. A wrong current password counts toward the same
 // 5-tries lock as the login.
@@ -38,18 +42,29 @@ authRouter.post(
   }),
 );
 
+// In Admin mode (the Admin's "Open as Teacher" token) the Teacher's own password is
+// off limits: no change, no sticky note, and `adminMode: true` tells the planner.
+const adminModeNoPassword = () =>
+  new AppError(403, "ADMIN_MODE", "In Admin mode you can't change this Teacher's password. Use Reset password on the Admin page.");
+
 authRouter.get("/api/auth/me", requireTeacher, async (req, res) => {
   const teacher = req.teacher!;
   const flags = await fromDb(() =>
     prisma.teacher.findUnique({
       where: { id: teacher.id },
-      select: { passwordIsTemporary: true, passwordNoteHidden: true },
+      select: { passwordIsTemporary: true, passwordNoteHidden: true, adminVisitSeenAt: true },
     }),
   );
   if (!flags) throw loginNeeded();
+  const { adminId, ...shown } = teacher;
+  if (adminId) {
+    res.json({ teacher: shown, password: { temporary: false, noteHidden: true }, adminMode: true });
+    return;
+  }
   res.json({
-    teacher,
+    teacher: shown,
     password: { temporary: flags.passwordIsTemporary, noteHidden: flags.passwordNoteHidden },
+    adminVisit: await fromDb(() => adminVisitSince(teacher.id, flags.adminVisitSeenAt)),
   });
 });
 
@@ -80,6 +95,7 @@ authRouter.post("/api/auth/teacher/password", passwordLimit, requireTeacher, asy
   if (!parsed.success) throw new AppError(400, "BAD_REQUEST", "Please type your current and new password.");
   const { currentPassword, newPassword } = parsed.data;
   if (!currentPassword) throw new AppError(400, "BAD_REQUEST", "Type your current password.");
+  if (req.teacher!.adminId) throw adminModeNoPassword();
   const problem = passwordProblem(newPassword);
   if (problem) throw badPassword(problem);
   const id = req.teacher!.id;
@@ -121,11 +137,46 @@ authRouter.post("/api/auth/teacher/password", passwordLimit, requireTeacher, asy
   res.json({ token: makeTeacherToken(updated) });
 });
 
+/**
+ * The Admin's visits to this Teacher's classes since the Teacher closed the note:
+ * the newest one (when, how long) and how many. Transparency for the Teacher
+ * (RA 10173): the Admin never enters quietly.
+ */
+async function adminVisitSince(teacherId: string, seenAt: Date | null) {
+  const where = { teacherId, kind: "mode", ...(seenAt ? { createdAt: { gt: seenAt } } : {}) };
+  const [latest, count] = await Promise.all([
+    prisma.adminLog.findFirst({ where: { ...where, action: "mode_open" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.adminLog.count({ where: { ...where, action: "mode_open" } }),
+  ]);
+  if (!latest) return null;
+  const exit = await prisma.adminLog.findFirst({
+    where: { teacherId, action: "mode_exit", createdAt: { gte: latest.createdAt } },
+    orderBy: { createdAt: "asc" },
+    select: { createdAt: true },
+  });
+  const minutes = exit ? Math.max(1, Math.round((exit.createdAt.getTime() - latest.createdAt.getTime()) / 60_000)) : null;
+  return { at: latest.createdAt.toISOString(), minutes, count };
+}
+
+const VisitNoteSchema = z.object({ seen: z.literal(true, { error: "Send seen: true." }) });
+
+authRouter.patch("/api/auth/teacher/admin-visit-note", requireTeacher, async (req, res) => {
+  const parsed = VisitNoteSchema.safeParse(req.body ?? {});
+  if (!parsed.success) throw new AppError(400, "BAD_REQUEST", parsed.error.issues[0]?.message ?? "Send seen: true.");
+  // Only the Teacher closes it: the Admin can't hide their own visit.
+  if (req.teacher!.adminId) throw new AppError(403, "ADMIN_MODE", "Only the Teacher can close this note.");
+  await fromDb(() =>
+    prisma.teacher.update({ where: { id: req.teacher!.id }, data: { adminVisitSeenAt: new Date() }, select: { id: true } }),
+  );
+  res.json({ ok: true });
+});
+
 const NoteSchema = z.object({ hidden: z.literal(true, { error: "Send hidden: true." }) });
 
 authRouter.patch("/api/auth/teacher/password-note", requireTeacher, async (req, res) => {
   const parsed = NoteSchema.safeParse(req.body ?? {});
   if (!parsed.success) throw new AppError(400, "BAD_REQUEST", parsed.error.issues[0]?.message ?? "Send hidden: true.");
+  if (req.teacher!.adminId) throw adminModeNoPassword();
   await fromDb(() =>
     prisma.teacher.update({ where: { id: req.teacher!.id }, data: { passwordNoteHidden: true }, select: { id: true } }),
   );

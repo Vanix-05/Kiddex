@@ -4,7 +4,9 @@ import express from "express";
 import cors from "cors";
 import { env } from "./config/env";
 import { requireTeacher } from "./auth/requireTeacher";
+import { logAdminModeChanges } from "./admin/adminLog";
 import { adminRouter } from "./routes/admin";
+import { adminModeRouter } from "./routes/adminMode";
 import { assignmentsRouter } from "./routes/assignments";
 import { authRouter } from "./routes/auth";
 import { healthRouter } from "./routes/health";
@@ -50,6 +52,10 @@ app.use(studentGamesRouter);
 // before the routes, so a file upload without a login is never read.
 // Sections and Students too: a Teacher only ever sees their own.
 app.use(["/api/lessons", "/api/questions", "/api/sections", "/api/students", "/api/competencies"], requireTeacher);
+// Admin mode (the Admin inside a Teacher's classes): every change goes in the Activity log.
+app.use(["/api/lessons", "/api/questions", "/api/sections", "/api/students"], logAdminModeChanges);
+// Admin mode's own Exit and "played as a Student" rows.
+app.use(adminModeRouter);
 app.use(lessonsRouter);
 app.use(questionsRouter);
 app.use(sectionsRouter);

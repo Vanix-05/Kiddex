@@ -28,7 +28,10 @@ import type { SectionIcon, Student } from '../data/types'
 import { StudentsWindow } from '../pages/StudentsWindow'
 import { AddStudentsDialog } from './AddStudentsDialog'
 import { authApi } from '../api/authApi'
-import { usePasswordFlags, useSetPasswordFlags } from '../data/usePasswordFlags'
+import { useAdminModeFlag, useAdminVisit, useHideAdminVisit, usePasswordFlags, useSetPasswordFlags } from '../data/usePasswordFlags'
+import { isAdminMode } from '../../admin/adminMode'
+import { AdminVisitNote } from './AdminVisitNote'
+import { AdminModeBar } from '../../admin/AdminModeBar'
 import { ChangePasswordDialog, LogOutDialog, NewSectionDialog } from './Dialogs'
 import { PasswordNote } from './PasswordNote'
 import { NewCodeDialog } from './NewCodeDialog'
@@ -283,7 +286,14 @@ function Planner() {
   const passwordFlags = usePasswordFlags()
   const setPasswordFlags = useSetPasswordFlags()
   const temporary = passwordFlags?.temporary === true
-  const showNote = temporary && passwordFlags?.noteHidden === false
+  // Revision step 7. Admin mode (the Admin inside these classes): no key button and
+  // no notes (the Teacher's password is not the Admin's). The Teacher's own login:
+  // "The Admin opened your classes" first, then the password note.
+  const adminMode = useAdminModeFlag() || isAdminMode()
+  const visit = useAdminVisit()
+  const adminVisit = adminMode ? null : visit
+  const hideAdminVisit = useHideAdminVisit()
+  const showNote = !adminMode && !adminVisit && temporary && passwordFlags?.noteHidden === false
   // Opening a popup makes the badge and chrome inert, which takes focus away from
   // the button that opened it, so remember that button here and give focus back
   // after (the key button if it's gone, like the note after a change).
@@ -300,6 +310,11 @@ function Planner() {
       const back = passwordOpener.current?.isConnected ? passwordOpener.current : keyButtonRef.current
       back?.focus({ preventScroll: true })
     })
+  }
+  // The visit note's X: hidden at once; saved for the next page load too.
+  const hideVisitNote = () => {
+    hideAdminVisit()
+    authApi.hideAdminVisitNote().catch(() => console.warn('[planner] Could not save that the Admin visit note was closed.'))
   }
   // The note's X: hidden at once; if saving that fails, it stays hidden on this tab.
   const hideNote = () => {
@@ -363,6 +378,15 @@ function Planner() {
     // separate log-out would render first, on the old Teacher page,
     // and the guard would send us to the Welcome card instead.
     exitFullscreen()
+    // Admin mode: Log out is the same as Exit (the Activity log row), then the Admin page.
+    if (isAdminMode()) {
+      authApi.adminModeExit().catch(() => undefined)
+      startTransition(() => {
+        navigate(paths.admin.home)
+        logOut()
+      })
+      return
+    }
     startTransition(() => {
       navigate(paths.teacher.login)
       logOut()
@@ -449,18 +473,22 @@ function Planner() {
             // Phone: the pager only. No Full screen: iPhones can't, and the
             // home-screen app (Play like an app) already opens full screen.
             <div className={styles.topRight}>
+              {/* Admin mode only (revision step 7): the maroon Admin mode pill, first in this row. */}
+              {adminMode && <AdminModeBar inline />}
               {/* Hidden while My Students floats over the book: its pages are behind it. */}
               {win !== 'open' && <Pager names={pageNames(page, bookUrl)} side={side} onTurn={turnPage} />}
             </div>
           ) : (
-            !fullscreen && (
+            (!fullscreen || adminMode) && (
               <div className={styles.topRight}>
-                <FullscreenButton />
+                {adminMode && <AdminModeBar inline />}
+                {!fullscreen && <FullscreenButton />}
               </div>
             )
           )}
           {/* Laptop: left of Full screen, outside the book (also in full screen mode). */}
           {showNote && !phone && <PasswordNote phone={false} onChange={openPassword} onHide={hideNote} />}
+          {adminVisit && !phone && <AdminVisitNote visit={adminVisit} phone={false} onHide={hideVisitNote} />}
           {win !== 'hidden' && (
             <StudentsWindow
               closing={win === 'closing'}
@@ -488,6 +516,7 @@ function Planner() {
             onLogOut={() => setPopup('logOut')}
             onPassword={openPassword}
             keyButtonRef={keyButtonRef}
+            adminMode={adminMode}
           />
         </div>
 
@@ -495,6 +524,11 @@ function Planner() {
         {showNote && phone && (
           <div className={styles.notePhoneLayer} inert={popup ? true : undefined}>
             <PasswordNote phone onChange={openPassword} onHide={hideNote} />
+          </div>
+        )}
+        {adminVisit && phone && (
+          <div className={styles.notePhoneLayer} inert={popup ? true : undefined}>
+            <AdminVisitNote visit={adminVisit} phone onHide={hideVisitNote} />
           </div>
         )}
 
@@ -880,12 +914,15 @@ function TeacherBadge({
   onLogOut,
   onPassword,
   keyButtonRef,
+  adminMode,
 }: {
   lit: boolean
   temporary: boolean
   onLogOut: () => void
   onPassword: () => void
   keyButtonRef: RefObject<HTMLButtonElement | null>
+  /** Admin mode: no Change password key (the server refuses it too). */
+  adminMode: boolean
 }) {
   const teacher = useTeacher()
   return (
@@ -903,19 +940,21 @@ function TeacherBadge({
         </button>
       </div>
       <span className={styles.clip} aria-hidden="true" />
-      {/* Outside the card (which clips), so its 44px hit area isn't cut off. */}
-      <button
-        ref={keyButtonRef}
-        type="button"
-        className={styles.keyButton}
-        onClick={onPassword}
-        aria-label="Change password"
-        title="Change password"
-        aria-haspopup="dialog"
-      >
-        <KeyRound size={17} strokeWidth={2.6} aria-hidden="true" />
-        {temporary && <span className={styles.keyDot} aria-hidden="true" />}
-      </button>
+      {/* Outside the card (which clips), so its 44px hit area isn't cut off. Not in Admin mode. */}
+      {!adminMode && (
+        <button
+          ref={keyButtonRef}
+          type="button"
+          className={styles.keyButton}
+          onClick={onPassword}
+          aria-label="Change password"
+          title="Change password"
+          aria-haspopup="dialog"
+        >
+          <KeyRound size={17} strokeWidth={2.6} aria-hidden="true" />
+          {temporary && <span className={styles.keyDot} aria-hidden="true" />}
+        </button>
+      )}
     </div>
   )
 }

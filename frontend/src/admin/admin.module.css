@@ -1199,3 +1199,207 @@ button.addButton {
   position: absolute;
   inset: -2px 0;
 }
+
+/* ---------- PROTOTYPE: game master (tabs, Open as Teacher, Activity log) ---------- */
+
+.tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border: 2px solid var(--color-input-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-admin-surface);
+}
+
+.tab {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.tabOn {
+  background: var(--color-story-cover);
+  color: var(--color-card-bg);
+  box-shadow: 0 3px 0 var(--color-story-cover-edge);
+}
+
+.tabOn .count {
+  color: color-mix(in srgb, var(--color-card-bg) 75%, transparent);
+}
+
+.tabTitle {
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+}
+
+/* "Open as Teacher": gold tint, maroon text (the Admin's own color). */
+.secondaryButton.actAsButton {
+  border-color: var(--color-story-gold);
+  background: color-mix(in srgb, var(--color-story-gold) 26%, var(--color-admin-surface));
+  color: var(--color-story-cover-edge);
+}
+
+.secondaryButton.actAsButton:hover:not(:disabled) {
+  border-color: var(--color-story-cover);
+}
+
+.actAsWide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tab {
+    padding: 0 8px;
+  }
+
+  .tabTitle {
+    font-size: 1.15rem;
+  }
+}
+
+/* The Activity log. */
+.logBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 0 6px;
+}
+
+.logNote {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+
+.logDay {
+  margin: 22px 0 8px;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.logList {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--color-input-border);
+  border-radius: var(--radius-md, 16px);
+  background: var(--color-admin-surface);
+  list-style: none;
+}
+
+.logItem {
+  display: grid;
+  grid-template-columns: 40px 1fr auto 118px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+}
+
+.logItem + .logItem {
+  border-top: 1.5px solid var(--color-admin-table-head);
+}
+
+.logTime {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.logIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.iconMode {
+  background: color-mix(in srgb, var(--color-story-gold) 30%, white);
+  color: var(--color-story-cover-edge);
+}
+
+.iconAccount {
+  background: var(--color-tint-lavender, #ece6f7);
+  color: #5a4a86;
+}
+
+.logText {
+  min-width: 0;
+  font-size: 1.08rem;
+  line-height: 1.3;
+}
+
+.logDetail {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.logTag {
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tagMode {
+  background: color-mix(in srgb, var(--color-story-cover) 12%, white);
+  color: var(--color-story-cover-edge);
+}
+
+.tagAccount {
+  background: var(--color-tint-lavender, #ece6f7);
+  color: #4d3f78;
+}
+
+/* The start and end of one Admin mode visit: a gold line on the left. */
+.logVisit {
+  box-shadow: inset 5px 0 0 var(--color-story-gold);
+}
+
+@media (max-width: 720px) {
+  .logItem {
+    grid-template-columns: 40px 1fr;
+    grid-template-areas: 'icon text' 'icon meta';
+    gap: 4px 12px;
+    padding: 12px 14px;
+  }
+
+  .logIcon {
+    grid-area: icon;
+    align-self: start;
+  }
+
+  .logText {
+    grid-area: text;
+    font-size: 1rem;
+  }
+
+  .logMeta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 721px) {
+  .logMeta {
+    display: contents;
+  }
+}

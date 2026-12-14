@@ -14,9 +14,13 @@ import { studentQueryClient } from '../games/studentQueryClient'
 import { STUDENT_GAMES_KEY } from '../games/useStudentGames'
 import type { StudentGames } from '../games/studentGames'
 import { router } from '../routes/router'
+import { clearAdminMode, isAdminMode } from '../admin/adminMode'
 import { paths } from '../routes/paths'
 
 const STORAGE_KEY = 'kiddex.session'
+
+/** Shown on the Admin login when Admin mode ended by itself. */
+const ADMIN_MODE_ENDED_NOTICE = 'Admin mode ended. Log in and open the Teacher again if you need more time.'
 
 const EMPTY: SessionState = {
   user: null,
@@ -177,6 +181,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [update],
   )
 
+  /**
+   * Admin mode (the Admin page's "Open as Teacher", in its own new tab): this tab
+   * acts as that Teacher with the Admin's 30-minute token. admin/adminMode.ts keeps
+   * whose classes and until when, for the maroon Admin mode bar.
+   */
+  const startAdminMode = useCallback(
+    (token: string, teacher: { name: string; email: string }) => {
+      setToken(token)
+      teacherQueryClient.clear()
+      studentQueryClient.clear()
+      update({ ...EMPTY, user: { username: teacher.email, role: 'teacher', name: teacher.name } })
+    },
+    [update],
+  )
+
   /** A Student logged in: keep the token and fill the session from their profile. */
   const startStudent = useCallback(
     ({ token, student }: { token: string; student: StudentProfile }) => {
@@ -292,6 +311,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // caches are cleared too, so the next person on this computer never sees these lessons or numbers.
   const logOut = useCallback(() => {
     clearToken()
+    clearAdminMode()
     teacherQueryClient.clear()
     studentQueryClient.clear()
     update(EMPTY)
@@ -304,10 +324,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setLoginEndedHandler(() => {
       const student = roleRef.current === 'student'
+      // Admin mode ran out (30 minutes) or the Admin's password changed: back to the Admin login.
+      const adminMode = isAdminMode()
       // One transition, like the planner's Log out: a separate log-out would
       // render first and the guard would send us to the Welcome card instead.
       startTransition(() => {
         if (student) void router.navigate(paths.welcome)
+        else if (adminMode) void router.navigate(paths.admin.login, { state: { notice: ADMIN_MODE_ENDED_NOTICE } })
         else void router.navigate(paths.teacher.login, { state: { notice: LOGIN_ENDED_NOTICE } })
         logOut()
       })
@@ -355,6 +378,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       logInTeacher,
+      startAdminMode,
       checkStudentCode,
       logInNewStudent,
       logInReturningStudent,
@@ -374,6 +398,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [
       state,
       logInTeacher,
+      startAdminMode,
       checkStudentCode,
       logInNewStudent,
       logInReturningStudent,

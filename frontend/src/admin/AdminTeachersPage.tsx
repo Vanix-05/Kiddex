@@ -1,4 +1,5 @@
-import { BookOpen, Clock, KeyRound, LogOut, Plus, Power, RefreshCw, Search } from 'lucide-react'
+import { BookOpen, Clock, DoorOpen, KeyRound, LogOut, Plus, Power, RefreshCw, Search } from 'lucide-react'
+import { ActivityLog } from './ActivityLog'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button/Button'
@@ -9,6 +10,7 @@ import { LOGIN_ENDED_NOTICE } from '../session/session'
 import { ApiError, errorMessage } from '../teacher/api/client'
 import { adminApi, setAdminLoginEndedHandler, type AdminTeacher } from './adminApi'
 import { AdminDialog } from './AdminDialog'
+import { handOff } from './adminMode'
 import { clearAdminToken, getAdminToken } from './adminToken'
 import { CountCards, type StatsState } from './CountCards'
 import { lastLoginText } from './lastLogin'
@@ -23,6 +25,7 @@ type Popup =
   | { kind: 'reset'; teacher: AdminTeacher }
   | { kind: 'off'; teacher: AdminTeacher }
   | { kind: 'logOut' }
+  | { kind: 'actAs'; teacher: AdminTeacher }
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; teachers: AdminTeacher[] }
 
@@ -54,6 +57,8 @@ function TeachersScreen() {
   const [pageError, setPageError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<TeacherFilter>('all')
+  /** Teachers (the list) or Activity log (revision step 7). */
+  const [tab, setTab] = useState<'teachers' | 'log'>('teachers')
   // "Updated just now": when the list last came from the server (or was changed here).
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -241,6 +246,7 @@ function TeachersScreen() {
     onReset: (e: MouseEvent<HTMLButtonElement>) => open({ kind: 'reset', teacher }, e),
     onTurnOff: (e: MouseEvent<HTMLButtonElement>) => open({ kind: 'off', teacher }, e),
     onTurnOn: () => void turnOn(teacher),
+    onActAs: (e: MouseEvent<HTMLButtonElement>) => open({ kind: 'actAs', teacher }, e),
   })
 
   return (
@@ -261,112 +267,144 @@ function TeachersScreen() {
         <CountCards state={stats} onRetry={() => void loadStats()} />
 
         <div className={styles.titleRow}>
-          <h1 ref={titleRef} className={styles.pageTitle} tabIndex={-1}>
-            Teachers{count !== null && <span className={styles.count}> · {count}</span>}
+          {/* Focus comes back here after a popup when its button is gone. */}
+          <h1 ref={titleRef} className="visually-hidden" tabIndex={-1}>
+            {tab === 'teachers' ? 'Teachers' : 'Activity log'}
           </h1>
-          <Button className={`${styles.bigButton} ${styles.addButton}`} onClick={(e) => open({ kind: 'add' }, e)}>
-            <span className={styles.buttonInner}>
-              <Plus size={24} strokeWidth={2.6} aria-hidden="true" /> Add Teacher
-            </span>
-          </Button>
+          {/* Revision step 7: the Teachers list, or the Activity log. */}
+          <div className={styles.tabs} role="tablist" aria-label="Admin page">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'teachers'}
+              className={tab === 'teachers' ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+              onClick={() => setTab('teachers')}
+            >
+              <span className={styles.tabTitle}>
+                Teachers{count !== null && <span className={styles.count}> · {count}</span>}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'log'}
+              className={tab === 'log' ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+              onClick={() => setTab('log')}
+            >
+              <span className={styles.tabTitle}>Activity log</span>
+            </button>
+          </div>
+          {tab === 'teachers' && (
+            <Button className={`${styles.bigButton} ${styles.addButton}`} onClick={(e) => open({ kind: 'add' }, e)}>
+              <span className={styles.buttonInner}>
+                <Plus size={24} strokeWidth={2.6} aria-hidden="true" /> Add Teacher
+              </span>
+            </Button>
+          )}
         </div>
 
-        {list.status === 'ready' && teachers.length > 0 && (
-          <Toolbar
-            search={search}
-            onSearch={setSearch}
-            searchRef={searchRef}
-            filter={filter}
-            onFilter={setFilter}
-            counts={filterCounts(teachers)}
-            updated={lastUpdated === null ? '' : updatedText(lastUpdated, now)}
-            refreshing={refreshing}
-            failed={refreshFailed}
-            onRefresh={() => void refresh()}
-          />
-        )}
-
-        {pageError && (
-          <p className={styles.pageError} role="alert">
-            {pageError}
-          </p>
-        )}
-
-        {list.status === 'loading' && (
-          <ul className={styles.cards} aria-label="Loading Teachers" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <li key={i} className={`${styles.card} ${styles.skeletonCard}`} aria-hidden="true">
-                <span className={styles.skeletonLine} style={{ width: '55%' }} />
-                <span className={styles.skeletonLine} style={{ width: '80%' }} />
-                <span className={styles.skeletonLine} style={{ width: '40%' }} />
-                <span className={styles.skeletonButtons} />
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {list.status === 'error' && (
-          <div className={styles.listMessage} role="alert">
-            <p>{list.message}</p>
-            <button type="button" className={styles.secondaryButton} onClick={() => void load()}>
-              Try again
-            </button>
-          </div>
-        )}
-
-        {list.status === 'ready' && teachers.length === 0 && (
-          <p className={styles.listMessage}>No Teachers yet. Tap + Add Teacher to make the first account.</p>
-        )}
-
-        {/* How many show, for screen readers (only while searching or filtering). */}
-        <p className="visually-hidden" role="status">
-          {list.status === 'ready' && narrowed ? `${shown.length} of ${teachers.length} Teachers shown.` : ''}
-        </p>
-
-        {list.status === 'ready' && teachers.length > 0 && shown.length === 0 && (
-          <div className={styles.listMessage}>
-            <p>
-              {query
-                ? `No Teachers match "${query}".`
-                : filter === 'off'
-                  ? 'No Teachers are turned off.'
-                  : 'No Teachers are active.'}
-            </p>
-            <button type="button" className={styles.secondaryButton} onClick={clearSearch}>
-              {query ? 'Clear search' : 'Show all'}
-            </button>
-          </div>
-        )}
-
-        {shown.length > 0 && (
+        {tab === 'log' && <ActivityLog />}
+        {tab === 'teachers' && (
           <>
-            {/* Laptops (860px and wider): a table. */}
-            <div className={styles.tableCard}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Teacher</th>
-                    <th scope="col">Last login</th>
-                    <th scope="col">Lessons</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">
-                      <span className="visually-hidden">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((teacher) => (
-                    <TeacherRow key={teacher.id} teacher={teacher} {...actions(teacher)} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* Phones and narrow screens: cards. */}
-            <ul className={`${styles.cards} ${styles.cardList}`}>
-              {shown.map((teacher) => (
-                <TeacherCard key={teacher.id} teacher={teacher} {...actions(teacher)} />
+
+          {list.status === 'ready' && teachers.length > 0 && (
+            <Toolbar
+              search={search}
+              onSearch={setSearch}
+              searchRef={searchRef}
+              filter={filter}
+              onFilter={setFilter}
+              counts={filterCounts(teachers)}
+              updated={lastUpdated === null ? '' : updatedText(lastUpdated, now)}
+              refreshing={refreshing}
+              failed={refreshFailed}
+              onRefresh={() => void refresh()}
+            />
+          )}
+
+          {pageError && (
+            <p className={styles.pageError} role="alert">
+              {pageError}
+            </p>
+          )}
+
+          {list.status === 'loading' && (
+            <ul className={styles.cards} aria-label="Loading Teachers" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className={`${styles.card} ${styles.skeletonCard}`} aria-hidden="true">
+                  <span className={styles.skeletonLine} style={{ width: '55%' }} />
+                  <span className={styles.skeletonLine} style={{ width: '80%' }} />
+                  <span className={styles.skeletonLine} style={{ width: '40%' }} />
+                  <span className={styles.skeletonButtons} />
+                </li>
               ))}
             </ul>
+          )}
+
+          {list.status === 'error' && (
+            <div className={styles.listMessage} role="alert">
+              <p>{list.message}</p>
+              <button type="button" className={styles.secondaryButton} onClick={() => void load()}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {list.status === 'ready' && teachers.length === 0 && (
+            <p className={styles.listMessage}>No Teachers yet. Tap + Add Teacher to make the first account.</p>
+          )}
+
+          {/* How many show, for screen readers (only while searching or filtering). */}
+          <p className="visually-hidden" role="status">
+            {list.status === 'ready' && narrowed ? `${shown.length} of ${teachers.length} Teachers shown.` : ''}
+          </p>
+
+          {list.status === 'ready' && teachers.length > 0 && shown.length === 0 && (
+            <div className={styles.listMessage}>
+              <p>
+                {query
+                  ? `No Teachers match "${query}".`
+                  : filter === 'off'
+                    ? 'No Teachers are turned off.'
+                    : 'No Teachers are active.'}
+              </p>
+              <button type="button" className={styles.secondaryButton} onClick={clearSearch}>
+                {query ? 'Clear search' : 'Show all'}
+              </button>
+            </div>
+          )}
+
+          {shown.length > 0 && (
+            <>
+              {/* Laptops (860px and wider): a table. */}
+              <div className={styles.tableCard}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Teacher</th>
+                      <th scope="col">Last login</th>
+                      <th scope="col">Lessons</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">
+                        <span className="visually-hidden">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((teacher) => (
+                      <TeacherRow key={teacher.id} teacher={teacher} {...actions(teacher)} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {/* Phones and narrow screens: cards. */}
+              <ul className={`${styles.cards} ${styles.cardList}`}>
+                {shown.map((teacher) => (
+                  <TeacherCard key={teacher.id} teacher={teacher} {...actions(teacher)} />
+                ))}
+              </ul>
+            </>
+          )}
           </>
         )}
       </main>
@@ -413,6 +451,31 @@ function TeachersScreen() {
             putTeacher(turnedOff)
             if (popup.teacher.active && !turnedOff.active) adjustTeacherStats(0, -1)
             close()
+          }}
+        />
+      )}
+      {popup?.kind === 'actAs' && (
+        <ConfirmDialog
+          title="Open as this Teacher?"
+          who={popup.teacher}
+          text="You’ll see their classes and can do anything they can, like making new one-time codes or playing a game as a Student. In their Lobby you can only watch. It opens in a new tab and ends by itself after 30 minutes. The Teacher sees a note about your visit, and everything you change is saved in the Activity log."
+          confirmLabel="Open classes"
+          busyLabel="Opening…"
+          onCancel={close}
+          onConfirm={async () => {
+            // Open the tab now, inside the tap, so the browser doesn't block it.
+            const tab = window.open('', '_blank')
+            try {
+              const { token, teacher, endsAt } = await adminApi.openAdminMode(popup.teacher.id)
+              handOff(token, { teacher, endsAt })
+              if (tab) tab.location.href = paths.teacher.adminMode
+              // Pop-ups blocked: Admin mode opens in this tab instead.
+              else window.location.assign(paths.teacher.adminMode)
+              close()
+            } catch (err) {
+              tab?.close()
+              throw err
+            }
           }}
         />
       )}
@@ -527,12 +590,14 @@ function TeacherRow({
   onReset,
   onTurnOff,
   onTurnOn,
+  onActAs,
 }: {
   teacher: AdminTeacher
   busy: boolean
   onReset: (event: MouseEvent<HTMLButtonElement>) => void
   onTurnOff: (event: MouseEvent<HTMLButtonElement>) => void
   onTurnOn: () => void
+  onActAs: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   return (
     <tr className={teacher.active ? undefined : styles.rowOff}>
@@ -554,6 +619,9 @@ function TeacherRow({
       </td>
       <td className={styles.actionsCell}>
         <div className={styles.rowActions}>
+          <button type="button" className={`${styles.secondaryButton} ${styles.rowButton} ${styles.actAsButton}`} onClick={onActAs}>
+            <DoorOpen size={16} aria-hidden="true" /> Open as Teacher
+          </button>
           <button type="button" className={`${styles.secondaryButton} ${styles.rowButton}`} onClick={onReset}>
             <KeyRound size={16} aria-hidden="true" /> Reset password
           </button>
@@ -581,12 +649,14 @@ function TeacherCard({
   onReset,
   onTurnOff,
   onTurnOn,
+  onActAs,
 }: {
   teacher: AdminTeacher
   busy: boolean
   onReset: (event: MouseEvent<HTMLButtonElement>) => void
   onTurnOff: (event: MouseEvent<HTMLButtonElement>) => void
   onTurnOn: () => void
+  onActAs: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   return (
     <li className={`${styles.card} ${teacher.active ? '' : styles.cardOff}`}>
@@ -613,6 +683,9 @@ function TeacherCard({
         </p>
       </div>
       <div className={styles.cardActions}>
+        <button type="button" className={`${styles.secondaryButton} ${styles.actAsButton} ${styles.actAsWide}`} onClick={onActAs}>
+          <DoorOpen size={18} aria-hidden="true" /> Open as Teacher
+        </button>
         <button type="button" className={styles.secondaryButton} onClick={onReset}>
           <KeyRound size={18} aria-hidden="true" /> Reset password
         </button>

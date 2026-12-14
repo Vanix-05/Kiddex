@@ -7,13 +7,21 @@
 //   POST  /api/admin/teachers                      { name, email } -> 201 { teacher, temporaryPassword }
 //   POST  /api/admin/teachers/:id/reset-password   -> { teacher, temporaryPassword }
 //   PATCH /api/admin/teachers/:id                  { active } -> { teacher }
+//   POST  /api/admin/teachers/:id/admin-mode       "Open as Teacher" -> { token, teacher, endsAt }
+//   GET   /api/admin/log                           the Activity log, newest first (at most 300 rows)
+// Revision step 7 (Admin as "game master"): the Admin can open any Teacher's classes
+// for 30 minutes (Admin mode, routes/adminMode.ts) and every change is in the
+// Activity log (src/admin/adminLog.ts). Rows can't be edited or deleted.
 // Everything except the login needs requireAdmin. There is no delete address on
 // purpose (it can't be undone). A temporary password is only ever in the answer:
 // never logged (the error log only has the code and the address).
 import { Router } from "express";
 import { z } from "zod";
 import { loginHandlers } from "../auth/accountLogin";
+import { addLog, readLog } from "../admin/adminLog";
 import { readAdminStats } from "../admin/adminStats";
+import { accountTables } from "../auth/accounts";
+import { ADMIN_MODE_MINUTES, makeAdminModeToken } from "../auth/tokens";
 import { createAccount, resetAccountPassword } from "../auth/accounts";
 import { fromDb } from "../auth/authErrors";
 import { cleanEmail } from "../auth/passwords";
@@ -113,13 +121,31 @@ adminRouter.post("/api/admin/teachers", async (req, res) => {
     retry: false,
   });
   console.log("[admin] Teacher account made");
+  await addLog({
+    adminId: req.admin!.id,
+    kind: "account",
+    action: "account_add",
+    teacherId: account.id,
+    teacherName: parsed.data.name,
+    text: `Added Teacher ${parsed.data.name}`,
+    detail: email,
+  });
   res.status(201).json({ teacher: teacherView(await findTeacher(account.id)), temporaryPassword });
 });
 
 adminRouter.post("/api/admin/teachers/:id/reset-password", async (req, res) => {
-  const { id } = await findTeacher(req.params.id);
+  const { id, name, email } = await findTeacher(req.params.id);
   const { temporaryPassword } = await fromDb(() => resetAccountPassword("teacher", id), { retry: false });
   console.log("[admin] Teacher password reset");
+  await addLog({
+    adminId: req.admin!.id,
+    kind: "account",
+    action: "account_reset",
+    teacherId: id,
+    teacherName: name,
+    text: `Reset the password of ${name}`,
+    detail: email,
+  });
   res.json({ teacher: teacherView(await findTeacher(id)), temporaryPassword });
 });
 
@@ -140,5 +166,46 @@ adminRouter.patch("/api/admin/teachers/:id", async (req, res) => {
     }),
   );
   console.log(`[admin] Teacher account turned ${active ? "on" : "off"}`);
+  await addLog({
+    adminId: req.admin!.id,
+    kind: "account",
+    action: active ? "account_on" : "account_off",
+    teacherId: id,
+    teacherName: teacher.name,
+    text: `Turned ${active ? "on" : "off"} ${teacher.name}`,
+    detail: teacher.email,
+  });
   res.json({ teacher: teacherView(teacher) });
+});
+
+// ---------- Admin mode: "Open as Teacher" (revision step 7) ----------
+
+// A 30-minute Teacher token that also names the Admin (src/auth/tokens.ts). Works for a
+// Teacher who is turned off too, so the Admin can look after their Students. It never
+// changes the Teacher's own login (last login, password, other devices).
+adminRouter.post("/api/admin/teachers/:id/admin-mode", async (req, res) => {
+  const { id, name, email } = await findTeacher(req.params.id);
+  const teacher = await fromDb(() => accountTables.teacher.findForCheck(id));
+  const admin = await fromDb(() => accountTables.admin.findForCheck(req.admin!.id));
+  if (!teacher) throw teacherNotFound();
+  if (!admin) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
+  const token = makeAdminModeToken(teacher, admin);
+  const endsAt = new Date(Date.now() + ADMIN_MODE_MINUTES * 60_000).toISOString();
+  await addLog({
+    adminId: admin.id,
+    kind: "mode",
+    action: "mode_open",
+    teacherId: id,
+    teacherName: name,
+    text: `Opened ${name}’s classes`,
+    detail: "Admin mode started",
+  });
+  console.log("[admin] Admin mode opened");
+  res.json({ token, teacher: { id, name, email }, endsAt });
+});
+
+// ---------- Activity log ----------
+
+adminRouter.get("/api/admin/log", requireAdmin, async (_req, res) => {
+  res.json(await fromDb(() => readLog(300)));
 });

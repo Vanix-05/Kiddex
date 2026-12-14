@@ -23,6 +23,7 @@ model Teacher {
   active              Boolean   @default(true) // false = turned off by an admin: can't log in, lessons kept
   passwordIsTemporary Boolean   @default(true) // true after the admin makes or resets it; false after the Teacher picks their own
   passwordNoteHidden  Boolean   @default(false) // the Teacher closed the sticky note (X)
+  adminVisitSeenAt    DateTime? // the Teacher closed the "The Admin opened your classes" note (step 7); later visits show it again
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   lessons             Lesson[]
@@ -41,6 +42,25 @@ model Admin {
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+// The Admin's Activity log (revision step 7, "game master"): one row for each thing
+// done with the Admin account, newest first on the Admin page. Rows are only ever
+// added: there is no address that edits or deletes them (NIST SP 800-53 AU-9, AC-6(9)).
+// Names are copied in, so a row still reads right if a Teacher is renamed later.
+// Never a password, a token, a PIN code, a one-time code or a Student's name.
+model AdminLog {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  adminId     String
+  kind        String // mode = done in Admin mode (inside a Teacher's classes) | account = Teacher accounts
+  action      String // a short code, e.g. mode_open, mode_exit, preview, new_code, account_reset
+  teacherId   String?
+  teacherName String?
+  text        String // what the Admin page shows, e.g. "Made a new one-time code for 2026-0144"
+  detail      String? // the small grey line under it, e.g. "Grade 4 – Sampaguita"
+
+  @@index([createdAt])
 }
 
 // ---------- Lessons and their questions ----------

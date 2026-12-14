@@ -114,6 +114,13 @@ export const router = createBrowserRouter([
         ],
       },
 
+      // Admin mode (revision step 7): the tab "Open as Teacher" opens. Not behind
+      // RequireRole: it is the one that logs this tab in (admin/AdminModeStart.tsx).
+      {
+        path: paths.teacher.adminMode,
+        lazy: () => import('../admin/AdminModeStart').then((m) => ({ Component: m.AdminModeStart })),
+      },
+
       // The Admin page (Teacher accounts only). Its own download, so Students and
       // Teachers never load it; nothing in the app links to it.
       {
