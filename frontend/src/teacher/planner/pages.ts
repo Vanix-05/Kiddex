@@ -58,7 +58,7 @@ export const pageOrder = (url: string) => ORDER[resolvePage(url).key]
 /** Just the path part of a URL, for "did the page change?" checks. */
 export const pathOf = (url: string) => url.split('?')[0]
 
-/** Progress has two views: Activity (engagement) and Learning (mastery). The view lives in the URL so a refresh keeps it. */
-export type ProgressView = 'activity' | 'learning'
-export const progressViewOf = (query: URLSearchParams): ProgressView => (query.get('view') === 'learning' ? 'learning' : 'activity')
-export const progressPath = (view: ProgressView) => (view === 'learning' ? `${paths.teacher.progress}?view=learning` : paths.teacher.progress)
+/** Progress has three views: Activity (engagement), Learning (mastery) and Star Students (the weekly XP board). The view lives in the URL so a refresh keeps it. */
+export type ProgressView = 'activity' | 'learning' | 'board'
+export const progressViewOf = (query: URLSearchParams): ProgressView => (query.get('view') === 'learning' ? 'learning' : query.get('view') === 'board' ? 'board' : 'activity')
+export const progressPath = (view: ProgressView) => (view === 'activity' ? paths.teacher.progress : `${paths.teacher.progress}?view=${view}`)

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { getToken } from '../../../session/authToken'
+import { studentQueryClient } from '../../../games/studentQueryClient'
 import { studentApi } from '../../../session/studentApi'
 import { API_URL } from '../../../teacher/api/client'
 import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
+import { BOARD_KEY } from '../board/starBoard'
 import { buddyPicture, kidPicture } from '../useLobbyCast'
 import { classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
 
@@ -154,6 +156,9 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     socket.on('teacherLeave', teacherGone)
     // The pinned note: sent right after connecting (null = none) and whenever it changes.
     socket.on('pin', (raw: unknown) => setNote(noteOf(raw)))
+    // A classmate saved a round, or the Teacher showed or put away the Star Students board:
+    // an open board asks for the new ranks (nothing is sent with it).
+    if (role === 'student') socket.on('board', () => void studentQueryClient.invalidateQueries({ queryKey: BOARD_KEY }))
     // Ollie's speech bubble (Students only: the Teacher shows their own after the server says ok).
     socket.on('say', (raw: unknown) => {
       const words = noteOf(raw)

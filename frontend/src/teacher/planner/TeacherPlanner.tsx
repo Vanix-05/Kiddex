@@ -36,7 +36,7 @@ import { ResetNameDialog } from './ResetNameDialog'
 import { DeleteStudentDialog, RemoveStudentDialog } from './RemoveStudentDialog'
 import { LessonPopups, type LessonPopup } from './LessonDialogs'
 import { LazyTeacherLobbyScreen } from '../../screens/Lobby/LazyLobby'
-import { isLobbyPath, isStudentsPath, pageOrder, pathOf, progressViewOf, resolvePage, studentsPath, type PageKey } from './pages'
+import { isLobbyPath, isStudentsPath, pageOrder, pathOf, progressPath, progressViewOf, resolvePage, studentsPath, type PageKey, type ProgressView } from './pages'
 import { PlannerActionsContext, usePlannerActions } from './plannerActions'
 import { PhonePagesContext, wantsPage2, type PageSide } from './phonePages'
 import { SPREADS } from './spreads'
@@ -377,6 +377,7 @@ function Planner() {
           teacherName={teacher.name}
           section={`Grade ${sectionName}`}
           onBack={backToPlanner}
+          onBoard={() => navigate(progressPath('board'))}
         />
       )}
       <div
@@ -666,9 +667,14 @@ const PAGE_NAMES: Record<PageKey, readonly [string, string]> = {
   lobby: ['Lobby', 'Lobby'],
 }
 
-/** Progress names its pages after the view on show (Activity or Learning). */
+/** Progress names its pages after the view on show (Activity, Learning or Star Students). */
+const PROGRESS_PAGE_NAMES: Record<ProgressView, readonly [string, string]> = {
+  activity: PAGE_NAMES.progress,
+  learning: ['Learning', 'Each Student'],
+  board: ['Ranks', 'Ribbons'],
+}
 const pageNames = (page: PageKey, url: string): readonly [string, string] =>
-  page === 'progress' && progressViewOf(resolvePage(url).query) === 'learning' ? ['Learning', 'Each Student'] : PAGE_NAMES[page]
+  page === 'progress' ? PROGRESS_PAGE_NAMES[progressViewOf(resolvePage(url).query)] : PAGE_NAMES[page]
 
 /**
  * Phone: the two pages of the spread by name, in the top bar between the

@@ -7,6 +7,7 @@ import type { LobbyStudent } from '../Lobby/useLobbyCast'
 import type { Look } from '../../setup/customizeData'
 import { companionRegistry } from '../../companions/registry'
 import { isBuddyId } from '../../setup/quizData'
+import { sampleBoard, type SampleBoardMode } from './sampleBoard'
 import { sampleStats } from './sampleStats'
 
 /** Sample Students for the Lobby (the same two as /dev/cutscene). */
@@ -73,6 +74,9 @@ export function DevLobbyScreen() {
   const at = params.get('at')
   // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
   const open = params.get('open')
+  // &board=week|new|hidden: open the Star Students board with sample ranks.
+  const boardParam = params.get('board')
+  const board: SampleBoardMode | null = boardParam === 'week' || boardParam === 'new' || boardParam === 'hidden' ? boardParam : null
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
     return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', island: 'Sampaguita Island', onBack: () => navigate('/dev/lobby') }} data={data} />
@@ -83,7 +87,7 @@ export function DevLobbyScreen() {
       data={data}
       onLogOut={() => window.location.assign('/')}
       startAt={at === 'stage' || at === 'match' || at === 'shop' ? at : undefined}
-      startIn={open === 'island' || open === 'dressUp' ? open : undefined}
+      startIn={board ? 'stars' : open === 'island' || open === 'dressUp' ? open : undefined}
       dressUpBack={params.get('back') === 'healthCenter' ? { label: 'Health Center', go: () => navigate('/dev/health-center?done') } : undefined}
       onBuilding={(id) => {
         if (id === 'healthCenter') navigate(params.has('hc') ? '/dev/health-center?done' : '/dev/health-center')
@@ -94,6 +98,7 @@ export function DevLobbyScreen() {
       onSaveLook={setSavedLook}
       onShowName={setNameShown}
       sampleStats={sampleStats(params.has('allStickers'))}
+      sampleBoard={sampleBoard(board ?? 'week')}
     />
   )
 }

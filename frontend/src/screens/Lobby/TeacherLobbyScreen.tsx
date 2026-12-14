@@ -20,7 +20,18 @@ const NO_PROGRESS: StudentProgress = { level: 1, xp: 0, xpGoal: 300, stars: 0, s
  * the mission is the section's assignment with the soonest due date (nothing
  * done), and the chalkboard comes from that lesson's approved questions.
  */
-export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherName: string; section: string; onBack: () => void }) {
+export function TeacherLobbyScreen({
+  teacherName,
+  section,
+  onBack,
+  onBoard,
+}: {
+  teacherName: string
+  section: string
+  onBack: () => void
+  /** The Star Students cork board: Progress → Star Students. */
+  onBoard?: () => void
+}) {
   const { active } = useSection()
   const sectionId = active?.id ?? ''
   const assignments = useQuery({
@@ -60,7 +71,7 @@ export function TeacherLobbyScreen({ teacherName, section, onBack }: { teacherNa
   // The section's Students who have the Lobby open right now (the live Lobby, view only).
   const live = useMemo(() => (sectionId ? { role: 'teacher' as const, sectionId } : undefined), [sectionId])
   const island = active?.islandName ?? 'Rene Island'
-  const viewer = useMemo(() => ({ name: teacherName, section, island, onBack }), [teacherName, section, island, onBack])
+  const viewer = useMemo(() => ({ name: teacherName, section, island, onBack, onBoard }), [teacherName, section, island, onBack, onBoard])
 
   // Wait for the mission, so the room's chalkboard is written once.
   if ((sectionId && assignments.isPending) || (pick && loading)) return <OpeningClassroom />

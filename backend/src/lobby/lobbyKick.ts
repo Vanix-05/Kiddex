@@ -39,3 +39,13 @@ export function kickStudent(studentId: string): void {
   lobby.to(room).emit("replaced");
   lobby.in(room).disconnectSockets(true);
 }
+
+/**
+ * The section's Star Students board changed (a round was saved, or the Teacher used
+ * Show to Students): everyone in that section's Lobby gets "board" (no data: the page
+ * asks GET /api/student/board again, so nobody ever gets another Student's numbers here).
+ */
+export function boardInLobby(sectionId: string): void {
+  if (!lobby) return;
+  lobby.to(`section:${sectionId}`).emit("board");
+}

@@ -78,7 +78,7 @@ export function LazyLobbyScreen() {
  * demand. The Teacher sees "Opening your classroom…" while it loads (never
  * the Students' loading video).
  */
-export function LazyTeacherLobbyScreen(props: { teacherName: string; section: string; onBack: () => void }) {
+export function LazyTeacherLobbyScreen(props: { teacherName: string; section: string; onBack: () => void; onBoard?: () => void }) {
   return (
     <Suspense fallback={<OpeningClassroom />}>
       <TeacherLobby {...props} />

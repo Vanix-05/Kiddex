@@ -7,22 +7,26 @@ import { errorMessage } from '../api/client'
 import type { BandCounts, ProgressPack, SectionProgress } from '../api/sectionsApi'
 import { buddyHeads, GAME_INFO, type GameIconComponent } from '../assets'
 import { BANDS, bandTotal, chartTop, classWeakest, completion, isEmerging, weekName, weeksOf } from '../data/analytics'
+import { boardWeek } from '../data/board'
 import { dueChip, nobodyPlayed, orderPacks, weekLabel } from '../data/reports'
 import { standingOf } from '../data/standing'
 import type { GameId } from '../data/types'
-import { toBuddyHead, useSection, useSectionProgress } from '../data/useTeacherData'
+import { toBuddyHead, useSection, useSectionBoard, useSectionProgress } from '../data/useTeacherData'
 import { progressPath, progressViewOf, studentPagePath, studentsPath, type PageProps, type ProgressView } from '../planner/pages'
 import { Btn, Chip, EmptyLine, Heading, PageBody, Pills, Sub, Title } from '../planner/ui'
 import { PrintClassButton } from './ClassReport'
 import { StatStrip } from './Home'
 import styles from './Progress.module.css'
+import { StarBoardLeft, StarBoardRight } from './StarBoard'
 
 /**
- * The Progress page (step 9, learning analytics in revision step 5). Two views, in the URL:
+ * The Progress page (step 9, learning analytics in revision step 5, Star Students in step 6).
+ * Three views, in the URL:
  *   Activity: this week's numbers, who played each day (last 4 weeks), study days, then
  *             the review packs (all together + each one) and who has been away 7+ days.
  *   Learning: the whole class's weakest DepEd competency, mastery by competency with how
  *             many Students are in each DepEd band, then each Student's weakest competency.
+ *   Star Students: the weekly class XP board (StarBoard.tsx): ranks, all time, ribbons.
  * Every number comes from GET /api/sections/:id/progress. Mastery is rule-based (last 20
  * answers per competency). Engagement = behavioral engagement (Fredricks et al., 2004).
  */
@@ -56,6 +60,7 @@ function LoadState({ loading, error, retry }: { loading: boolean; error: unknown
 export function ProgressLeft({ live, query }: PageProps) {
   const { active } = useSection()
   const { progress, loading, error, retry } = useSectionProgress()
+  const { board } = useSectionBoard()
   const navigate = useNavigate()
   const view = progressViewOf(query)
   const sectionName = active ? `Grade ${active.grade} – ${active.name}` : ''
@@ -66,13 +71,14 @@ export function ProgressLeft({ live, query }: PageProps) {
       <div className={styles.titleRow}>
         <Title>Progress</Title>
         <div className={styles.titleTools}>
-          {ready && live && <PrintClassButton className={styles.printBtn} />}
+          {ready && live && view !== 'board' && <PrintClassButton className={styles.printBtn} />}
           <div className={styles.viewSwitch}>
             <Pills<ProgressView>
               label="Show"
               items={[
                 { value: 'activity', label: 'Activity' },
                 { value: 'learning', label: 'Learning' },
+                { value: 'board', label: 'Star Students' },
               ]}
               value={view}
               onChange={(v) => navigate(progressPath(v), { replace: true })}
@@ -82,10 +88,14 @@ export function ProgressLeft({ live, query }: PageProps) {
       </div>
       <Sub>
         {sectionName}
-        {progress && (view === 'activity' ? ` · ${weekLabel(progress.week.from)}` : ' · from each Student’s last 20 answers')}
+        {view === 'board'
+          ? board && ` · this week (${boardWeek(board.week)})`
+          : progress && (view === 'activity' ? ` · ${weekLabel(progress.week.from)}` : ' · from each Student’s last 20 answers')}
       </Sub>
 
-      {!progress ? (
+      {view === 'board' && progress && progress.registered > 0 ? (
+        <StarBoardLeft />
+      ) : !progress ? (
         <LoadState loading={loading} error={error} retry={retry} />
       ) : progress.registered === 0 ? (
         <EmptyLine action={<Btn variant="primary" onClick={() => navigate(studentsPath())}>My Students</Btn>}>
@@ -356,7 +366,14 @@ function StudyDaysChart({ studyDays }: { studyDays: SectionProgress['week']['stu
 // ---------- Right page ----------
 
 export function ProgressRight({ query }: PageProps) {
-  return progressViewOf(query) === 'learning' ? <EachStudent /> : <ReviewPacks />
+  const view = progressViewOf(query)
+  if (view === 'board')
+    return (
+      <PageBody side="R">
+        <StarBoardRight />
+      </PageBody>
+    )
+  return view === 'learning' ? <EachStudent /> : <ReviewPacks />
 }
 
 function ReviewPacks() {

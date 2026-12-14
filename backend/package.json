@@ -20,6 +20,7 @@
     "test-game-rounds": "tsx src/scripts/testGameRounds.ts",
     "test-stats": "tsx src/scripts/testStats.ts",
     "test-reports": "tsx src/scripts/testReports.ts",
+    "test-board": "tsx src/scripts/testBoard.ts",
     "test-lesson-archive": "tsx src/scripts/testLessonArchive.ts",
     "test-lesson-files": "tsx src/scripts/testLessonFiles.ts",
     "test-competencies": "tsx src/scripts/testCompetencies.ts",

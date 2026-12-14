@@ -317,6 +317,30 @@ export interface AssignInput {
 
 // ---------- Calls ----------
 
+/** A Student on the Teacher's Star Students board (GET /api/sections/:id/board, step 6). */
+export interface BoardStudent {
+  studentId: string
+  /** Shown form, e.g. "2026-0144". */
+  schoolId: string
+  name: string | null
+  buddy: string | null
+}
+
+/** GET /api/sections/:id/board: this week (resets Monday), all time (never resets) and the ribbons. */
+export interface SectionBoard {
+  /** true = the Students see "Back soon!" instead of the board. */
+  hidden: boolean
+  /** "2026-12-14" to "2026-12-20" (Monday to Sunday, Philippine time). */
+  week: { from: string; to: string }
+  /** Everyone who played this week, most XP first (ties share a rank). */
+  ranks: (BoardStudent & { rank: number; xp: number; rounds: number; lastWeekXp: number })[]
+  notPlayed: BoardStudent[]
+  /** Every Student, all XP ever, most first; rank null = never played. */
+  allTime: (BoardStudent & { rank: number | null; xp: number; level: number; ribbons: number })[]
+  leading: { top: (BoardStudent & { place: number; xp: number })[]; improved: (BoardStudent & { rise: number })[] }
+  lastWeek: { from: string; to: string; top: (BoardStudent & { place: number })[]; improved: BoardStudent[] }
+}
+
 const enc = encodeURIComponent
 
 export const sectionsApi = {
@@ -353,6 +377,11 @@ export const sectionsApi = {
   levels: (studentId: string) => api<StudentLevelsAnswer>(`/api/students/${enc(studentId)}/levels`),
   /** The section's mastery, study days and review packs (Home and Progress). */
   progress: (sectionId: string) => api<SectionProgress>(`/api/sections/${enc(sectionId)}/progress`),
+  /** The Star Students board: this week, all time and the ribbons (step 6). */
+  board: (sectionId: string) => api<SectionBoard>(`/api/sections/${enc(sectionId)}/board`),
+  /** The Show to Students switch. */
+  setBoardHidden: (sectionId: string, hidden: boolean) =>
+    api<{ hidden: boolean }>(`/api/sections/${enc(sectionId)}/board`, { method: 'PATCH', body: { hidden } }),
 }
 
 /** React Query keys. */
@@ -363,4 +392,5 @@ export const sectionKeys = {
   removed: (sectionId: string) => ['sections', sectionId, 'removed'] as const,
   studentLevels: (studentId: string) => ['teacher', 'student-levels', studentId] as const,
   progress: (sectionId: string) => ['teacher', 'section-progress', sectionId] as const,
+  board: (sectionId: string) => ['teacher', 'section-board', sectionId] as const,
 }

@@ -4,6 +4,7 @@
 //   POST /api/student/rounds  one finished round → { round, progress }
 //   POST /api/student/wheel   today's Prize Wheel spin → { slice, stars, progress }
 //   GET  /api/student/stats   My Room Stats: progress, best streak, this week, totals, stickers
+//   GET  /api/student/board   the Star Students board of the Student's section (step 6)
 // The backend decides XP, stars, the streak and the level (src/games/, rule-based,
 // not AI). Only right / tries / ms / helped of each answer come from the browser.
 // The Teacher Preview never calls these, so it never saves anything.
@@ -15,6 +16,8 @@ import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { gameErrors, GAMES, saveRound, spinWheel, studentGames } from "../store/gameStore";
 import { studentStats } from "../store/statsStore";
+import { sectionOfStudent, studentBoard } from "../store/starBoardStore";
+import { boardInLobby } from "../lobby/lobbyKick";
 
 export const studentGamesRouter = Router();
 
@@ -67,6 +70,11 @@ studentGamesRouter.get("/api/student/stats", requireStudent, async (req, res) =>
   res.json(await studentStats(currentStudentId(req)));
 });
 
+// The Star Students board: top 10 ranks public, the Student's own rank only for them.
+studentGamesRouter.get("/api/student/board", requireStudent, async (req, res) => {
+  res.json(await studentBoard(currentStudentId(req)));
+});
+
 studentGamesRouter.post("/api/student/rounds", requireStudent, roundLimit, async (req, res) => {
   const parsed = RoundBody.safeParse(req.body ?? {});
   if (!parsed.success) throw gameErrors.badRound();
@@ -78,6 +86,10 @@ studentGamesRouter.post("/api/student/rounds", requireStudent, roundLimit, async
   });
   console.log(`[rounds] saved (${body.game}, ${body.answers.length} answers)`);
   res.json(answer);
+  // The class's Star Students board moves live. Never fails the round.
+  sectionOfStudent(currentStudentId(req))
+    .then((sectionId) => sectionId && boardInLobby(sectionId))
+    .catch(() => console.warn("[board] could not tell the Lobby (database?)"));
 });
 
 // 20 tries per 15 minutes per Student (one real spin a day; the rest answer the same spin).

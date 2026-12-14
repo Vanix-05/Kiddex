@@ -214,6 +214,19 @@ export const theme = {
     lobbyXpStripe: '#7DBB6C',
     lobbyKeyEdge: '#C8B39C', // bottom edge of a keyboard key
 
+    // Star Students board (step 6): the Lobby card and the Teacher's Progress view.
+    boardGold: '#F6C453', // 1st place dot and pin (dark brown number 8.4:1)
+    boardSilver: '#DFE3EA', // 2nd place
+    boardBronze: '#E7A774', // 3rd place
+    boardPaper: '#FFFBF4', // pinned notes and rows
+    boardPaperGold: '#FFF1C6', // 1st place's note
+    boardFrame: '#A8743F', // the cork board's wooden frame
+    boardPin: '#D4493A', // red pins
+    boardYou: '#FFF1E2', // the Student's own row
+    boardRibbonBg: '#F9EAD2', // last week's ribbons strip, table header
+    boardRowLine: '#E6D3BD', // row borders
+    boardLive: '#3F9A57', // the "Live" dot
+
     // Mini games (src/games). Quiz Show is purple, Match Up is teal, Fill the Blank is green, Tumbang Lata is orange.
     gameQuiz: '#7F74D6', // chip square, board frame, podium
     gameQuizEdge: '#5D53B0',

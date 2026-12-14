@@ -3,12 +3,11 @@ import type { LobbyIconName } from './icons'
 import styles from './ui.module.css'
 
 /** Everything that isn't built yet. Each has its own icon. */
-export type SoonKind = 'allGames' | 'mission' | 'stars'
+export type SoonKind = 'allGames' | 'mission'
 
 const SOON: Record<SoonKind, { title: string; icon: LobbyIconName; tint: string; text: string }> = {
   allGames: { title: 'All games', icon: 'pad', tint: '--color-info-bg', text: 'The games page is coming soon.' },
   mission: { title: 'Mission games', icon: 'pad', tint: '--color-info-bg', text: 'The mission games are coming soon.' },
-  stars: { title: 'Star Students', icon: 'medal', tint: '--color-tint-peach', text: 'The Star Students board is coming soon.' },
 }
 
 export function ComingSoonCard({ kind, onClose }: { kind: SoonKind; onClose: () => void }) {

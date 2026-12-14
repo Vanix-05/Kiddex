@@ -11,6 +11,8 @@ import { ActionButton } from './ui/ActionButton'
 import { BoardCard } from './ui/BoardCard'
 import { BuddyCard } from './ui/BuddyCard'
 import { ComingSoonCard, type SoonKind } from './ui/ComingSoonCard'
+import { StarBoardCard, TeacherBoardCard } from './board/StarBoardCard'
+import type { StarBoard } from './board/starBoard'
 import { DoorCard } from './ui/DoorCard'
 import type { LobbySpot } from '../../games/allGames/pageMemory'
 import { HowToPlayCard } from './ui/HowToPlayCard'
@@ -40,7 +42,7 @@ import { onViewportChange } from '../../hooks/viewportChange'
 import type { IslandLandmarkId } from './game/islandMapData'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
+  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
   /** My Room opened from the Star Shop sign: starts in the shop. */
   | { type: 'myRoom'; shop: true }
   /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
@@ -84,6 +86,8 @@ export interface LobbyViewer {
   island: string
   /** Back to planner. */
   onBack: () => void
+  /** The Star Students cork board: opens Progress → Star Students. */
+  onBoard?: () => void
 }
 
 /**
@@ -117,6 +121,7 @@ export function MainLobby({
   onReady,
   live,
   sampleStats,
+  sampleBoard,
 }: {
   /** The logged-in Student and their buddy (not in the Teacher's view). */
   student?: LobbyStudent
@@ -148,8 +153,8 @@ export function MainLobby({
   onBuilding?: (id: IslandLandmarkId) => void
   /** Back from a mini game: start at that game's corner (the dev Lobby can start at any zone, e.g. ?at=shop). */
   startAt?: ZoneId
-  /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). */
-  startIn?: 'island' | 'dressUp'
+  /** Back from the Health Center: open the island map, or My Room's Dress Up (Try it on). The dev Lobby can open the Star Students board. */
+  startIn?: 'island' | 'dressUp' | 'stars'
   /** With startIn 'dressUp' from a building's "Try it on": Dress Up's back button goes back there. */
   dressUpBack?: { label: string; go: () => void }
   /** The classroom is on screen, or couldn't open (called once). */
@@ -158,6 +163,8 @@ export function MainLobby({
   live?: LiveWho
   /** The dev Lobby's sample My Room Stats (a Student's come from the server). */
   sampleStats?: StudentStats
+  /** The dev Lobby's sample Star Students board (a Student's comes from the server). */
+  sampleBoard?: StarBoard
 }) {
   const { mission, ollieLines, garden, wheel } = data
   const [settings, changeSettings] = useLobbySettings()
@@ -168,6 +175,7 @@ export function MainLobby({
   // How to play opens by itself for a Student (once per session), never for the Teacher.
   const [card, setCard] = useState<Card | null>(() => {
     if (startIn === 'island') return { type: 'island' }
+    if (startIn === 'stars') return { type: 'stars' }
     if (startIn === 'dressUp' && student && !viewer) return { type: 'myRoom', dressUp: true }
     return viewer || howToSeen() ? null : { type: 'howto' }
   })
@@ -320,7 +328,7 @@ export function MainLobby({
         tapZone: (id) => {
           if (id === 'ollie') setCard({ type: 'mission' })
           else if (id === 'board') setCard({ type: 'board' })
-          else if (id === 'stars') setCard({ type: 'soon', kind: 'stars' })
+          else if (id === 'stars') setCard({ type: 'stars' })
           else if (id === 'stage') {
             // Spinning is for Students.
             if (viewOnlyRef.current) setToast({ text: 'Students spin the Prize Wheel after their mission', id: ++toasts })
@@ -649,6 +657,12 @@ export function MainLobby({
             />
           )}
           {card?.type === 'soon' && <ComingSoonCard kind={card.kind} onClose={close} />}
+          {card?.type === 'stars' &&
+            (viewer ? (
+              <TeacherBoardCard onOpen={viewer.onBoard} onClose={close} />
+            ) : (
+              <StarBoardCard sample={sampleBoard} myName={student?.name ?? ''} teacher={mission.teacher} live={liveStatus === 'live'} onClose={close} />
+            ))}
           {buddyCardOf && (
             <BuddyCard
               classmate={buddyCardOf}

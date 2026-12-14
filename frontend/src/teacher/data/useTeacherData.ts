@@ -18,6 +18,7 @@ import {
   sectionKeys,
   sectionsApi,
   type AssignInput,
+  type SectionBoard,
   type ServerAssignment,
   type ServerRemovedStudent,
   type ServerSection,
@@ -345,6 +346,50 @@ export function useSectionProgress() {
     loading: !!sectionId && query.isPending,
     error: query.data ? null : query.error,
     retry,
+  }
+}
+
+/** How often the Star Students view asks again (the board moves as Students play). */
+const BOARD_POLL_MS = 30_000
+
+/**
+ * The open section's Star Students board (Progress → Star Students, step 6), asked again
+ * every 30 seconds while it's on screen. setHidden is the Show to Students switch: it
+ * changes on screen at once and goes back if the server says no.
+ */
+export function useSectionBoard() {
+  const { active } = useSection()
+  const sectionId = active?.id ?? ''
+  const queryClient = useQueryClient()
+  const key = sectionKeys.board(sectionId)
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => sectionsApi.board(sectionId),
+    enabled: !!sectionId,
+    refetchInterval: BOARD_POLL_MS,
+    refetchOnWindowFocus: 'always',
+  })
+  const retry = useCallback(() => void query.refetch(), [query])
+  const setHidden = useCallback(
+    async (hidden: boolean) => {
+      const before = queryClient.getQueryData<SectionBoard>(key)
+      if (before) queryClient.setQueryData<SectionBoard>(key, { ...before, hidden })
+      try {
+        await sectionsApi.setBoardHidden(sectionId, hidden)
+      } catch (err) {
+        if (before) queryClient.setQueryData<SectionBoard>(key, before)
+        throw err
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, sectionId],
+  )
+  return {
+    board: query.data,
+    loading: !!sectionId && query.isPending,
+    error: query.data ? null : query.error,
+    retry,
+    setHidden,
   }
 }
 

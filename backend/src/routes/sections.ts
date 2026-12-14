@@ -11,6 +11,8 @@
 //   DELETE /api/students/:studentId            { schoolId } Delete forever (removed Students only) → { ok: true }
 //   GET  /api/students/:studentId/levels       the Student's level per topic and why (step 8), and mastery (step 9)
 //   GET  /api/sections/:sectionId/progress     the section's mastery, study days and review packs (step 9)
+//   GET  /api/sections/:sectionId/board        the Star Students board: this week, all time, ribbons (step 6)
+//   PATCH /api/sections/:sectionId/board       { hidden } the Show to Students switch → { hidden }
 // A Teacher only ever sees their own: another Teacher's section is 404 SECTION_NOT_FOUND.
 // Students have NO names. Only counts are logged, never School IDs or codes.
 import { Router } from "express";
@@ -20,6 +22,8 @@ import { MAX_GRADE, MAX_ISLAND_NAME, MAX_SECTION_NAME, MAX_STUDENTS_PER_SECTION,
 import { sectionErrors } from "../sections/sectionErrors";
 import { studentLevels } from "../store/levelStore";
 import { sectionProgress } from "../store/reportStore";
+import { setBoardHidden, teacherBoard } from "../store/starBoardStore";
+import { boardInLobby } from "../lobby/lobbyKick";
 import {
   addStudents,
   createSection,
@@ -94,6 +98,21 @@ sectionsRouter.get("/api/sections/:sectionId/students", async (req, res) => {
 // count. Another Teacher's section: 404 SECTION_NOT_FOUND.
 sectionsRouter.get("/api/sections/:sectionId/progress", async (req, res) => {
   res.json(await sectionProgress(currentTeacherId(req), req.params.sectionId));
+});
+
+// The Star Students board (step 6). Rule-based, not AI. Another Teacher's section: 404.
+sectionsRouter.get("/api/sections/:sectionId/board", async (req, res) => {
+  res.json(await teacherBoard(currentTeacherId(req), req.params.sectionId));
+});
+
+const BoardSwitchSchema = z.object({ hidden: z.boolean({ error: "Please send hidden: true or false." }) }).strict();
+
+sectionsRouter.patch("/api/sections/:sectionId/board", async (req, res) => {
+  const { hidden } = parse(BoardSwitchSchema, req.body);
+  const answer = await setBoardHidden(currentTeacherId(req), req.params.sectionId, hidden);
+  boardInLobby(req.params.sectionId);
+  console.log(`[board] ${hidden ? "hidden from" : "shown to"} Students`);
+  res.json(answer);
 });
 
 // A new one-time code for one of my Students. Never logs the School ID or the code.
