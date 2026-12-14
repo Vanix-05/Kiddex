@@ -35,7 +35,6 @@ import {
   onDoorMat,
   SEATS,
   STAGE,
-  STAR_BOARD,
   START,
   TEACHER_DESK,
   TEACHER_DESK_H,
@@ -152,9 +151,8 @@ export { isWalkKey } from './walkKeys'
 const SPOT_LABELS: Record<SpotId, string> = {
   ollie: 'Talk to Ollie',
   board: 'Read the board',
-  stars: 'Star Students',
   shop: 'Open Star Shop',
-  stage: 'Prize Wheel',
+  stage: 'Star Students',
   match: 'Class Garden',
   door: 'Go outside',
 }
@@ -246,7 +244,6 @@ export class LobbyGame {
   private teacherOllie: Walker | null = null
   private furniture: Furniture | null = null
   private news: ZoneNews = {}
-  private wheelSpin = 0
   private marker: Graphics | null = null
   private markerAge = 0
 
@@ -559,20 +556,16 @@ export class LobbyGame {
     this.depthDirty = true
   }
 
-  /** The Star Students board hangs on the left wall (diagonal view only): tapping it walks there. */
+  /** The Star Students board on the Quiz Stage: tapping it walks there and opens the board. */
   private addStarBoardTap() {
-    const { layers, proj } = this
-    if (!layers || !proj.diag) return
-    const { y0, y1, z0, z1 } = STAR_BOARD
-    const tap = new Container()
-    tap.hitArea = new Polygon([...proj.P(0, y1, z0), ...proj.P(0, y0, z0), ...proj.P(0, y0, z1), ...proj.P(0, y1, z1)])
-    tap.eventMode = 'static'
-    tap.cursor = 'pointer'
-    tap.on('pointertap', (e) => {
+    const stand = this.furniture?.starStand
+    if (!stand) return
+    stand.eventMode = 'static'
+    stand.cursor = 'pointer'
+    stand.on('pointertap', (e) => {
       e.stopPropagation()
-      if (this.inputEnabled) this.walkTo(STAR_BOARD.spot, () => this.events.tapZone('stars'))
+      if (this.inputEnabled) this.walkTo(ZONES.stage.spot, () => this.events.tapZone('stage'))
     })
-    layers.walls.addChild(tap)
   }
 
   /** The Teacher's view: tapping the Teacher's Desk sends Ollie back up onto it. */
@@ -634,14 +627,9 @@ export class LobbyGame {
     this.options.lessMotion = options.lessMotion
   }
 
-  /** Which places have something new (React works it out from the mission and the wheel). */
+  /** Which places have something new (React works it out from the mission). */
   setNews(news: ZoneNews) {
     this.news = { ...news }
-  }
-
-  /** The Prize Wheel's slices spin fast for a moment (the card shows the real spin). */
-  spinWheel(seconds: number) {
-    this.wheelSpin = seconds
   }
 
   /** The Class Garden grew: redraw the room with the new stage. */
@@ -1080,8 +1068,6 @@ export class LobbyGame {
       }
     }
     for (const spot of ACTION_SPOTS) {
-      // The Star Students board hangs on the left wall, which only stands in the diagonal view.
-      if (spot.id === 'stars' && !this.proj.diag) continue
       const d = Math.hypot(spot.x - me.x, spot.y - me.y)
       if (d < spot.r && d < bestDist) {
         bestDist = d
@@ -1153,15 +1139,6 @@ export class LobbyGame {
       if (this.ollie && this.ollieTexture) {
         this.ollie.scale.y = (OLLIE_HEIGHT / this.ollieTexture.height) * (1 + Math.sin(this.time * 2.4) * 0.015)
       }
-    }
-
-    // The Prize Wheel turns slowly when a spin is ready, fast while spinning.
-    const wheel = this.furniture?.wheel
-    if (wheel) {
-      if (this.wheelSpin > 0) {
-        this.wheelSpin = Math.max(0, this.wheelSpin - dt)
-        wheel.rotation += dt * (2 + this.wheelSpin * 6)
-      } else if (!still && this.news.stage) wheel.rotation += dt * 0.6
     }
 
     if (this.happyLeft > 0) {
@@ -1325,8 +1302,8 @@ export class LobbyGame {
       const close = Math.hypot(me.x - spot.x, me.y - spot.y) < LABEL_NEAR
       // Ollie's bubble always shows: he is the guide.
       const labelOn = id === 'ollie' || news || close
-      // Straight view: the Prize Wheel's label hangs under the front of the stage (tail up),
-      // because above the wheel it would cover the banner on the back wall.
+      // Straight view: the Star Students board's label hangs under the front of the stage (tail up),
+      // because above the board it would cover the banner on the back wall.
       const below = id === 'stage' && !proj.diag
       const [lx, ly] = below ? camera.toScreen(...proj.P(at.x, STAGE.y1 + 0.3, 0)) : [sx, sy]
       if (label) {

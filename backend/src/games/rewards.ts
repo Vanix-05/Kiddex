@@ -45,6 +45,10 @@ export function missionMaxXp(games: readonly { game: GameId; cards: number }[]):
   return games.reduce((sum, { game, cards }) => sum + xpFor(Math.min(ROUND_SIZE[game], cards)), 0);
 }
 
-/** Stars the Student can spend: game stars + Prize Wheel stars − what they spent. */
+/**
+ * Stars the Student can spend: game stars + Prize Wheel stars − what they spent.
+ * The Prize Wheel was removed (2026-12-14): no new wheel stars, but the ones
+ * Students already won stay theirs to spend.
+ */
 export const starsLeft = (s: { stars: number; wheelStars: number; starsSpent: number }) =>
   Math.max(0, s.stars + s.wheelStars - s.starsSpent);

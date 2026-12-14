@@ -20,7 +20,7 @@ export function ollieLines(mission: string | null): string[] {
   return [
     'Hoo! Tap me for today’s mission!',
     ...(mission ? [`Don’t forget: ${mission}!`] : []),
-    'Finish your mission to spin the Prize Wheel!',
+    'Play lessons to shine on the Star Students board!',
     'Be kind to your classmates!',
   ]
 }

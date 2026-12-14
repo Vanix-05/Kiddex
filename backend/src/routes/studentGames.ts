@@ -2,7 +2,6 @@
 // Student only ever sees their own section's assignments and their own rounds.
 //   GET  /api/student/games   → { progress, levels, lessons, mission }
 //   POST /api/student/rounds  one finished round → { round, progress }
-//   POST /api/student/wheel   today's Prize Wheel spin → { slice, stars, progress }
 //   GET  /api/student/stats   My Room Stats: progress, best streak, this week, totals, stickers
 //   GET  /api/student/board   the Star Students board of the Student's section (step 6)
 // The backend decides XP, stars, the streak and the level (src/games/, rule-based,
@@ -14,7 +13,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { tooManyTries } from "../auth/authErrors";
 import { currentStudentId, requireStudent } from "../auth/requireStudent";
-import { gameErrors, GAMES, saveRound, spinWheel, studentGames } from "../store/gameStore";
+import { gameErrors, GAMES, saveRound, studentGames } from "../store/gameStore";
 import { studentStats } from "../store/statsStore";
 import { sectionOfStudent, studentBoard } from "../store/starBoardStore";
 import { boardInLobby } from "../lobby/lobbyKick";
@@ -90,20 +89,4 @@ studentGamesRouter.post("/api/student/rounds", requireStudent, roundLimit, async
   sectionOfStudent(currentStudentId(req))
     .then((sectionId) => sectionId && boardInLobby(sectionId))
     .catch(() => console.warn("[board] could not tell the Lobby (database?)"));
-});
-
-// 20 tries per 15 minutes per Student (one real spin a day; the rest answer the same spin).
-const wheelLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  keyGenerator: (req) => currentStudentId(req),
-  handler: (_req, _res, next) => next(tooManyTries()),
-});
-
-studentGamesRouter.post("/api/student/wheel", requireStudent, wheelLimit, async (req, res) => {
-  const answer = await spinWheel(currentStudentId(req));
-  console.log(`[wheel] spun (${answer.stars} stars)`);
-  res.json(answer);
 });

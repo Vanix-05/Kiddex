@@ -352,7 +352,7 @@ export const ISLAND_LANDMARKS: readonly IslandLandmark[] = [
     labelY: 294,
     hitRadius: 100,
     focusTitle: 'Your Section Classroom',
-    topics: ['Ollie & Today’s Mission', 'Classmates', 'Prize Wheel', 'Class Garden'],
+    topics: ['Ollie & Today’s Mission', 'Classmates', 'Star Students', 'Class Garden'],
     comingSoon: false,
     actionKind: 'classroom',
     actionLabel: 'Enter Classroom',

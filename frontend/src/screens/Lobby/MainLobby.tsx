@@ -6,7 +6,6 @@ import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, 
 import { ZONE_IDS } from './game/room'
 import type { LobbyData } from './lobbyData'
 import { GardenCard } from './ui/GardenCard'
-import { PrizeWheelCard, type WheelState } from './ui/PrizeWheelCard'
 import { ActionButton } from './ui/ActionButton'
 import { BoardCard } from './ui/BoardCard'
 import { BuddyCard } from './ui/BuddyCard'
@@ -42,7 +41,7 @@ import { onViewportChange } from '../../hooks/viewportChange'
 import type { IslandLandmarkId } from './game/islandMapData'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'wheel' | 'garden' | 'shop' | 'myRoom' }
+  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'garden' | 'shop' | 'myRoom' }
   /** My Room opened from the Star Shop sign: starts in the shop. */
   | { type: 'myRoom'; shop: true }
   /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
@@ -56,7 +55,8 @@ const ZONE_UI: Record<ZoneId, { name: string; sub?: string; icon: LobbyIconName;
   ollie: { name: 'Ollie', icon: 'owl' },
   // The corners don't start games (every game is in All games): each one does its own small thing.
   shop: { name: 'Star Shop', sub: 'Now in Locker!', icon: 'star', tint: '--color-tint-peach' },
-  stage: { name: 'Prize Wheel', icon: 'wheel', tint: '--color-tint-lavender' },
+  // stage = the Star Students board on the Quiz Stage (was the Prize Wheel, removed 2026-12-14).
+  stage: { name: 'Star Students', icon: 'medal', tint: '--color-tint-lavender' },
   match: { name: 'Class Garden', icon: 'sprout', tint: '--color-tint-mint' },
   door: { name: 'Outside', sub: 'To the island', icon: 'palm' },
 }
@@ -118,7 +118,6 @@ export function MainLobby({
   onAllGames,
   onSaveLook,
   onBuy,
-  onSpin,
   onSaveRoom,
   onShowName,
   onBuilding,
@@ -135,7 +134,7 @@ export function MainLobby({
   /**
    * The Teacher's view-only visit: the Teacher is Ollie (with their name tag),
    * starting on the Teacher's Desk. No kid or buddy, and nothing only for
-   * Students (emotes, sit, pet, the Prize Wheel spin, All games, My Room,
+   * Students (emotes, sit, pet, All games, My Room,
    * the door). Settings has no Log out. Students never see the Teacher.
    */
   viewer?: LobbyViewer
@@ -150,8 +149,6 @@ export function MainLobby({
   onSaveLook?: (look: Look) => void
   /** Star Shop's Buy (waits for the server). Unset = the dev page. */
   onBuy?: (id: string) => Promise<void>
-  /** Today's Prize Wheel spin: the server picks the slice; show() puts the new stars on screen. Unset = the dev page. */
-  onSpin?: () => Promise<{ slice: number; show: () => void }>
   /** My Room Decorate's layout (saved on the server). Unset = this browser only. */
   onSaveRoom?: (placed: PlacedFurniture[]) => void
   /** My Room's "Show in Lobby" switch: classmates see the Student's name, or not. */
@@ -174,7 +171,7 @@ export function MainLobby({
   /** The dev Lobby's sample Star Students board (a Student's comes from the server). */
   sampleBoard?: StarBoard
 }) {
-  const { mission, ollieLines, garden, wheel } = data
+  const { mission, ollieLines, garden } = data
   const [settings, changeSettings] = useLobbySettings()
 
   const hostRef = useRef<HTMLDivElement>(null)
@@ -203,9 +200,6 @@ export function MainLobby({
   const [ollieLine, setOllieLine] = useState(0)
   const [scale, setScale] = useState(hudScale)
   const [fps] = useState(showFps)
-  // Today's spin: the server's (data.spunToday), or the dev page's (kept on this page only).
-  const [devSpun, setDevSpun] = useState<number | null>(null)
-  const spunSlice = data.spunToday ?? devSpun
 
   // Real classmates (the live Lobby). The game sends the Student's spot and emotes through liveRef.
   const liveClassmates = useLiveClassmates(live ?? null, game)
@@ -268,16 +262,15 @@ export function MainLobby({
     if (teacherName) setToast({ text: `${teacherName} came into the classroom!`, id: -2 })
   }
 
-  // Finishing Ollie's mission earns one spin a day, and waters the Class Garden.
+  // Finishing Ollie's mission waters the Class Garden.
   // The Teacher's view shows the section's garden as it is, and no news (they only look).
   const viewOnly = !!viewer
   const missionDone = !viewOnly && mission.state === 'complete'
-  const wheelState: WheelState = !missionDone ? 'locked' : spunSlice != null ? 'used' : 'ready'
   const gardenDone = Math.min(garden.goal, garden.done + (missionDone ? 1 : 0))
   const gardenStage = gardenDone >= garden.goal ? 4 : Math.min(3, Math.floor((gardenDone / garden.goal) * 4))
   const news: ZoneNews = useMemo(
-    () => (viewOnly ? {} : { ollie: mission.state === 'open', stage: wheelState === 'ready' }),
-    [viewOnly, mission.state, wheelState],
+    () => (viewOnly ? {} : { ollie: mission.state === 'open' }),
+    [viewOnly, mission.state],
   )
   const gardenRef = useRef(gardenStage)
   // Fixed for the game's life (it is made once).
@@ -341,12 +334,8 @@ export function MainLobby({
         tapZone: (id) => {
           if (id === 'ollie') setCard({ type: 'mission' })
           else if (id === 'board') setCard({ type: 'board' })
-          else if (id === 'stars') setCard({ type: 'stars' })
-          else if (id === 'stage') {
-            // Spinning is for Students.
-            if (viewOnlyRef.current) setToast({ text: 'Students spin the Prize Wheel after their mission', id: ++toasts })
-            else setCard({ type: 'wheel' })
-          }
+          // The Star Students board stands on the Quiz Stage (zone id 'stage').
+          else if (id === 'stars' || id === 'stage') setCard({ type: 'stars' })
           else if (id === 'match') setCard({ type: 'garden' })
           // The Star Shop sign: the shop moved to My Room (the Teacher's view only says so).
           else if (id === 'shop') setCard({ type: 'shop' })
@@ -465,7 +454,7 @@ export function MainLobby({
                   </span>
                   <span>
                     <b>{zone.name}</b>
-                    {id === 'stage' && wheelState === 'ready' ? <small>Spin ready!</small> : zone.sub && <small>{zone.sub}</small>}
+                    {zone.sub && <small>{zone.sub}</small>}
                   </span>
                 </button>
               )
@@ -627,29 +616,6 @@ export function MainLobby({
             <MissionCard mission={mission} viewOnly={viewOnly} onPlay={startMission} onAllGames={() => allGames(null)} onClose={close} />
           )}
           {card?.type === 'board' && <BoardCard mission={mission} onClose={close} />}
-          {card?.type === 'wheel' && (
-            <PrizeWheelCard
-              state={wheelState}
-              prizes={wheel}
-              mission={mission}
-              lastPrize={spunSlice != null ? (wheel[spunSlice] ?? null) : null}
-              lessMotion={settings.motion === 'less'}
-              onSpin={
-                onSpin ??
-                // The dev page has no server: it picks here and keeps the spin on this page.
-                (async () => {
-                  const slice = Math.floor(Math.random() * wheel.length)
-                  return { slice, show: () => setDevSpun(slice) }
-                })
-              }
-              onSpinStart={() => game.spinWheel(3)}
-              onWin={(prize) => {
-                if (prize.stars > 0) game.cheer()
-              }}
-              onMission={() => setCard({ type: 'mission' })}
-              onClose={close}
-            />
-          )}
           {card?.type === 'garden' && <GardenCard garden={{ ...garden, done: gardenDone }} stage={gardenStage} section={section} onClose={close} />}
           {card?.type === 'myRoom' && student && (
             <MyRoomPanel

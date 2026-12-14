@@ -381,7 +381,7 @@
   pointer-events: none;
 }
 
-/* A label hanging under its place (the Prize Wheel in the Straight view): tail on top. */
+/* A label hanging under its place (the Star Students board in the Straight view): tail on top. */
 .zone[data-below='1']::after {
   top: -9px;
   bottom: auto;

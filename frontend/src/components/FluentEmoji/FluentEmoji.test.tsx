@@ -8,7 +8,6 @@ import {
   type FluentEmojiName,
 } from './fluentEmojiMap'
 import { EMOTES } from '../../screens/Lobby/game/emotes'
-import { WHEEL_PRIZES } from '../../screens/Lobby/prizeWheel'
 import { ITEMS, TABS } from '../../setup/customizeData'
 import { skillRows } from '../../setup/petData'
 
@@ -26,7 +25,8 @@ describe('FluentEmoji registry & rendering', () => {
   it('maps every standard Unicode emoji used across HUD, rewards, traits, and customization', () => {
     const uiChars = [
       ...EMOTES.filter((e) => e.emoji).map((e) => e.text),
-      ...WHEEL_PRIZES.map((p) => p.icon),
+      '⭐',
+      '🌟',
       ...TABS.you.map((t) => t.icon),
       ...TABS.buddy.map((t) => t.icon),
       ...ITEMS.youExtra.map((i) => i.icon).filter((i): i is string => Boolean(i)),

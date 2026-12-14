@@ -16,11 +16,11 @@ import {
   GARDEN,
   PLANT_SIZE,
   PLANTS,
-  WHEEL,
+  STAR_STAND,
   RD,
   RW,
   STAGE,
-  STAR_BOARD,
+  CORK_BOARD,
   STAR_SHOP,
   TEACHER_DESK,
 } from './room'
@@ -298,7 +298,7 @@ function decorateBackWall(wall: Container, U: number, text: RoomText) {
   g.rect(u0 + 52, -53, 10, 3).fill(0xffd34d)
   wallText(wall, text.hello, u0 + 16, -101, 21, 0xffffff, '600', 0)
   wallText(wall, text.today, u0 + 16, -81, 14, 0xffe59a, '500', 0)
-  wallText(wall, 'Finish your mission, then spin the wheel!', u0 + 16, -65, 12, 0xd9f0e3, '400', 0)
+  wallText(wall, 'Finish your mission, then check the Star Students!', u0 + 16, -65, 12, 0xd9f0e3, '400', 0)
   // A chalk sun.
   const sun = new Graphics()
   const sx = u0 + w - 34
@@ -321,7 +321,7 @@ function decorateBackWall(wall: Container, U: number, text: RoomText) {
   curtain(STAGE.x0 * U + 0.05 * U, 1)
   curtain(STAGE.x1 * U - 0.05 * U, -1)
   g.roundRect(STAGE.x0 * U, -WALL + 2, (STAGE.x1 - STAGE.x0) * U, 16, 4).fill(0xc9483c).stroke({ width: 2, color: OUTLINE })
-  // The banner hangs high, so the Prize Wheel stands under it.
+  // The banner hangs high, so the Star Students board stands under it.
   const mid = ((STAGE.x0 + STAGE.x1) / 2) * U
   g.roundRect(mid - 1.8 * U, -130, 3.6 * U, 26, 8).fill(0xfff3d6).stroke({ width: 2.5, color: OUTLINE })
   wallText(wall, text.banner, mid, -117, 15, 0x5b3a22)
@@ -344,9 +344,9 @@ function decorateLeftWall(wall: Container, U: number) {
   drawWindow(g, u(2.5), 1.6 * U, 62, 126)
   drawWindow(g, u(14.2), 1.6 * U, 58, 122)
 
-  // A cork board with pinned notes.
-  const b0 = u(STAR_BOARD.y1)
-  const bw = (STAR_BOARD.y1 - STAR_BOARD.y0) * U
+  // A cork board with pinned class notes (decoration: the Star Students board is on the Quiz Stage).
+  const b0 = u(CORK_BOARD.y1)
+  const bw = (CORK_BOARD.y1 - CORK_BOARD.y0) * U
   g.roundRect(b0, -128, bw, 64, 6).fill(0xd9a86c).stroke({ width: 2.5, color: OUTLINE })
   g.rect(b0 + 6, -122, bw - 12, 52).fill(0xe8c08a)
   for (const [x, y, color] of [
@@ -360,8 +360,6 @@ function decorateLeftWall(wall: Container, U: number) {
     g.rect(b0 + x, y, 26, 20).fill(color).stroke({ width: 1.5, color: OUTLINE })
     g.circle(b0 + x + 13, y + 2, 2.5).fill(0xef6f5e)
   }
-  g.roundRect(b0 + bw / 2 - 52, -142, 104, 20, 6).fill(0xfff3d6).stroke({ width: 2, color: OUTLINE })
-  wallText(wall, '★ Star Students', b0 + bw / 2, -132, 13, 0xc9762c)
 
   // ABC strip.
   const tiles = [0xffc9c4, 0xffe59a, 0xc9f0d9, 0xc9e7fa, 0xe4d6fa, 0xffd8b0]
@@ -412,8 +410,8 @@ export function drawFurniture(scene: Scene, gardenStage: number): Furniture {
   const shop = STAR_SHOP
   scene.add(drawStarShop(proj), shop.x0, shop.y0, shop.x1, shop.y1)
 
-  // Quiz Stage: the Prize Wheel on its stand. The wheel's slices turn (see LobbyGame).
-  const wheel = drawWheel(scene)
+  // Quiz Stage: the Star Students board on its easel (tapping it opens the board, see LobbyGame).
+  const starStand = drawStarStand(scene)
 
   // The Class Garden: a raised planter with the section's sampaguita, as big as the class has grown it.
   const gd = GARDEN
@@ -440,61 +438,105 @@ export function drawFurniture(scene: Scene, gardenStage: number): Furniture {
   for (const p of PLANTS) {
     prop(p.x, p.y, p.x + PLANT_SIZE, p.y + PLANT_SIZE, (g) => drawPlant(g, proj, p.x, p.y, p.big))
   }
-  return { wheel }
+  return { starStand }
 }
 
-/** What the room animates: the Prize Wheel's slices. */
+/** The room's tappable furniture. */
 export interface Furniture {
-  wheel: Container
+  /** The Star Students board on the Quiz Stage. */
+  starStand: Container
 }
 
-export const WHEEL_COLORS = [0xef6f5e, 0xffd34d, 0x7fc4ea, 0x7dbf7a, 0xc9b6f0, 0xf0a050, 0xff9fb4, 0x6fcfc0]
-const WHEEL_R = 36
-const WHEEL_Z = STAGE.h + 62
+const CORK = 0xe8c08a
+const FRAME = 0xb98050
+/** Ribbon colors for ranks 1, 2 and 3 (gold, silver, bronze). */
+const RIBBONS = [0xffc94d, 0xc9d3e0, 0xe0a070] as const
 
-/** The Prize Wheel standing at the back of the Quiz Stage. Returns the part that spins. */
-function drawWheel(scene: Scene): Container {
+/**
+ * The Star Students board standing at the back of the Quiz Stage: a wooden easel
+ * with a cork board, a "STAR STUDENTS" sign and a gold star on top. Three cards are
+ * pinned like a podium (1 in the middle, higher). Drawn facing the camera, so it reads
+ * the same in the diagonal and straight views. It shows no real names: tapping it
+ * opens the real board.
+ */
+function drawStarStand(scene: Scene): Container {
   const { proj } = scene
   const { P } = proj
-  const w = WHEEL
+  const s = STAR_STAND
   const view = new Container()
-  const stand = new Graphics()
-  // A purple base on the stage, and two legs up to the hub.
-  box(stand, proj, w.x - 0.55, w.y - 0.25, STAGE.h, 1.1, 0.5, 12, 0x9e85e0, { top: 0xbfaef0 })
-  const [hx, hy] = P(w.x, w.y, WHEEL_Z)
-  const [bx, by] = P(w.x, w.y, STAGE.h + 12)
-  stand.poly([bx - 22, by - 2, bx - 14, by - 2, hx - 2, hy, hx - 6, hy]).fill(0xb98050).stroke({ width: 2, color: OUTLINE, join: 'round' })
-  stand.poly([bx + 14, by - 2, bx + 22, by - 2, hx + 6, hy, hx + 2, hy]).fill(0xa86c3a).stroke({ width: 2, color: OUTLINE, join: 'round' })
-  // Rim with bulbs.
-  stand.circle(hx, hy, WHEEL_R + 9).fill(0xffc94d).stroke({ width: 2.5, color: OUTLINE })
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2
-    stand.circle(hx + Math.cos(a) * (WHEEL_R + 4.5), hy + Math.sin(a) * (WHEEL_R + 4.5), 2.6).fill(0xfff8e0)
+  const g = new Graphics()
+  view.addChild(g)
+  const line = { width: 2.2, color: OUTLINE, join: 'round' as const }
+
+  // It stands right on the stage floor.
+  const [bx, by] = P(s.x, s.y, STAGE.h)
+  const W = 150
+  const H = 76
+  // Straight view: a bit shorter, so the gold star stays under the section banner on the wall.
+  const top = by - (proj.diag ? 124 : 104)
+  const left = bx - W / 2
+  // Easel legs: two in front, splayed, and one behind.
+  g.poly([bx - 6, top + 10, bx + 6, top + 10, bx + 4, by - 2, bx - 4, by - 2]).fill(shade(FRAME, -0.18)).stroke(line)
+  g.poly([left + 14, top + 20, left + 26, top + 20, left + 18, by + 2, left + 6, by + 2]).fill(FRAME).stroke(line)
+  g.poly([left + W - 26, top + 20, left + W - 14, top + 20, left + W - 6, by + 2, left + W - 18, by + 2]).fill(FRAME).stroke(line)
+  // A ledge under the board.
+  g.roundRect(left - 6, top + 18 + H, W + 12, 8, 3).fill(shade(FRAME, 0.12)).stroke(line)
+
+  // The board: wooden frame, cork inside, with little cork dots.
+  g.roundRect(left, top + 16, W, H + 4, 6).fill(FRAME).stroke({ width: 2.5, color: OUTLINE })
+  g.rect(left + 6, top + 22, W - 12, H - 8).fill(CORK)
+  for (let i = 0; i < 26; i++) {
+    // Fixed spots (not scene.rnd, so the rest of the room keeps its look).
+    const dx = 10 + ((i * 37) % 23) / 23 * (W - 20)
+    const dy = 26 + ((i * 53) % 17) / 17 * (H - 16)
+    g.circle(left + dx, top + dy, 0.9).fill(shade(CORK, -0.16))
   }
-  view.addChild(stand)
 
-  const slices = new Graphics()
-  const n = WHEEL_COLORS.length
-  for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * Math.PI * 2
-    const a1 = ((i + 1) / n) * Math.PI * 2
-    slices.moveTo(0, 0).arc(0, 0, WHEEL_R, a0, a1).lineTo(0, 0).fill(WHEEL_COLORS[i]).stroke({ width: 1.6, color: OUTLINE, join: 'round' })
-    // A little star on every slice: every slice is a prize.
-    const am = (a0 + a1) / 2
-    slices.star(Math.cos(am) * WHEEL_R * 0.66, Math.sin(am) * WHEEL_R * 0.66, 5, 5, 2.4).fill(0xffffff)
+  // Three cards like a podium: 2 on the left, 1 in the middle (higher, gold), 3 on the right.
+  const card = (cx: number, cy: number, w: number, h: number, rank: 0 | 1 | 2, paper: number, tilt: number) => {
+    const c = new Graphics()
+    c.roundRect(-w / 2, -h / 2, w, h, 3).fill(paper).stroke({ width: 1.6, color: OUTLINE })
+    // A round photo: a face under a cap of hair.
+    const fy = -h / 2 + 12
+    c.circle(0, fy, 7).fill(0xf6d2b0).stroke({ width: 1.4, color: OUTLINE })
+    c.arc(0, fy, 7, Math.PI * 1.05, Math.PI * 1.95).fill([0x5b3a22, 0x3d2a1e, 0x7a4a2c][rank])
+    // Two lines: a name and the XP.
+    c.roundRect(-w / 2 + 5, fy + 11, w - 10, 3, 1.5).fill(shade(OUTLINE, 0.35))
+    c.roundRect(-w / 2 + 8, fy + 17, w - 16, 3, 1.5).fill(0xef9a4a)
+    // The rank ribbon in the top corner, and the pin.
+    c.circle(-w / 2 + 2, -h / 2 + 2, 5).fill(RIBBONS[rank]).stroke({ width: 1.4, color: OUTLINE })
+    c.circle(0, -h / 2 + 1, 2.4).fill(rank === 0 ? 0xffc94d : 0xef6f5e).stroke({ width: 1, color: OUTLINE })
+    c.position.set(cx, cy)
+    c.rotation = tilt
+    view.addChild(c)
   }
-  slices.position.set(hx, hy)
-  view.addChild(slices)
+  const midY = top + 16 + H / 2 + 4
+  card(bx - 44, midY + 4, 32, 44, 1, 0xffffff, -0.06)
+  card(bx + 44, midY + 5, 32, 44, 2, 0xffffff, 0.06)
+  card(bx, midY - 1, 36, 50, 0, 0xfff3c4, 0)
 
-  const top = new Graphics()
-  top.circle(hx, hy, 9).fill(0xfff3d6).stroke({ width: 2.2, color: OUTLINE })
-  top.star(hx, hy, 5, 6, 3).fill(0xffc94d)
-  // The pointer at the top.
-  top.poly([hx - 9, hy - WHEEL_R - 14, hx + 9, hy - WHEEL_R - 14, hx, hy - WHEEL_R + 4]).fill(0xef5a4b).stroke({ width: 2.2, color: OUTLINE, join: 'round' })
-  view.addChild(top)
+  // The sign on top, and a gold star above it.
+  const sign = new Graphics()
+  sign.roundRect(bx - 50, top - 2, 100, 20, 7).fill(0xfff3d6).stroke({ width: 2.2, color: OUTLINE })
+  sign.star(bx, top - 14, 5, 12, 5.5).fill(0xffc94d).stroke({ width: 2, color: OUTLINE, join: 'round' })
+  sign.star(bx - 1.5, top - 15.5, 5, 4, 1.8).fill(0xfff3c4)
+  view.addChild(sign)
+  const label = new Text({
+    text: 'STAR STUDENTS',
+    style: { fontFamily: 'Fredoka', fontWeight: '700', fontSize: 11, fill: 0xc9762c, letterSpacing: 0.6 },
+    resolution: 3,
+  })
+  label.anchor.set(0.5)
+  label.position.set(bx, top + 8)
+  view.addChild(label)
+  // Two tiny sparkles.
+  const sp = new Graphics()
+  sp.star(bx - 64, top + 2, 4, 4, 1.2).fill(0xffd34d)
+  sp.star(bx + 65, top + 6, 4, 3.4, 1).fill(0xffd34d)
+  view.addChild(sp)
 
-  scene.add(view, w.solid.x0, w.solid.y0, w.solid.x1, w.solid.y1)
-  return slices
+  scene.add(view, s.solid.x0, s.solid.y0, s.solid.x1, s.solid.y1)
+  return view
 }
 
 /** How the garden looks at each stage, 0 (just planted) to 4 (in bloom). */

@@ -239,9 +239,10 @@ model Student {
   // every star ever earned (the Teacher's reports show it).
   starsSpent  Int      @default(0)
   owned       String[] @default([]) // Star Shop items bought (SHOP_ITEMS ids). Never removed.
-  // Prize Wheel (src/games/wheel.ts): one spin per Philippine day, after that day's mission is
-  // complete. wheelStars = every star ever won on the wheel (kept apart from `stars`, which are
-  // game stars only: stickers and the Teacher's reports use those). Stars to spend = stars + wheelStars - starsSpent.
+  // Prize Wheel: REMOVED 2026-12-14 (no more spins). The columns stay so no data is lost:
+  // wheelStars = the stars Students already won on it, still theirs to spend (kept apart from
+  // `stars`, which are game stars only). Stars to spend = stars + wheelStars - starsSpent.
+  // wheelDay / wheelSlice are no longer read or written.
   wheelStars  Int      @default(0)
   wheelDay    String? // the Philippine day of the last spin, e.g. "2026-12-07"
   wheelSlice  Int? // the slice that spin landed on (0 to 7, WHEEL_STARS order)

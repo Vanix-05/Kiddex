@@ -17,7 +17,6 @@ export type LobbyIconName =
   | 'diagonal'
   | 'straight'
   | 'medal'
-  | 'wheel'
   | 'sprout'
   | 'paw'
 
@@ -77,17 +76,6 @@ const ICONS: Record<LobbyIconName, ReactNode> = {
     <g {...line}>
       <path d="M8 2.5l4 6 4-6" fill="#9fd0f0" />
       <circle cx="12" cy="15" r="6" fill="#ffd34d" />
-    </g>
-  ),
-  wheel: (
-    <g {...line}>
-      <circle cx="12" cy="12" r="9" fill="#ffd34d" />
-      <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />
-      <path d="M12 12L12 3A9 9 0 0118.4 5.6z" fill="#ef6f5e" />
-      <path d="M12 12L21 12A9 9 0 0118.4 18.4z" fill="#7fc4ea" />
-      <path d="M12 12L12 21A9 9 0 015.6 18.4z" fill="#7dbf7a" />
-      <path d="M12 12L3 12A9 9 0 015.6 5.6z" fill="#c9b6f0" />
-      <circle cx="12" cy="12" r="2.4" fill="#fff3d6" />
     </g>
   ),
   sprout: (
