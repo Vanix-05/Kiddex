@@ -175,6 +175,22 @@ async function databaseWalkthrough() {
     const b12 = await studentBoard(kids[12].id, now);
     check("Student board: s12 has 0 XP → no rank", !b12.hidden && b12.me.rank === null && b12.me.xp === 0);
 
+    check("Student board: this week has ranks → no last-week board", b11.lastWeekBoard === null);
+
+    // ---------- Monday, before anyone plays: last week's final board ----------
+    const monday = new Date("2026-12-20T17:00:00Z"); // Monday Dec 21, 1:00 AM PH: nobody has played this week
+    const m11 = await studentBoard(kids[11].id, monday);
+    if (m11.hidden) throw new Error("board hidden");
+    const lb = m11.lastWeekBoard;
+    check("Monday: this week is empty (top 0) and last week's final board is there", m11.top.length === 0 && lb !== null);
+    check("Monday: last week's top 10 ranked 1 to 10 with XP (120 … 30)", !!lb && same(lb.top.map((t) => t.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) && lb.top[0].xp === 120 && lb.top[9].xp === 30, JSON.stringify(lb?.top.map((t) => t.xp)));
+    check("Monday: the other 2 who played are listed without XP or rank", !!lb && lb.others.length === 2 && lb.others.every((o) => !("xp" in o) && !("rank" in o)));
+    check("Monday: s11 sees their own last-week rank 12 (only on their screen)", lb?.myRank === 12 && lb.others.filter((o) => o.me).length === 1);
+    check("Monday: s12 never played → no last-week rank, not on the last-week board", (await studentBoard(kids[12].id, monday)).hidden === false && ((await studentBoard(kids[12].id, monday)) as { lastWeekBoard: { myRank: number | null } }).lastWeekBoard.myRank === null);
+    check("Monday: no ids or School IDs on the last-week board", !JSON.stringify(lb).includes(kids[0].id) && !JSON.stringify(lb).includes(sid(0)));
+    const empty = await studentBoard(kids[0].id, new Date("2027-01-04T01:00:00Z"));
+    check("A Monday after a week with no rounds → no last-week board", !empty.hidden && empty.lastWeekBoard === null);
+
     // ---------- The Teacher's board ----------
     const t = await teacherBoard(teacher.id, section.id, now);
     check("Teacher board: 12 ranked this week, 1 not played, removed left out", t.ranks.length === 12 && t.notPlayed.length === 1);

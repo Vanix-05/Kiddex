@@ -36,6 +36,11 @@ export type StarBoard =
       /** Only the Student sees their own rank. rank null = not played this week. */
       me: { rank: number | null; xp: number; lastWeekXp: number; xpToTop: number | null }
       lastWeek: { top: (BoardKid & { place: number })[]; improved: BoardKid[] }
+      /**
+       * Last week's final board, only while nobody has played yet this week (Monday).
+       * Top 10 with XP, the rest A to Z, the Student's own last-week rank only to them.
+       */
+      lastWeekBoard: { top: (BoardKid & { rank: number; xp: number })[]; others: BoardKid[]; myRank: number | null } | null
     }
 
 export const BOARD_KEY = ['student', 'board'] as const

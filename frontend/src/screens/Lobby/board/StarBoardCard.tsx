@@ -26,7 +26,17 @@ const lookKey = (k: BoardKid) => JSON.stringify([k.avatar, k.look])
 /** Every kid's face on the board, drawn once per look. */
 function useFaces(board: Open | null) {
   const kids = useMemo(
-    () => (board ? [...board.top, ...board.others, ...board.notPlayed, ...board.lastWeek.top, ...board.lastWeek.improved] : []),
+    () =>
+      board
+        ? [
+            ...board.top,
+            ...board.others,
+            ...board.notPlayed,
+            ...board.lastWeek.top,
+            ...board.lastWeek.improved,
+            ...(board.lastWeekBoard ? [...board.lastWeekBoard.top, ...board.lastWeekBoard.others] : []),
+          ]
+        : [],
     [board],
   )
   const [faces, setFaces] = useState<Record<string, string>>({})
@@ -62,8 +72,22 @@ function Name({ k, myName }: { k: BoardKid; myName: string }) {
   return <b className={`${s.nm} ${k.name ? '' : s.hiddenName}`}>{k.name || 'Classmate'}</b>
 }
 
-function LastWeek({ board, face, myName, big = false }: { board: Open; face: (k: BoardKid) => string | undefined; myName: string; big?: boolean }) {
-  const { top, improved } = board.lastWeek
+function LastWeek({
+  board,
+  face,
+  myName,
+  big = false,
+  onlyImproved = false,
+}: {
+  board: Open
+  face: (k: BoardKid) => string | undefined
+  myName: string
+  big?: boolean
+  /** Last week's final board already shows the top 3 on its cork notes. */
+  onlyImproved?: boolean
+}) {
+  const top = onlyImproved ? [] : board.lastWeek.top
+  const { improved } = board.lastWeek
   if (top.length === 0 && improved.length === 0) return null
   return (
     <div className={`${s.lastWeek} ${big ? s.lastBig : ''}`}>
@@ -95,7 +119,7 @@ function LastWeek({ board, face, myName, big = false }: { board: Open; face: (k:
   )
 }
 
-function Head({ board, live, fresh }: { board: Open; live: boolean; fresh: boolean }) {
+function Head({ board, live, fresh, final = false }: { board: Open; live: boolean; fresh: boolean; final?: boolean }) {
   return (
     <header className={s.head}>
       <span className={s.badge}>
@@ -104,7 +128,7 @@ function Head({ board, live, fresh }: { board: Open; live: boolean; fresh: boole
       <div className={s.titles}>
         <h2 className={s.title}>Star Students</h2>
         <p className={s.when}>
-          {fresh ? 'New week!' : 'This week'} · {weekText(board.week)} · <span>XP from your lessons</span>
+          {fresh ? 'New week!' : 'This week'} · {weekText(board.week)} · <span>{final ? 'Last week’s final board' : 'XP from your lessons'}</span>
         </p>
       </div>
       {live && (
@@ -159,14 +183,53 @@ function You({ board, face, myName }: { board: Open; face: (k: BoardKid) => stri
   )
 }
 
-function Week({ board, live, myName, face }: { board: Open; live: boolean; myName: string; face: (k: BoardKid) => string | undefined }) {
-  const podium = board.top.slice(0, 3)
-  const rest = board.top.slice(3)
-  const others = board.others.filter((k) => !k.me)
-  const notPlayed = board.notPlayed.filter((k) => !k.me)
+/** Monday, before anyone plays: a fresh start, and where you finished last week (only you see it). */
+function FreshYou({ board, face, onClose }: { board: Open; face: (k: BoardKid) => string | undefined; onClose: () => void }) {
+  const myKid = board.notPlayed.find((k) => k.me)
+  const rank = board.lastWeekBoard?.myRank ?? null
+  const last = board.me.lastWeekXp
+  return (
+    <div className={`${s.you} ${s.youFresh}`}>
+      <Face url={myKid && face(myKid)} size="m" />
+      <div className={s.youText}>
+        <span className={s.youRank}>A fresh board!</span>
+        <span className={s.youXp}>{rank !== null ? 'Everyone starts at 0 XP. Can you beat last week?' : 'Everyone starts at 0 XP. This could be your week!'}</span>
+        {rank !== null && (
+          <span className={s.youRank}>
+            Last week: <b>#{rank}</b> · {last} XP <small>only you see this</small>
+          </span>
+        )}
+      </div>
+      <CardButton color="orange" primary onClick={onClose}>
+        Let’s play!
+      </CardButton>
+    </div>
+  )
+}
+
+function Week({
+  board,
+  live,
+  myName,
+  face,
+  onClose,
+}: {
+  board: Open
+  live: boolean
+  myName: string
+  face: (k: BoardKid) => string | undefined
+  onClose: () => void
+}) {
+  // Monday before anyone plays: last week's final board, so it isn't empty.
+  const final = board.top.length === 0 ? board.lastWeekBoard : null
+  const shown = final ?? board
+  const podium = shown.top.slice(0, 3)
+  const rest = shown.top.slice(3)
+  const others = shown.others.filter((k) => !k.me)
+  const notPlayed = final ? [] : board.notPlayed.filter((k) => !k.me)
   return (
     <>
-      <Head board={board} live={live} fresh={false} />
+      <Head board={board} live={live} fresh={!!final} final={!!final} />
       <div className={s.body}>
         <div className={s.left}>
           <div className={s.cork}>
@@ -184,8 +247,8 @@ function Week({ board, live, myName, face }: { board: Open; live: boolean; myNam
               )
             })}
           </div>
-          <You board={board} face={face} myName={myName} />
-          <LastWeek board={board} face={face} myName={myName} />
+          {final ? <FreshYou board={board} face={face} onClose={onClose} /> : <You board={board} face={face} myName={myName} />}
+          <LastWeek board={board} face={face} myName={myName} onlyImproved={!!final} />
         </div>
         <div className={s.right}>
           {rest.length > 0 && (
@@ -202,7 +265,7 @@ function Week({ board, live, myName, face }: { board: Open; live: boolean; myNam
           )}
           {others.length > 0 && (
             <>
-              <h3 className={s.groupTitle}>Also climbing this week</h3>
+              <h3 className={s.groupTitle}>{final ? 'Also played last week' : 'Also climbing this week'}</h3>
               <div className={s.chips}>
                 {others.map((k, i) => (
                   <span key={i} className={s.chip}>
@@ -329,10 +392,10 @@ export function StarBoardCard({
   return (
     <div className={s.wide}>
       <LobbyCard label="Star Students" onClose={onClose}>
-        {open.top.length === 0 ? (
+        {open.top.length === 0 && !open.lastWeekBoard ? (
           <Fresh board={open} live={live} myName={myName} face={face} onClose={onClose} />
         ) : (
-          <Week board={open} live={live} myName={myName} face={face} />
+          <Week board={open} live={live} myName={myName} face={face} onClose={onClose} />
         )}
       </LobbyCard>
     </div>

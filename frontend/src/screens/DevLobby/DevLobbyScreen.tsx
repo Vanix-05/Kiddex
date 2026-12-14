@@ -76,9 +76,9 @@ export function DevLobbyScreen() {
   const at = params.get('at')
   // &open=island|dressUp: open the island map or My Room's Dress Up (back from /dev/health-center).
   const open = params.get('open')
-  // &board=week|new|hidden: open the Star Students board with sample ranks.
+  // &board=week|new|first|hidden: open the Star Students board with sample ranks.
   const boardParam = params.get('board')
-  const board: SampleBoardMode | null = boardParam === 'week' || boardParam === 'new' || boardParam === 'hidden' ? boardParam : null
+  const board: SampleBoardMode | null = boardParam === 'week' || boardParam === 'new' || boardParam === 'first' || boardParam === 'hidden' ? boardParam : null
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
     return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', island: 'Sampaguita Island', onBack: () => navigate('/dev/lobby') }} data={data} />

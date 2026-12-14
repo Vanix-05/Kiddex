@@ -139,6 +139,11 @@
 .youXp { font-size: 14px; font-weight: 600; color: var(--color-text-muted); }
 .youXp em { font-style: normal; color: var(--color-ok-text); }
 .goal { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--color-text-muted); }
+.youFresh .youRank { color: var(--color-selected); }
+.youFresh { flex-wrap: wrap; }
+.youFresh .youRank + .youXp + .youRank { font-size: 16px; color: var(--color-text); }
+.youFresh .youRank + .youXp + .youRank b { font-size: 18px; }
+.youFresh > button { flex: 1 1 100%; }
 .goalBar { height: 10px; border-radius: 999px; background: var(--color-neutral-bg); border: 2px solid var(--color-card-border); overflow: hidden; }
 .goalBar i { display: block; height: 100%; background: var(--color-button-bg); }
 
@@ -247,6 +252,8 @@
   .nm { font-size: 14px; }
   .xp { font-size: 13px; }
   .you { margin-top: 8px; padding: 8px 10px; gap: 8px; }
+  .youFresh .youRank + .youXp + .youRank { font-size: 13px; }
+  .youFresh .youRank + .youXp + .youRank b { font-size: 15px; }
   .m { width: 44px; }
   .youRank { font-size: 16px; }
   .youRank b { font-size: 20px; }

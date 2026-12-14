@@ -50,6 +50,13 @@ export type StudentBoard =
       /** Only the Student sees their own rank. */
       me: { rank: number | null; xp: number; lastWeekXp: number; xpToTop: number | null };
       lastWeek: { top: (BoardKid & { place: number })[]; improved: BoardKid[] };
+      /**
+       * Last week's final board, only while nobody has played yet this week (so Monday's
+       * board isn't empty). Same rules: top 10 ranked with XP, everyone else who played
+       * A to Z with no rank, the Student's own last-week rank only to them. null = this
+       * week has ranks already, or nobody played last week.
+       */
+      lastWeekBoard: { top: (BoardKid & { rank: number; xp: number })[]; others: BoardKid[]; myRank: number | null } | null;
     };
 
 /** Removed Students never count; neither do Students who never made a PIN code and never played. */
@@ -99,6 +106,10 @@ export function studentBoard(studentId: string, now = new Date()): Promise<Stude
     const mine = ranked.find((r) => r.row.id === studentId);
     const myXp = xpOf(0, studentId);
 
+    const rankedLast = rankByXp(kids.map((k) => ({ id: k.id, xp: xpOf(-1, k.id) })));
+    const topLast = rankedLast.filter((r) => r.rank <= PUBLIC_RANKS);
+    const topLastIds = new Set(topLast.map((r) => r.row.id));
+
     const lastWeek = weekRibbons(weeks.get(addWeeks(start, -1).getTime()) ?? new Map(), weeks.get(addWeeks(start, -2).getTime()) ?? new Map());
     const kidById = (id: string) => kidOf(byId.get(id)!);
 
@@ -113,6 +124,14 @@ export function studentBoard(studentId: string, now = new Date()): Promise<Stude
         top: lastWeek.top.filter((t) => byId.has(t.id)).map((t) => ({ ...kidById(t.id), place: t.place })),
         improved: lastWeek.improved.filter((id) => byId.has(id)).map(kidById),
       },
+      lastWeekBoard:
+        top.length > 0 || topLast.length === 0
+          ? null
+          : {
+              top: topLast.map((r) => ({ ...kidById(r.row.id), rank: r.rank, xp: r.row.xp })),
+              others: rankedLast.filter((r) => !topLastIds.has(r.row.id)).map((r) => kidById(r.row.id)).sort(byShownName),
+              myRank: rankedLast.find((r) => r.row.id === studentId)?.rank ?? null,
+            },
     };
   });
 }

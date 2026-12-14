@@ -1,5 +1,5 @@
 /**
- * The dev Lobby's Star Students board (/dev/lobby?board=week|new|hidden): a class of
+ * The dev Lobby's Star Students board (/dev/lobby?board=week|new|first|hidden): a class of
  * 31 with the Student at #14, so every part of the card shows. No backend here.
  */
 import type { BoardKid, StarBoard } from '../Lobby/board/starBoard'
@@ -47,12 +47,14 @@ const ME = 13
 const kid = (i: number): BoardKid => ({ name: CLASS[i][0], avatar: CLASS[i][1], look: CLASS[i][2], me: i === ME })
 const byName = (a: BoardKid, z: BoardKid) => (a.name ? 0 : 1) - (z.name ? 0 : 1) || a.name.localeCompare(z.name)
 
-export type SampleBoardMode = 'week' | 'new' | 'hidden'
+export type SampleBoardMode = 'week' | 'new' | 'first' | 'hidden'
 
 export function sampleBoard(mode: SampleBoardMode): StarBoard {
   if (mode === 'hidden') return { hidden: true }
   const lastWeek = { top: [{ ...kid(2), place: 1 }, { ...kid(0), place: 2 }, { ...kid(5), place: 3 }], improved: [kid(3)] }
-  if (mode === 'new')
+  const played = CLASS.map((_, i) => i).filter((i) => CLASS[i][3] > 0)
+  // Monday before anyone plays: last week's final board ('first' = the very first week, nothing to show).
+  if (mode === 'new' || mode === 'first')
     return {
       hidden: false,
       week: { from: '2026-12-21', to: '2026-12-27' },
@@ -60,9 +62,16 @@ export function sampleBoard(mode: SampleBoardMode): StarBoard {
       others: [],
       notPlayed: CLASS.map((_, i) => kid(i)).sort(byName),
       me: { rank: null, xp: 0, lastWeekXp: 150, xpToTop: 1 },
-      lastWeek,
+      lastWeek: mode === 'first' ? { top: [], improved: [] } : lastWeek,
+      lastWeekBoard:
+        mode === 'first'
+          ? null
+          : {
+              top: played.slice(0, 10).map((i, n) => ({ ...kid(i), rank: n + 1, xp: CLASS[i][3] })),
+              others: played.slice(10).map(kid).sort(byName),
+              myRank: 14,
+            },
     }
-  const played = CLASS.map((_, i) => i).filter((i) => CLASS[i][3] > 0)
   return {
     hidden: false,
     week: { from: '2026-12-14', to: '2026-12-20' },
@@ -71,5 +80,6 @@ export function sampleBoard(mode: SampleBoardMode): StarBoard {
     notPlayed: CLASS.map((_, i) => i).filter((i) => CLASS[i][3] === 0).map(kid).sort(byName),
     me: { rank: 14, xp: 150, lastWeekXp: 95, xpToTop: 31 },
     lastWeek,
+    lastWeekBoard: null,
   }
 }
