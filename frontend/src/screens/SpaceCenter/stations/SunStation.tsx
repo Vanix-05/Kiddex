@@ -31,71 +31,72 @@ export function SunStation({ spec, onFinish }: StationProps) {
     <StationShell spec={spec} stepLabel={phase === 'explore' ? 'Activity 1 · Explore Sun' : 'Activity 2 · Quiz'} say={say}>
       {phase === 'explore' ? (
         <>
-          <div className={styles.hotspotStage} style={{ minHeight: 280 }}>
-            {/* Sun-to-Earth golden light beam visual comparison */}
-            <svg viewBox="0 0 600 240" width="100%" height="230" aria-hidden="true" style={{ display: 'block' }}>
-              <defs>
-                <linearGradient id="sunBeam" x1="0%" y1="50%" x2="100%" y2="50%">
-                  <stop offset="0%" stopColor="#ffe580" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#ffe580" stopOpacity="0.08" />
-                </linearGradient>
-              </defs>
-              <polygon points="175,92 495,128 495,158 175,152" fill="url(#sunBeam)" />
-              <circle cx="150" cy="122" r="76" fill="none" stroke="#ffd86b" strokeWidth="3" strokeDasharray="8 6" opacity="0.7" />
-              <text x="150" y="218" textAnchor="middle" fill="#ffe9a3" fontSize="13" fontWeight="700">
-                Giant Sun (~109 Earths wide!)
-              </text>
-              <text x="500" y="205" textAnchor="middle" fill="#bce6ff" fontSize="13" fontWeight="700">
-                Earth
-              </text>
-            </svg>
+          <div className={styles.hotspotStage} style={{ minHeight: 0, padding: 0 }}>
+            {/* One 600 x 280 frame: the drawing, the pictures and the glowing spots all use the same
+                coordinates, so they stay lined up on every screen size. */}
+            <div style={{ position: 'relative', width: '100%', aspectRatio: '600 / 280' }}>
+              <svg viewBox="0 0 600 280" width="100%" height="100%" aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                <defs>
+                  <linearGradient id="sunBeam" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stopColor="#ffe580" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#ffe580" stopOpacity="0.08" />
+                  </linearGradient>
+                </defs>
+                <polygon points="205,112 478,128 478,146 205,152" fill="url(#sunBeam)" />
+                <circle cx="150" cy="132" r="74" fill="none" stroke="#ffd86b" strokeWidth="3" strokeDasharray="8 6" opacity="0.7" />
+                <text x="150" y="266" textAnchor="middle" fill="#ffe9a3" fontSize="14" fontWeight="700">
+                  Giant Sun (~109 Earths wide!)
+                </text>
+                <text x="500" y="190" textAnchor="middle" fill="#bce6ff" fontSize="14" fontWeight="700">
+                  Earth
+                </text>
+              </svg>
 
-            <img
-              src={CELESTIAL_ASSETS.sun}
-              alt="The Sun"
-              className={styles.floatAnim}
-              style={{
-                position: 'absolute',
-                left: '26%',
-                top: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: 132,
-                height: 132,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-            />
+              <img
+                src={CELESTIAL_ASSETS.sun}
+                alt="The Sun"
+                className={styles.floatAnim}
+                style={{
+                  position: 'absolute',
+                  left: '15%',
+                  top: '25.7%',
+                  width: '20%',
+                  aspectRatio: '1',
+                  objectFit: 'contain',
+                  pointerEvents: 'none',
+                }}
+              />
 
-            <img
-              src={CELESTIAL_ASSETS.earth}
-              alt="Earth receiving sunlight"
-              style={{
-                position: 'absolute',
-                left: '83%',
-                top: '58%',
-                transform: 'translate(-50%, -50%)',
-                width: 48,
-                height: 48,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-            />
+              <img
+                src={CELESTIAL_ASSETS.earth}
+                alt="Earth receiving sunlight"
+                style={{
+                  position: 'absolute',
+                  left: '79.3%',
+                  top: '41%',
+                  width: '8.5%',
+                  aspectRatio: '1',
+                  objectFit: 'contain',
+                  pointerEvents: 'none',
+                }}
+              />
 
-            {SUN_HOTSPOTS.map((spot) => {
-              const seen = discovered.includes(spot.id)
-              return (
-                <button
-                  key={spot.id}
-                  type="button"
-                  onClick={() => inspectSpot(spot)}
-                  style={{ left: `${spot.xPct}%`, top: `${spot.yPct}%` }}
-                  className={`${styles.hotspotBtn} ${seen ? styles.hotspotSeen : ''}`}
-                >
-                  {seen ? <CheckCircle2 size={14} color="#1f7a46" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
-                  <span>{spot.label}</span>
-                </button>
-              )
-            })}
+              {SUN_HOTSPOTS.map((spot) => {
+                const seen = discovered.includes(spot.id)
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    onClick={() => inspectSpot(spot)}
+                    style={{ left: `${spot.xPct}%`, top: `${spot.yPct}%` }}
+                    className={`${styles.hotspotBtn} ${seen ? styles.hotspotSeen : ''}`}
+                  >
+                    {seen ? <CheckCircle2 size={14} color="#1f7a46" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+                    <span>{spot.label}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div

@@ -16,6 +16,7 @@ export function OriginsStation({ spec, onFinish }: StationProps) {
   const [checked, setChecked] = useState(false)
   const [seqWrongCount, setSeqWrongCount] = useState(0)
   const [seqCorrectCount, setSeqCorrectCount] = useState(0)
+  const [solvedSeq, setSolvedSeq] = useState(false)
   const [say, setSay] = useState<GuideSay>({ text: spec.astronautIntro, tone: 'info' })
 
   const allCorrect = useMemo(() => order.every((ev, idx) => ev.step === idx + 1), [order])
@@ -43,8 +44,10 @@ export function OriginsStation({ spec, onFinish }: StationProps) {
   }
 
   const checkSequence = () => {
+    if (solvedSeq) return
     setChecked(true)
     if (allCorrect) {
+      setSolvedSeq(true)
       setSeqCorrectCount(5)
       setSay({
         text: 'Amazing! From a spinning gas cloud to our bright Sun and rocky planets — ready for the Knowledge Check!',
@@ -78,7 +81,7 @@ export function OriginsStation({ spec, onFinish }: StationProps) {
           <div>
             <div style={{ fontWeight: 800, fontSize: 16 }}>4.6 Billion Years Ago</div>
             <div style={{ fontSize: 13.5, opacity: 0.9 }}>
-              Collapsing Nebula Cloud → Spinning Disk → Young Sun → Clumping Rocks → Planets ({matchedSteps}/5 in place)
+              How did our Solar System form? Put the 5 steps in order ({matchedSteps}/5 in place)
             </div>
           </div>
         </div>
@@ -135,7 +138,7 @@ export function OriginsStation({ spec, onFinish }: StationProps) {
             })}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-            <button type="button" className={styles.primaryBtn} onClick={checkSequence}>
+            <button type="button" className={styles.primaryBtn} onClick={checkSequence} disabled={solvedSeq}>
               <CheckCircle2 size={17} aria-hidden="true" />
               <span>Check Timeline Order</span>
             </button>

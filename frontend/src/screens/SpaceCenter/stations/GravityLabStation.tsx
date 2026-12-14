@@ -10,6 +10,9 @@ import { QuizActivity } from './QuizActivity'
 import { StationShell, type GuideSay, type StationProps } from './StationShell'
 import styles from './SpaceMuseum.module.css'
 
+/** Short names that fit on the falling objects. */
+const DROP_LABEL: Record<string, string> = { meteor: 'Rock', apple: 'Ball', helmet: 'Helmet', feather: 'Feather' }
+
 export function GravityLabStation({ spec, onFinish }: StationProps) {
   const [phase, setPhase] = useState<'lab' | 'quiz'>('lab')
   const [objA, setObjA] = useState<GravityTestObject>(GRAVITY_OBJECTS[0])
@@ -49,7 +52,7 @@ export function GravityLabStation({ spec, onFinish }: StationProps) {
           <div className={styles.visualStage}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <span style={{ fontWeight: 800, fontSize: 15 }}>Air-Free Vacuum Drop Chamber</span>
-              <span style={{ fontSize: 12.5, opacity: 0.9 }}>Gravity pulls every mass equally!</span>
+              <span style={{ fontSize: 12.5, opacity: 0.9 }}>Heavy or light, they fall together!</span>
             </div>
 
             <div className={styles.labTubeRow}>
@@ -63,7 +66,7 @@ export function GravityLabStation({ spec, onFinish }: StationProps) {
                         background: obj.color,
                       }}
                     >
-                      {obj.massLabel === 'Heavy' ? 'Rock' : obj.id === 'feather' ? 'Feather' : obj.id === 'apple' ? 'Ball' : 'Helm'}
+                      {DROP_LABEL[obj.id] ?? obj.name}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>

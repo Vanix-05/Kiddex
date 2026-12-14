@@ -584,6 +584,23 @@ async function removeWalkthrough() {
     check("name: real names that only look close are OK (Cassandra, Ashley, Bobby, ...)", okNames.every((r) => r.status === 200), okNames.map(errorOf).join(", "));
     await call("PATCH", "/api/student/me", aToken, { name: "Juan Dela Cruz" });
     check("name: a refused name changes nothing", (await prisma.student.findUniqueOrThrow({ where: { id: a.id } })).name === "Juan Dela Cruz");
+
+    // Space Center: badge only, no stars or XP; stations go in order; a replay saves nothing new.
+    const spBefore = await prisma.student.findUniqueOrThrow({ where: { id: a.id } });
+    const skip = await call("POST", "/api/student/space-center/complete", aToken, { stationId: "sun" });
+    check("space: a station out of order → 409 STATION_LOCKED", skip.status === 409 && codeOf(skip) === "STATION_LOCKED", errorOf(skip));
+    const first = await call("POST", "/api/student/space-center/complete", aToken, { stationId: "origins" });
+    check("space: station 1 saves its badge", first.status === 200 && first.body.rewarded === true && (first.body.student?.badges ?? []).includes("space:origins"), errorOf(first));
+    check("space: the answer has no XP or stars", !("xpAdded" in first.body) && !("starsAdded" in first.body) && !("progress" in first.body));
+    const spAgain = await call("POST", "/api/student/space-center/complete", aToken, { stationId: "origins" });
+    check("space: a replay saves nothing new", spAgain.status === 200 && spAgain.body.rewarded === false, errorOf(spAgain));
+    const second = await call("POST", "/api/student/space-center/complete", aToken, { stationId: "sun" });
+    check("space: station 2 opens after station 1", second.status === 200 && second.body.rewarded === true, errorOf(second));
+    const spAfter = await prisma.student.findUniqueOrThrow({ where: { id: a.id } });
+    check("space: XP and stars did not change", spAfter.xp === spBefore.xp && spAfter.stars === spBefore.stars, `xp ${spBefore.xp}→${spAfter.xp}, stars ${spBefore.stars}→${spAfter.stars}`);
+    const unknownStation = await call("POST", "/api/student/space-center/complete", aToken, { stationId: "mars" });
+    check("space: an unknown station → 400", unknownStation.status === 400, errorOf(unknownStation));
+    await prisma.student.update({ where: { id: a.id }, data: { badges: spBefore.badges } });
     const shownOn = await call("PATCH", "/api/student/me", aToken, { nameShown: true });
     check("name: Show in Lobby can be turned on", shownOn.status === 200 && shownOn.body.student?.nameShown === true, errorOf(shownOn));
     const listNamed = (await call("GET", `/api/sections/${section.id}/students`, tToken)).body as unknown as Record<string, any>[];

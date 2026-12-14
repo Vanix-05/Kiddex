@@ -246,18 +246,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [update],
   )
 
-  // Space Center station completion: atomically credits badge, XP, and stars once on the server,
-  // updates badges in session state, and syncs live progress/stars in studentQueryClient.
+  // A Space Center station saves its badge on the server (once; no stars or XP, like every island building).
   const completeSpaceStation = useCallback(
     async (stationId: string) => {
       const res = await studentApi.completeSpaceStation(stationId)
       update({ badges: cleanBadges(res.student.badges) })
-      studentQueryClient.setQueryData<StudentGames>(
-        STUDENT_GAMES_KEY,
-        (old) => old && { ...old, progress: res.progress },
-      )
-      void studentQueryClient.invalidateQueries({ queryKey: STUDENT_GAMES_KEY })
-      return { rewarded: res.rewarded, xpAdded: res.xpAdded, starsAdded: res.starsAdded }
+      return { rewarded: res.rewarded }
     },
     [update],
   )

@@ -33,7 +33,7 @@ describe('Space Center progress & reward reconciliation', () => {
       {
         cutsceneSeen: true,
         stations: {
-          origins: { completed: true, correctAnswers: 8, incorrectAttempts: 2, scorePct: 80, xpEarned: 50, coinsEarned: 30 },
+          origins: { completed: true, correctAnswers: 8, incorrectAttempts: 2, scorePct: 80 },
         },
       },
       () => store,
@@ -48,23 +48,20 @@ describe('Space Center progress & reward reconciliation', () => {
       progressPct: 17,
       totalCorrect: 8,
       totalIncorrect: 2,
-      totalXp: 50,
-      totalCoins: 30,
     })
   })
 
-  it('reconciles authoritative server badges without duplicating already-recorded rewards', () => {
+  it('reconciles authoritative server badges into local progress', () => {
     const base = {
       cutsceneSeen: true,
       stations: {
-        origins: { completed: true, correctAnswers: 8, incorrectAttempts: 0, scorePct: 100, xpEarned: 50, coinsEarned: 30 },
+        origins: { completed: true, correctAnswers: 8, incorrectAttempts: 0, scorePct: 100 },
       },
     }
     const merged = reconcileWithBadges(base, ['space:origins', 'space:sun', 'space:challenge', 'space'])
     expect(getCompletedStationIds(merged)).toEqual(['origins', 'sun', 'challenge'])
     expect(merged.certificateEarnedAt).toBeDefined()
-    expect(sumSpaceTotals(merged).totalXp).toBe(50 + 50 + 100)
-    expect(sumSpaceTotals(merged).totalCoins).toBe(30 + 30 + 60)
+    expect(sumSpaceTotals(merged).completedCount).toBe(3)
   })
 
   it('computes accuracy safely', () => {

@@ -20,9 +20,8 @@ export interface SpaceQuizQuestion {
   celestialHint?: CelestialId
 }
 
+/** What finishing a station gives: its badge only (island buildings never give stars or XP). */
 export interface SpaceRewardSpec {
-  coins: number
-  xp: number
   badgeKey: `space:${SpaceStationId}`
   badgeName: string
   certificate?: boolean
@@ -52,8 +51,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
       "Welcome, Space Explorer! Our Solar System began forming billions of years ago from a giant cloud of gas and dust. Let's discover how it happened!",
     accent: '#9b7be8',
     reward: {
-      coins: 30,
-      xp: 50,
       badgeKey: 'space:origins',
       badgeName: 'Solar System Origins Badge',
     },
@@ -69,8 +66,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
       "Look at that giant glowing star! That's our Sun. It gives Earth the light and energy that help make life possible.",
     accent: '#f4a938',
     reward: {
-      coins: 30,
-      xp: 50,
       badgeKey: 'space:sun',
       badgeName: 'Sunshine Explorer Badge',
     },
@@ -85,8 +80,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
     astronautIntro: "Welcome to the Planet Gallery! There are eight planets in our Solar System. Let's meet each one!",
     accent: '#59a4e8',
     reward: {
-      coins: 40,
-      xp: 70,
       badgeKey: 'space:planets',
       badgeName: 'Planet Expert Badge',
     },
@@ -101,8 +94,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
     astronautIntro: "Here's our beautiful home, Earth! And look beside it — that's the Moon, our natural satellite.",
     accent: '#4cb994',
     reward: {
-      coins: 30,
-      xp: 50,
       badgeKey: 'space:earth-moon',
       badgeName: 'Earth Guardian Badge',
     },
@@ -118,8 +109,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
       "Have you ever wondered why things fall down instead of floating away? That's because of gravity! Let's try an experiment.",
     accent: '#e47a8b',
     reward: {
-      coins: 40,
-      xp: 60,
       badgeKey: 'space:gravity',
       badgeName: 'Gravity Scientist Badge',
     },
@@ -136,8 +125,6 @@ export const SPACE_STATIONS: readonly SpaceStationSpec[] = [
       "You've explored the Solar System and learned many amazing things! Now it's time for your final Space Explorer Challenge. Are you ready?",
     accent: '#f28735',
     reward: {
-      coins: 60,
-      xp: 100,
       badgeKey: 'space:challenge',
       badgeName: 'Space Explorer Badge',
       certificate: true,
@@ -259,29 +246,29 @@ export const SUN_HOTSPOTS: readonly SunHotspot[] = [
     id: 'star',
     label: 'Glowing Star',
     fact: 'The Sun is a star.',
-    xPct: 30,
-    yPct: 34,
+    xPct: 25,
+    yPct: 11,
   },
   {
     id: 'center',
     label: 'Solar System Center',
     fact: 'The Sun is at the center of our Solar System.',
-    xPct: 50,
-    yPct: 56,
+    xPct: 25,
+    yPct: 81,
   },
   {
     id: 'light-heat',
     label: 'Warm Rays',
     fact: 'The Sun provides light and heat.',
-    xPct: 68,
-    yPct: 26,
+    xPct: 56,
+    yPct: 30,
   },
   {
     id: 'earth-energy',
     label: 'Beam to Earth',
     fact: 'Earth gets energy from sunlight.',
     xPct: 83,
-    yPct: 60,
+    yPct: 25,
   },
 ]
 
@@ -508,7 +495,7 @@ export const GRAVITY_OBJECTS: readonly GravityTestObject[] = [
   { id: 'meteor', name: 'Heavy Space Rock', massLabel: 'Heavy', color: '#8f9cb6' },
   { id: 'apple', name: 'Red Ball', massLabel: 'Medium', color: '#ef766f' },
   { id: 'helmet', name: 'Space Helmet', massLabel: 'Medium-Heavy', color: '#f4c76b' },
-  { id: 'feather', name: 'Paper Star Feather', massLabel: 'Very Light', color: '#86d2c2' },
+  { id: 'feather', name: 'Feather', massLabel: 'Very Light', color: '#86d2c2' },
 ]
 
 export const GRAVITY_DEMO_SCENES = [

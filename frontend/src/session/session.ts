@@ -91,7 +91,7 @@ export interface SessionContextValue extends SessionState {
   /** An island building finished: saves its badge (waits for the server; throws an ApiError). */
   finishBuilding: (building: string) => Promise<void>
   /** Space Center station completion: awards station badge, XP, and Star Coins once on the server. */
-  completeSpaceStation: (stationId: string) => Promise<{ rewarded: boolean; xpAdded: number; starsAdded: number }>
+  completeSpaceStation: (stationId: string) => Promise<{ rewarded: boolean }>
   /** Star Shop: buys one item (waits for the server; throws an ApiError, e.g. 409 NOT_ENOUGH_STARS). */
   buyItem: (id: string) => Promise<void>
   /** My Room Decorate: saves the furniture layout (on screen now, on the server in the background). */

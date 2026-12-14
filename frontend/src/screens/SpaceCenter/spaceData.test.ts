@@ -24,14 +24,9 @@ describe('Space Center curriculum & station progression', () => {
       'gravity',
       'challenge',
     ])
-    expect(SPACE_STATIONS.map((s) => [s.reward.coins, s.reward.xp])).toEqual([
-      [30, 50],
-      [30, 50],
-      [40, 70],
-      [30, 50],
-      [40, 60],
-      [60, 100],
-    ])
+    // Badge only: island buildings never give stars or XP.
+    expect(SPACE_STATIONS.every((s) => !('coins' in s.reward) && !('xp' in s.reward))).toBe(true)
+    expect(SPACE_STATIONS.map((s) => s.reward.badgeKey)).toEqual(SPACE_STATIONS.map((s) => `space:${s.id}`))
     expect(SPACE_STATIONS[5].reward.certificate).toBe(true)
   })
 

@@ -39,11 +39,7 @@ export function DevSpaceCenterScreen() {
               : [...prev, spec.reward.badgeKey],
           )
         }
-        return {
-          rewarded: !already,
-          xpAdded: already ? 0 : spec.reward.xp,
-          starsAdded: already ? 0 : spec.reward.coins,
-        }
+        return { rewarded: !already }
       }}
       onLeave={() => navigate('/dev/lobby?open=island')}
     />

@@ -87,13 +87,17 @@ export const SPACE_STATION_IDS = ["origins", "sun", "planets", "earth-moon", "gr
 export type SpaceStationId = (typeof SPACE_STATION_IDS)[number];
 export const isSpaceStation = (id: string): id is SpaceStationId => (SPACE_STATION_IDS as readonly string[]).includes(id);
 
-export const SPACE_STATION_REWARDS: Record<SpaceStationId, { order: number; coins: number; xp: number; badgeKey: string; prevBadgeKey: string | null }> = {
-  origins: { order: 1, coins: 30, xp: 50, badgeKey: "space:origins", prevBadgeKey: null },
-  sun: { order: 2, coins: 30, xp: 50, badgeKey: "space:sun", prevBadgeKey: "space:origins" },
-  planets: { order: 3, coins: 40, xp: 70, badgeKey: "space:planets", prevBadgeKey: "space:sun" },
-  "earth-moon": { order: 4, coins: 30, xp: 50, badgeKey: "space:earth-moon", prevBadgeKey: "space:planets" },
-  gravity: { order: 5, coins: 40, xp: 60, badgeKey: "space:gravity", prevBadgeKey: "space:earth-moon" },
-  challenge: { order: 6, coins: 60, xp: 100, badgeKey: "space:challenge", prevBadgeKey: "space:gravity" },
+/**
+ * Space Center stations, in play order. Finishing one gives its badge only: no stars, no XP
+ * (island buildings never give stars or XP; those come from Teacher lessons only).
+ */
+export const SPACE_STATION_BADGES: Record<SpaceStationId, { order: number; badgeKey: string; prevBadgeKey: string | null }> = {
+  origins: { order: 1, badgeKey: "space:origins", prevBadgeKey: null },
+  sun: { order: 2, badgeKey: "space:sun", prevBadgeKey: "space:origins" },
+  planets: { order: 3, badgeKey: "space:planets", prevBadgeKey: "space:sun" },
+  "earth-moon": { order: 4, badgeKey: "space:earth-moon", prevBadgeKey: "space:planets" },
+  gravity: { order: 5, badgeKey: "space:gravity", prevBadgeKey: "space:earth-moon" },
+  challenge: { order: 6, badgeKey: "space:challenge", prevBadgeKey: "space:gravity" },
 };
 
 /**

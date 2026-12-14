@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
-import { ArrowLeft, Award, Check, Film, Lock, Printer, Sparkles, Star, X } from 'lucide-react'
+import { ArrowLeft, Award, Check, Film, Lock, Printer, X } from 'lucide-react'
 import type { LobbyStudent } from '../Lobby/useLobbyCast'
 import { SPACE_CHARACTERS } from './spaceAssets'
 import {
@@ -41,16 +41,16 @@ const STATION_COMPONENTS: Record<SpaceStationId, ComponentType<StationProps>> = 
 }
 
 export interface SpaceCenterCompleteResponse {
+  /** True only the first time the server saved this station's badge. */
   rewarded: boolean
-  xpAdded: number
-  starsAdded: number
 }
 
 /**
  * Complete KIDDEX Space Center experience:
  * - Part A (`SpaceCutscene`): 10-second opening video + animated Milky Way & Solar System tour
  * - Part B (`SpaceRoom` + 6 interactive stations): walkable science museum with Kid + Pet,
- *   Astronaut & Kitty guides, sequential unlocks, station rewards, and Explorer Certificate.
+ *   Astronaut & Kitty guides, sequential unlocks, station badges, and Explorer Certificate.
+ * Like every island building it gives badges only: no stars, no XP (those come from Teacher lessons).
  */
 export function SpaceCenter({
   student,
@@ -64,7 +64,7 @@ export function SpaceCenter({
   saveAs?: string
   /** Optional override (e.g. `?view=museum` in dev preview). */
   initialMode?: 'cutscene' | 'museum'
-  /** Backend call awarding badge, XP, and Star Coins once per station. */
+  /** Backend call that saves the station's badge once (no stars or XP). */
   onCompleteStation?: (stationId: SpaceStationId) => Promise<SpaceCenterCompleteResponse>
   /** Back to Rene Island map. */
   onLeave: () => void
@@ -81,6 +81,27 @@ export function SpaceCenter({
   useEffect(() => {
     saveSpaceProgress(saveAs, progress)
   }, [saveAs, progress])
+
+  // A station finished while offline (or when the server call failed) is only on this device.
+  // Send those badges again once, in station order, so the server (and the island medal) catch up.
+  const resyncStarted = useRef(false)
+  useEffect(() => {
+    if (!onCompleteStation || resyncStarted.current) return
+    const missing = SPACE_STATIONS.filter(
+      (s) => rawProgress.stations[s.id]?.completed && !(student.badges ?? []).includes(s.reward.badgeKey),
+    )
+    if (!missing.length) return
+    resyncStarted.current = true
+    void (async () => {
+      for (const s of missing) {
+        try {
+          await onCompleteStation(s.id)
+        } catch {
+          return // still offline (or out of order): try again next visit
+        }
+      }
+    })()
+  }, [onCompleteStation, rawProgress.stations, student.badges])
 
   const [mode, setMode] = useState<'cutscene' | 'museum' | 'hall' | 'station'>(() => {
     if (initialMode === 'museum') return 'museum'
@@ -149,17 +170,14 @@ export function SpaceCenter({
       const firstTimeCompleted = !prevRecord?.completed
 
       let rewardedNow = firstTimeCompleted
-      let xpAdded = firstTimeCompleted ? spec.reward.xp : 0
-      let starsAdded = firstTimeCompleted ? spec.reward.coins : 0
 
       if (onCompleteStation) {
         try {
           const res = await onCompleteStation(stationId)
           rewardedNow = res.rewarded
-          xpAdded = res.xpAdded
-          starsAdded = res.starsAdded
         } catch {
-          notify('Saved locally! Reconnect anytime to sync your rewards with the server.')
+          // Kept on this device; the badge is sent again the next time the Space Center opens.
+          notify('Saved on this device! Your badge will be saved when you are back online.')
         }
       }
 
@@ -168,8 +186,6 @@ export function SpaceCenter({
         correctAnswers: result.correctAnswers,
         incorrectAttempts: result.incorrectAttempts,
         scorePct: computeAccuracyPct(result.correctAnswers, result.incorrectAttempts),
-        xpEarned: Math.max(prevRecord?.xpEarned ?? 0, rewardedNow ? xpAdded : spec.reward.xp),
-        coinsEarned: Math.max(prevRecord?.coinsEarned ?? 0, rewardedNow ? starsAdded : spec.reward.coins),
         completedAt: prevRecord?.completedAt ?? new Date().toISOString(),
       }
 
@@ -236,15 +252,6 @@ export function SpaceCenter({
             </span>
           </div>
 
-          <span className={styles.statChip} title="Space Center Star Coins earned">
-            <Star size={14} color="#d9891f" aria-hidden="true" />
-            <span>{totals.totalCoins}</span>
-          </span>
-          <span className={styles.statChip} title="Space Center XP earned">
-            <Sparkles size={14} color="#7958c9" aria-hidden="true" />
-            <span>{totals.totalXp} XP</span>
-          </span>
-
           {progress.certificateEarnedAt && (
             <button
               type="button"
@@ -299,7 +306,7 @@ export function SpaceCenter({
           <div style={{ maxWidth: 1020, margin: '0 auto' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px' }}>KIDDEX Space Museum Exhibits</h1>
             <p style={{ margin: 0, opacity: 0.9 }}>
-              Complete each station in order to unlock the next exhibit and earn Star Coins, XP, and Badges!
+              Complete each station in order to unlock the next exhibit and earn its badge!
             </p>
             <div className={styles.hallGrid}>
               {SPACE_STATIONS.map((s) => {
@@ -379,7 +386,7 @@ export function SpaceCenter({
                 completing all 6 exhibits at the KIDDEX Space Center!
               </p>
               <p style={{ margin: '6px 0 0', fontSize: 13, color: '#5c547b' }}>
-                Earned {totals.totalCoins} Star Coins · {totals.totalXp} XP · {totals.completedCount}/6 Badges
+                {totals.completedCount} of 6 Space Center badges
               </p>
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }} className={styles.noPrint}>

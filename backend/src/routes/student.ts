@@ -14,6 +14,8 @@
 //   POST  /api/student/buildings/:building/finish  (Student token) → { student }  saves that building's badge (once)
 //                                         404 NOT_FOUND for an unknown building
 //                                         name: 400 BAD_NAME / NAME_NOT_KIND (src/content/studentName.ts)
+//   POST  /api/student/space-center/complete (Student token) { stationId } → { student, rewarded }  saves that
+//                                         station's badge (once, no stars or XP); 409 STATION_LOCKED out of order
 // School ID + PIN code are two credentials, like a username and a password (rules in
 // src/students/studentLogin.ts). A Student only ever reads and changes their own row.
 // Never log a School ID, code, PIN code, hash or token.
@@ -204,7 +206,7 @@ studentRouter.post("/api/student/buildings/:building/finish", ...ownData, async 
   res.json({ student });
 });
 
-// Space Center station completion: awards station badge, XP, and stars once per station in sequential order.
+// Space Center station completion: saves the station badge once (badge only, no stars or XP), stations in order.
 const SpaceStationBody = z.object({ stationId: z.enum(SPACE_STATION_IDS) }).strict();
 
 studentRouter.post("/api/student/space-center/complete", ...ownData, async (req, res) => {
@@ -214,7 +216,7 @@ studentRouter.post("/api/student/space-center/complete", ...ownData, async (req,
   if ("locked" in result) {
     throw new AppError(409, "STATION_LOCKED", "Finish the previous Space Center station first!");
   }
-  console.log(`[students] space station completed: ${stationId} (rewarded=${result.rewarded})`);
+  console.log(`[students] space station completed: ${stationId} (new badge=${result.rewarded})`);
   res.json(result);
 });
 

@@ -6,8 +6,6 @@ export interface StationAttemptRecord {
   incorrectAttempts: number
   /** Percentage 0..100 based on first-try accuracy or correct/total attempts. */
   scorePct: number
-  xpEarned: number
-  coinsEarned: number
   completedAt?: string
 }
 
@@ -82,8 +80,6 @@ export function reconcileWithBadges(
         correctAnswers: nextStations[spec.id]?.correctAnswers ?? 0,
         incorrectAttempts: nextStations[spec.id]?.incorrectAttempts ?? 0,
         scorePct: nextStations[spec.id]?.scorePct ?? 100,
-        xpEarned: spec.reward.xp,
-        coinsEarned: spec.reward.coins,
         completedAt: nextStations[spec.id]?.completedAt ?? new Date().toISOString(),
       }
     }
@@ -114,16 +110,12 @@ export function sumSpaceTotals(state: SpaceCenterProgressState) {
   let completedCount = 0
   let totalCorrect = 0
   let totalIncorrect = 0
-  let totalXp = 0
-  let totalCoins = 0
   for (const s of SPACE_STATIONS) {
     const rec = state.stations[s.id]
     if (!rec) continue
     if (rec.completed) completedCount += 1
     totalCorrect += rec.correctAnswers
     totalIncorrect += rec.incorrectAttempts
-    totalXp += rec.xpEarned
-    totalCoins += rec.coinsEarned
   }
   return {
     completedCount,
@@ -131,7 +123,5 @@ export function sumSpaceTotals(state: SpaceCenterProgressState) {
     progressPct: Math.round((completedCount / SPACE_STATIONS.length) * 100),
     totalCorrect,
     totalIncorrect,
-    totalXp,
-    totalCoins,
   }
 }

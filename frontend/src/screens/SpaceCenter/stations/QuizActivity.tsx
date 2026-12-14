@@ -40,9 +40,9 @@ export function QuizActivity({
         // Store final count in next step button so learner reads explanation cleanly
       }
     } else {
-      if (!wrongIds.includes(opt.id)) {
-        setWrongIds((prev) => [...prev, opt.id])
-      }
+      // Tapping the same wrong answer again is not another try.
+      if (wrongIds.includes(opt.id)) return
+      setWrongIds((prev) => [...prev, opt.id])
       setIncorrectCount((c) => c + 1)
       onSay({ text: `Nice try! Hint from Kitty: ${q.wrongHint}`, tone: 'hint' })
     }

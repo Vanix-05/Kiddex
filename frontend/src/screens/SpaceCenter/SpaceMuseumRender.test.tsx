@@ -90,7 +90,7 @@ describe('Space Center Museum SSR & Component Integrity', () => {
     expect(outputs[5]).toContain('Mission Control Final Exam')
   })
 
-  it('renders StationRewardModal with rewards and Space Explorer Certificate for Station 6', () => {
+  it('renders StationRewardModal with the badge (no stars or XP) and the Space Explorer Certificate for Station 6', () => {
     const html = renderToStaticMarkup(
       <StationRewardModal
         spec={STATION_BY_ID.challenge}
@@ -101,15 +101,13 @@ describe('Space Center Museum SSR & Component Integrity', () => {
           correctAnswers: 8,
           incorrectAttempts: 1,
           scorePct: 89,
-          xpEarned: 100,
-          coinsEarned: 60,
         }}
         rewardedNow
         onContinue={() => {}}
       />,
     )
-    expect(html).toContain('+60 Coins')
-    expect(html).toContain('+100 XP')
+    expect(html).not.toMatch(/Coins|XP/)
+    expect(html).toContain('New badge!')
     expect(html).toContain('Space Explorer Badge')
     expect(html).toContain('Space Explorer Certificate')
     expect(html).toContain('Ana')
