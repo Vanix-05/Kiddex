@@ -3,7 +3,7 @@
  * never stretched). Kept minimal like the other games: a soft sky, a pale sun,
  * a pale row of low houses with no outlines, one pale line of power posts, and
  * the sidewalk where the buddy and the kid stand. The road (seen from above) is
- * the play area's own drawing (jeepney/RoadBoard.tsx).
+ * the play area's own drawing (jeepney/RunnerBoard.tsx).
  */
 const c = (name: string) => `var(--color-${name})`
 

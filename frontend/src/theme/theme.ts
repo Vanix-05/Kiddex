@@ -317,7 +317,7 @@ export const theme = {
     fishFinB: '#3A8A50',
     fishFinC: '#6B5FC2',
     fishFinD: '#3279BD',
-    // Jeepney's town street (scenes/StreetScene.tsx) and its road seen from above (jeepney/RoadBoard.tsx)
+    // Jeepney's town street (scenes/StreetScene.tsx) and its road seen from above (jeepney/RunnerBoard.tsx)
     gameJeep: '#C2472F', // Jeepney: chip square (white jeepney 4.9:1), Results band, number chip
     streetSkyTop: '#CFE6F5',
     streetSkyLow: '#FFF1DA',
@@ -344,6 +344,24 @@ export const theme = {
     jeepChrome: '#D9DEE3',
     jeepGlass: '#BFE3F2',
     jeepSign: '#FFF4DE',
+    jeepBrake: '#E8402F',
+    roadCoin: '#F6C343',
+    roadCoinRing: '#D99A1E',
+    roadCoinShine: '#FFF4C8',
+    roadHole: '#5E5B63',
+    roadHoleDeep: '#45424A',
+    roadDust: '#EDE3D2',
+    roadDustEdge: '#BFAF98',
+    roadChicken: '#FFFDF8',
+    roadChickenTail: '#E6D8C4',
+    roadChickenComb: '#E8402F',
+    roadChickenBeak: '#F2A33A',
+    roadTrike: '#4A9BE0',
+    roadTrikeRoof: '#2F6FAF',
+    roadTrikeBike: '#3E7CC0',
+    roadTrikeTire: '#2E2A2A',
+    roadComboHot: '#FFB547',
+    roadComboLost: '#EFE7DA',
     // Theater stage
     stageCurtain: '#E0584E',
     stageCurtainDark: '#B8413A',

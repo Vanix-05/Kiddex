@@ -75,6 +75,8 @@ export interface GameFrameProps {
   preview?: boolean
   onRestart: () => void
   onLeave: () => void
+  /** Pause opened (true) or closed (false): a game that moves on its own (Jeepney) stops meanwhile. */
+  onPause?: (paused: boolean) => void
 }
 
 /**
@@ -128,6 +130,15 @@ export function GameFrame(props: GameFrameProps) {
   useEffect(() => () => window.clearTimeout(surpriseTimer.current), [])
   const slots = slotsFor(stage)
   const boardSlot = tallBoard ? slots.tall : slots.board
+
+  // A game that moves on its own stops while Pause is open.
+  const onPauseRef = useRef(props.onPause)
+  useEffect(() => {
+    onPauseRef.current = props.onPause
+  })
+  useEffect(() => {
+    onPauseRef.current?.(paused)
+  }, [paused])
 
   // The button, a tap on the buddy and H all do this.
   const helpRef = useRef(help)

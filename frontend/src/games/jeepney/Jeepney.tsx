@@ -20,8 +20,8 @@ import {
   takeBuddyHelp,
   type QuizDemo,
 } from '../quiz-show/quizRound'
-import { RoadBoard, type RoadHandle } from './RoadBoard'
-import styles from './RoadBoard.module.css'
+import { RunnerBoard, type RoadHandle } from './RunnerBoard'
+import styles from './RunnerBoard.module.css'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 const GAME = 'jeepney' as const
@@ -29,12 +29,33 @@ const GAME = 'jeepney' as const
 /** Dev states this game opens at. */
 const JEEP_DEMOS: readonly QuizDemo[] = ['question', 'right', 'wrong', 'results', 'help-used', 'help-earned', 'help-none']
 
+/** The best coin score, kept in this browser (not in a Teacher preview). */
+const BEST_KEY = 'kiddex.jeepney.best'
+function readBest(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+function saveBest(coins: number) {
+  try {
+    localStorage.setItem(BEST_KEY, String(coins))
+  } catch {
+    // Private mode: no best score kept.
+  }
+}
+
 /**
  * Jeepney: Quiz Show's round (the same multiple-choice cards, up to 8, untimed)
- * on a road seen from above. Four bamboo arches, one per lane, carry the answers;
- * they come down the road and wait. The Student steers into a lane, then presses
- * GO!: the jeepney drives through that arch, and its answer is the answer. One GO!
- * per question (tries = 1). Buddy Help puts traffic cones in one wrong lane.
+ * as a runner on a road seen from above (RunnerBoard). The road never stops:
+ * between questions the Student changes lanes to pick up coins and dodge
+ * potholes, chickens and tricycles. Then the question shows and four bamboo
+ * arches, one per lane, carry the answers down the road. Steer into a lane and
+ * press GO!: the jeepney drives through that arch, and its answer is the answer.
+ * Without GO!, the road stops with the arches in front and waits (no timer).
+ * One GO! per question (tries = 1). Buddy Help puts traffic cones in one wrong
+ * lane. Coins and bumps never change the answers (only the coin score and combo).
  * Keys: ← → steer, 1–4 or A–D steer to that lane, ↑ or Space = GO!,
  * Enter = Next / Got it, H = Buddy Help (GameFrame).
  */
@@ -64,8 +85,12 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
   // A new number: the Buddy Help button glows (a help was just earned).
   const [glow, setGlow] = useState(demo === 'help-earned' ? 1 : 0)
   const board = useRef<RoadHandle>(null)
-  // The question the game opened on (its first lane isn't focused; later ones are).
-  const [firstAsked] = useState(() => round.asked.length)
+  // The question shows on the road (Buddy Help works only then).
+  const [asking, setAsking] = useState(false)
+  const [bumps, setBumps] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const coins = useRef(0)
+  const [best, setBest] = useState<{ coins: number; isNew: boolean } | null>(() => (demo === 'results' ? { coins: 312, isNew: true } : null))
 
   const q = current(round)
   const answered = q?.picked != null
@@ -96,6 +121,9 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
     if (!answered) return
     setConfetti(null)
     if (finished(round)) {
+      const before = preview ? Infinity : readBest()
+      if (!preview && coins.current > before) saveBest(coins.current)
+      setBest({ coins: coins.current, isNew: !preview && coins.current > before && coins.current > 0 })
       const result = makeResult(round.id, GAME, lesson.id, topic, round.startedAt, Date.now(), records(round), round.help.used)
       setSummary(endRound(result, round.startLevel, !demo, setSummary))
       setJump((j) => j + 1)
@@ -103,11 +131,14 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
       return
     }
     setRound(next(round, Date.now()))
-  }, [answered, round, lesson.id, topic, endRound, demo])
+  }, [answered, round, lesson.id, topic, endRound, demo, preview])
 
   const restart = () => {
     setSummary(null)
     setConfetti(null)
+    setAsking(false)
+    setBest(null)
+    coins.current = 0
     setRound(startQuiz(cards, levelFor(topic), Date.now(), Math.random, GAME, mastered))
   }
 
@@ -155,6 +186,7 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
     preview,
     onRestart: restart,
     onLeave,
+    onPause: setPaused,
   }
 
   if (summary) {
@@ -172,9 +204,16 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
         buddyLine={decisionLine(summary.decision, summary.right, summary.total)}
         happy
         jump={jump}
-        kidLine="Beep beep!"
+        kidLine="Full jeep!"
         board={
           <div className={styles.resultsFrame} data-short={stage.short || undefined} style={{ width: slots.tall.w, height: slots.tall.h }}>
+            {best && (
+              <p className={styles.best} data-short={stage.short || undefined}>
+                <span className={styles.bestCoin} aria-hidden="true" />
+                {best.coins} {best.coins === 1 ? 'coin' : 'coins'}
+                {best.isNew && <span className={styles.bestNew}>New best!</span>}
+              </p>
+            )}
             <ResultsBoard
               game={GAME}
               leaveTo={leaveTo}
@@ -210,10 +249,16 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
         : `Beep beep! That is ${rightSoFar} right so far.`
     : wrong
       ? 'Oops, wrong way! Now we know this one.'
-      : q.removed
+      : !asking
+        ? bumps > 0
+          ? 'Oof! A bump only breaks your combo.'
+          : asked === 1
+            ? 'Grab the coins! Watch out for potholes!'
+            : 'Here comes the next one. Keep driving!'
+        : q.removed
         ? `Sniff, sniff… it is not ${LETTERS[q.choices.indexOf(q.removed)]}! I blocked that lane.`
         : asked === 1
-          ? 'Steer into the right lane, then press GO!'
+          ? 'Steer into your answer, then press GO! No rush, I can wait.'
           : round.help.helps > 0
             ? 'Take your time. Tap me if you get stuck!'
             : 'Take your time. There is no timer.'
@@ -226,7 +271,7 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
     streak: round.helpEvent ? STREAK_FOR_HELP : round.help.streak,
     line: blocked === 'two-choices' && round.help.helps > 0 ? 'Can’t help on this one' : streakLine(round.help, round.helpEvent),
     // After an answer it stays orange (nothing to help with until the next question).
-    disabled: blocked === 'none-left' || blocked === 'used' || blocked === 'two-choices',
+    disabled: !asking || blocked === 'none-left' || blocked === 'used' || blocked === 'two-choices',
     glow,
     onUse: giveHelp,
   }
@@ -259,8 +304,8 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
         ) : null
       }
       board={
-        <RoadBoard
-          key={asked}
+        <RunnerBoard
+          key={round.id}
           handle={board}
           q={q}
           number={asked}
@@ -272,8 +317,17 @@ export function Jeepney({ player, lesson, cards, lessonCanPlay, demo, preview, l
           short={stage.short}
           calm={calm}
           scale={stage.scale}
-          focusFirst={asked !== firstAsked}
+          askFirst={!!demo}
+          paused={paused}
           onPick={onPick}
+          onAsking={(a) => {
+            setAsking(a)
+            if (a) setBumps(0)
+          }}
+          onCoins={(n) => {
+            coins.current = n
+          }}
+          onBump={() => setBumps((b) => b + 1)}
         />
       }
     />

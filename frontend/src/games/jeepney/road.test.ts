@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { clampX, LANE_W, laneUnder, laneX, MIDDLE, nearestLane, openLanes, ROAD_X, stepLane, VIEW } from './road'
-
-const all = [true, true, true, true]
+import { ALL_OPEN, LANE_W, laneUnder, laneX, MIDDLE, nearestLane, openLanes, ROAD_X, stepLane, WORLD_W } from './road'
 
 describe('Jeepney road', () => {
-  it('has 4 lanes centered in the view', () => {
-    expect(ROAD_X * 2 + LANE_W * 4).toBe(VIEW.w)
+  it('has 4 lanes centered in the world', () => {
+    expect(ROAD_X * 2 + LANE_W * 4).toBe(WORLD_W)
     expect(laneX(0)).toBe(ROAD_X + LANE_W / 2)
     expect(MIDDLE).toBe((laneX(1) + laneX(2)) / 2)
   })
@@ -16,24 +14,18 @@ describe('Jeepney road', () => {
     expect(laneUnder(ROAD_X + LANE_W * 4)).toBeNull()
   })
 
-  it('keeps the jeepney on the road', () => {
-    expect(clampX(0)).toBe(laneX(0))
-    expect(clampX(VIEW.w)).toBe(laneX(3))
-  })
-
   it('settles in the nearest open lane', () => {
-    expect(nearestLane(laneX(1) + 20, all)).toBe(1)
+    expect(nearestLane(laneX(1) + 20, ALL_OPEN)).toBe(1)
     expect(nearestLane(laneX(0), [false, true, true, true])).toBe(1)
-    expect(nearestLane(MIDDLE + 1, all)).toBe(2)
+    expect(nearestLane(MIDDLE + 1, ALL_OPEN)).toBe(2)
     expect(nearestLane(MIDDLE, [false, false, false, false])).toBeNull()
   })
 
   it('steps one lane at a time, skipping closed lanes', () => {
-    expect(stepLane(null, -1, all)).toBe(1)
-    expect(stepLane(null, 1, all)).toBe(2)
+    expect(stepLane(1, -1, ALL_OPEN)).toBe(0)
     expect(stepLane(1, 1, [true, true, false, true])).toBe(3)
-    expect(stepLane(0, -1, all)).toBe(0)
-    expect(stepLane(null, -1, [true, false, true, true])).toBe(0)
+    expect(stepLane(0, -1, ALL_OPEN)).toBe(0)
+    expect(stepLane(3, 1, ALL_OPEN)).toBe(3)
   })
 
   it('closes the coned lane and the empty fourth lane', () => {
