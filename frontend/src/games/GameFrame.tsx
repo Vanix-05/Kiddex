@@ -9,6 +9,7 @@ import { PauseCard } from './PauseCard'
 import { GAMES } from './session'
 import { FishIcon } from './FishIcon'
 import { TinCanIcon } from './TinCanIcon'
+import { JeepIcon } from './JeepIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
 import styles from './GameFrame.module.css'
@@ -78,17 +79,19 @@ export interface GameFrameProps {
 
 /**
  * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
- * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange).
+ * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
         <FishIcon size={size} />
       ) : game === 'fill-blank' ? (
         <PencilLine size={size} strokeWidth={2.4} />
+      ) : game === 'jeepney' ? (
+        <JeepIcon size={size} />
       ) : game === 'tumbang-lata' ? (
         <TinCanIcon size={size} />
       ) : (

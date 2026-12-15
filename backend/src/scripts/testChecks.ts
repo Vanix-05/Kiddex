@@ -160,6 +160,11 @@ try {
   );
   check("cardTypesFor: tumbang-lata alone -> multiple_choice", types(["tumbang-lata"]) === "multiple_choice", types(["tumbang-lata"]));
   check(
+    "cardTypesFor: quiz-show + tumbang-lata + jeepney -> one multiple_choice (Jeepney plays the Quiz Show cards)",
+    types(["quiz-show", "tumbang-lata", "jeepney"]) === "multiple_choice" && types(["jeepney"]) === "multiple_choice",
+    types(["quiz-show", "tumbang-lata", "jeepney"]),
+  );
+  check(
     "cardTypesFor: tumbang-lata + match-up -> both types, in order",
     types(["tumbang-lata", "match-up"]) === "multiple_choice,matching_pair",
     types(["tumbang-lata", "match-up"]),

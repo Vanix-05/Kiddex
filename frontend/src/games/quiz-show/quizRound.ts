@@ -1,7 +1,8 @@
 // A Quiz Show round as plain data, changed only by these pure functions.
 // Fill the Blank plays the same round (one card at a time, pick one of the
 // choices); only its round size and its Buddy Help differ (see fill-blank/blankRound.ts).
-// Tumbang Lata plays it exactly like Quiz Show, with cans to throw at instead of tiles.
+// Tumbang Lata plays it exactly like Quiz Show, with cans to throw at instead of tiles, and
+// Jeepney with arches to drive through.
 // Pamingwit ('match-up') plays it too, on the pair cards: each pair becomes one
 // question with the other pairs' answers as the wrong choices (pamingwit/fishCards.ts).
 import type { QuestionCard } from '../../content/questionCard'
@@ -28,7 +29,7 @@ export interface QuizQuestion {
 }
 
 /** The games that play this kind of round. */
-export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata' | 'match-up'
+export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata' | 'match-up' | 'jeepney'
 
 export interface QuizRound {
   /** The round's id (clientRoundId), made when it starts. */

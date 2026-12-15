@@ -30,6 +30,7 @@ const CARD_NOUN: Record<GameId, string> = {
   "match-up": "pairs",
   "fill-blank": "sentences",
   "tumbang-lata": "questions",
+  jeepney: "questions",
 };
 
 export const gameErrors = {

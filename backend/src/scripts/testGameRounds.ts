@@ -173,6 +173,7 @@ function levelPathChecks() {
     JSON.stringify(fishing.map((c) => [c.levelAfter, c.change, c.decided])),
   );
   check("rewards: Pamingwit (match-up) plays a round of 8, like the other games", ROUND_SIZE["match-up"] === 8);
+  check("rewards: Jeepney plays a round of 8 (the Quiz Show cards)", ROUND_SIZE.jeepney === 8);
 
   const six = roundChecks("quiz-show", "easy", at([R, R, R, R, R, W]), "four");
   check(
@@ -258,7 +259,7 @@ function rewardChecks() {
   }
   const session = fs.readFileSync(sessionFile, "utf8");
   const sizes = Object.fromEntries(
-    [...session.matchAll(/'([a-z-]+)': \{[^}]*roundSize: (\d+)/g)].map((m) => [m[1], Number(m[2])]),
+    [...session.matchAll(/'?([a-z-]+)'?: \{[^}]*roundSize: (\d+)/g)].map((m) => [m[1], Number(m[2])]),
   );
   check("ROUND_SIZE: same as frontend GAMES", same(sizes, ROUND_SIZE), JSON.stringify(sizes));
   check("xpFor: same formula as frontend", session.includes("(right - helpedRight) * 5 + helpedRight * 2 + 10"));

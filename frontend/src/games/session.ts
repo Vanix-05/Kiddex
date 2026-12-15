@@ -12,6 +12,7 @@ export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; r
   'match-up': { name: 'Pamingwit', type: 'matching_pair', roundSize: 8, built: true },
   'fill-blank': { name: 'Fill the Blank', type: 'fill_blank', roundSize: 8, built: true },
   'tumbang-lata': { name: 'Tumbang Lata', type: 'multiple_choice', roundSize: 8, built: true },
+  jeepney: { name: 'Jeepney', type: 'multiple_choice', roundSize: 8, built: true },
 }
 
 export { MISSION_GAMES } from './mission'
@@ -20,7 +21,7 @@ export const isGameId = (value: unknown): value is GameId => typeof value === 's
 
 /**
  * A game can be played with a lesson's approved cards of its card type when there
- * are at least MIN_CARDS (Quiz Show and Tumbang Lata both play the multiple-choice cards).
+ * are at least MIN_CARDS (Quiz Show, Tumbang Lata and Jeepney all play the multiple-choice cards).
  */
 export const playableCards = (cards: readonly QuestionCard[], game: GameId) =>
   cards.filter((c) => c.status === 'approved' && c.type === CARD_TYPE_FOR_GAME[game])

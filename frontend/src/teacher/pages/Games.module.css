@@ -17,6 +17,23 @@
   list-style: none;
 }
 
+/* Laptop: when the games don't fit on the page (any number of games), the list
+   scrolls inside the page with a thin scroll bar; the lines under it stay in view.
+   (Phone sideways: the whole page scrolls instead, see the end of this file.) */
+.cards {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 8px 2px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b08c transparent;
+}
+
+.cards > li {
+  flex: none;
+}
+
 /* Thumbnail | text | switch; a short game's "Needs N more" row goes under the text and switch. */
 .card {
   display: grid;
@@ -270,13 +287,19 @@
     0 16px 30px rgba(30, 14, 6, 0.22);
 }
 
+/* Many games: the list scrolls inside the popup. */
 .tryList {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 330px;
   margin: 0;
-  padding: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b08c transparent;
 }
 
 .tryRow {
@@ -595,7 +618,10 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .cards {
     display: grid;
+    flex: none;
     grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+    overflow: visible;
+    padding: 0;
   }
 
   .input,

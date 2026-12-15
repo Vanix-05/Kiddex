@@ -8,6 +8,7 @@ export const ROUND_SIZE: Record<GameId, number> = {
   "match-up": 8, // Pamingwit (was 5 for the old Match Up screen)
   "fill-blank": 8,
   "tumbang-lata": 8,
+  jeepney: 8,
 };
 
 /** 5 XP per right answer (2 if the buddy helped) + 10 for finishing. Same as frontend xpFor. */
