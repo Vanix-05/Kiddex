@@ -19,6 +19,7 @@ export type LobbyIconName =
   | 'medal'
   | 'sprout'
   | 'paw'
+  | 'ball'
 
 const INK = '#5b3a22'
 const line = { fill: 'none', stroke: INK, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
@@ -84,6 +85,13 @@ const ICONS: Record<LobbyIconName, ReactNode> = {
       <path d="M12 15V9" />
       <path d="M12 10c-1-3.6-4.2-4.6-7-4 .4 3 3 4.8 7 4z" fill="#7dbf7a" />
       <path d="M12 9c.8-3.6 3.8-5 7-4.6-.2 3.2-3 5-7 4.6z" fill="#9fdcc0" />
+    </g>
+  ),
+  ball: (
+    <g {...line}>
+      <circle cx="12" cy="12" r="8.6" fill="#e2b46c" />
+      <path d="M5 8.5l14 7M5 15.5l14-7M12 3.5v17" stroke="#b07a3a" />
+      <circle cx="12" cy="12" r="8.6" />
     </g>
   ),
   paw: (

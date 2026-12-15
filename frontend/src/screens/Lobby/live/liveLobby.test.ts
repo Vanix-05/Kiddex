@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMOTES } from '../game/emotes'
 import { SEATS } from '../game/room'
-import { classmateOf, cleanMessage, MESSAGE_MAX, messageLength, messageOk, noteOf, sendProblem, spotOf, teacherOf, type LivePlayer } from './liveLobby'
+import { ballOf, ballSwitchProblem, classmateOf, cleanMessage, MESSAGE_MAX, messageLength, messageOk, noteOf, sendProblem, spotOf, teacherOf, type LivePlayer } from './liveLobby'
 
 const player = (extra: Partial<LivePlayer> = {}): LivePlayer => ({
   pid: 'p1',
@@ -89,5 +89,24 @@ describe('teacherOf (the Teacher as Ollie)', () => {
   it('explains why a message was not sent', () => {
     expect(sendProblem('TOO_SOON')).toMatch(/few seconds/)
     expect(sendProblem('OFFLINE')).toMatch(/not connected/)
+  })
+})
+
+describe('the sipa ball from the server', () => {
+  const ok = { x: 12, y: 7, z: 0, vx: 3, vy: -2, vz: 0 }
+  it('reads a kick and how long ago it was', () => {
+    expect(ballOf({ pid: 'a', ball: ok, ageMs: 250 })).toEqual({ ball: ok, ageMs: 250 })
+    expect(ballOf({ pid: null, ball: ok })?.ageMs).toBe(0)
+  })
+  it('drops anything strange: outside the room, too fast, not numbers', () => {
+    expect(ballOf(null)).toBeNull()
+    expect(ballOf({ ball: { ...ok, x: -1 } })).toBeNull()
+    expect(ballOf({ ball: { ...ok, vx: 50 } })).toBeNull()
+    expect(ballOf({ ball: { ...ok, z: 'up' } })).toBeNull()
+    expect(ballOf({ ball: { ...ok, vz: Number.NaN } })).toBeNull()
+  })
+  it('tells the Teacher why the switch did not flip', () => {
+    expect(ballSwitchProblem('TOO_SOON')).toMatch(/second/)
+    expect(ballSwitchProblem('OFFLINE')).toMatch(/connected/)
   })
 })

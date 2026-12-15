@@ -18,7 +18,9 @@ import { WALK_KEYS } from './walkKeys'
 import { Application, Container, Graphics, ImageSource, Polygon, Sprite, Texture } from 'pixi.js'
 import type { CharacterPicture } from '../characterTexture'
 import { Camera, type Zoom } from './camera'
-import { sortDepth } from './depth'
+import { BALL_R, bump, fastForward, kick, putAwayBall, restingBall, step as stepBall, STEP as BALL_STEP, type BallState } from './ball'
+import { sortDepth, type DepthItem } from './depth'
+import { BALL_PX, drawBall, type BallView } from './drawBall'
 import { drawOutside, type Outside } from './drawOutside'
 import { drawFloor, drawFurniture, drawRailing, drawWalls, type Furniture, type RoomText } from './drawRoom'
 import { EMOTES } from './emotes'
@@ -27,6 +29,7 @@ import type { Point } from './pathfind'
 import { makeProjection, type Angle, type Projection } from './projection'
 import {
   ACTION_SPOTS,
+  RADIUS,
   DESK_SEAT,
   floorHeight,
   insideRoom,
@@ -87,8 +90,8 @@ export interface LobbyOptions {
   lessMotion: boolean
   /** Back from a mini game: the Student starts at that game's corner. */
   startAt?: ZoneId
-  /** How big the Class Garden has grown: 0 (just planted) .. 4 (in bloom). */
-  gardenStage: number
+  /** The Teacher's switch: the sipa ball is out (true) or resting in its basket. */
+  ballOn: boolean
   /**
    * The Teacher's view-only visit: the Teacher is Ollie, who starts sitting on
    * the Teacher's Desk and hops around. No Student actions (sit, pet, wave,
@@ -137,6 +140,18 @@ export interface LobbyEvents {
   emoted?: (emote: number) => void
   /** The Teacher's view: where Ollie is now (the live Lobby sends it to the Students). */
   ollie?: (spot: OllieSpot) => void
+  /** The Student kicked or bumped the sipa ball: the live Lobby sends where it is and how it moves. */
+  kicked?: (ball: BallKick) => void
+}
+
+/** The sipa ball as the live Lobby sends it: where it is and how fast it goes (tiles/s, px/s up). */
+export interface BallKick {
+  x: number
+  y: number
+  z: number
+  vx: number
+  vy: number
+  vz: number
 }
 
 /** Where the Teacher's Ollie is: a floor spot, and whether he sits on the Teacher's Desk. */
@@ -153,12 +168,13 @@ const SPOT_LABELS: Record<SpotId, string> = {
   board: 'Read the board',
   shop: 'Open Star Shop',
   stage: 'Star Students',
-  match: 'Class Garden',
   door: 'Go outside',
 }
 
 /** A zone's label shows when the Student is this close (tiles), or when it has news. */
 const LABEL_NEAR = 4.2
+/** The Teacher's sipa ball switch shows when Ollie is this close to the basket (tiles). */
+const BALL_SWITCH_NEAR = 2.4
 
 /**
  * The fonts for the words on the walls. Asked for as soon as this file loads
@@ -177,6 +193,8 @@ const SPOT_EVERY_S = 0.16
 const BUBBLE_S = 2.6
 const HAPPY_S = 2.4
 const OLLIE_HEIGHT = 98
+/** How high the ball sits when it rests on its basket's rim, px (drawRoom.ts drawBasket H is 22). */
+const BASKET_RIM_PX = 16
 /** The Teacher's Ollie, hopping around: a little smaller than behind the desk. */
 const TEACHER_OLLIE_HEIGHT = 90
 /**
@@ -289,6 +307,7 @@ export class LobbyGame {
     this.camera.mode = options.zoom
     this.osReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (cast.me) this.names.set(cast.me.id, cast.me)
+    if (!options.ballOn) this.ball = putAwayBall()
   }
 
   private get viewer() {
@@ -509,7 +528,8 @@ export class LobbyGame {
     this.parallax = drawParallax(scene)
     const floor = drawFloor(scene)
     const walls = drawWalls(scene, this.text)
-    this.furniture = drawFurniture(scene, this.options.gardenStage)
+    this.furniture = drawFurniture(scene)
+    this.addBall(scene)
     drawRailing(scene)
 
     // Ollie, behind the Teacher's Desk. (In the Teacher's view he is the Teacher, so not here.)
@@ -632,11 +652,189 @@ export class LobbyGame {
     this.news = { ...news }
   }
 
-  /** The Class Garden grew: redraw the room with the new stage. */
-  setGardenStage(stage: number) {
-    if (stage === this.options.gardenStage) return
-    this.options.gardenStage = stage
-    if (this.started) this.buildScene()
+  /**
+   * The Teacher's switch: off puts the ball in its basket and nobody can move it;
+   * on puts it back on the floor in the middle of the play circle.
+   */
+  setBallOn(on: boolean) {
+    if (on === this.options.ballOn) return
+    this.options.ballOn = on
+    const b = this.ball
+    if (this.ballView && !this.still) this.puff(b.x, b.y, 20)
+    Object.assign(b, on ? restingBall() : putAwayBall(), { rolled: b.rolled })
+    this.depthDirty = true
+  }
+
+  /** A classmate kicked the ball (live Lobby). `ageMs`: how long ago, so it lands where it is now. */
+  ballFrom(k: BallKick, ageMs = 0) {
+    if (!this.options.ballOn) return
+    const b = this.ball
+    Object.assign(b, { x: k.x, y: k.y, z: k.z, vx: k.vx, vy: k.vy, vz: k.vz })
+    fastForward(b, Math.max(0, ageMs) / 1000)
+  }
+
+  // ---------- The sipa ball ----------
+
+  /** A fresh room: the ball waits in the play circle (the constructor puts it in its basket if the Teacher put it away). */
+  private ball: BallState = restingBall()
+  private ballView: BallView | null = null
+  private ballItem: DepthItem | null = null
+  private ballStepLeft = 0
+  private ballSendIn = 0
+  private ballSendLater = false
+  private meLast: Point | null = null
+
+  private addBall(scene: Scene) {
+    const ball = drawBall()
+    ball.view.eventMode = 'static'
+    ball.view.cursor = 'pointer'
+    ball.view.hitArea = new Polygon([-BALL_PX * 1.8, -BALL_PX * 3.4, BALL_PX * 1.8, -BALL_PX * 3.4, BALL_PX * 1.8, BALL_PX, -BALL_PX * 1.8, BALL_PX])
+    ball.view.on('pointertap', (e) => {
+      e.stopPropagation()
+      this.goKick()
+    })
+    this.ballView = ball
+    this.ballItem = scene.add(ball.view, this.ball.x, this.ball.y)
+    this.placeBall()
+  }
+
+  /** Put away in its basket (the Teacher's switch is off). */
+  private get ballPutAway() {
+    return !this.options.ballOn
+  }
+
+  /** Tapping the ball: walk up to it and kick it. */
+  goKick() {
+    const me = this.me
+    if (!me || !this.inputEnabled) return
+    // The Teacher: Ollie walks to the Play Corner, where the switch shows.
+    if (this.viewer) {
+      this.walkToZone('match')
+      return
+    }
+    if (!this.options.ballOn) {
+      this.events.toast('The ball is resting. Your Teacher put it away for now.')
+      return
+    }
+    this.noteMoved()
+    const b = this.ball
+    if (Math.hypot(b.x - me.x, b.y - me.y) < 1.1) {
+      this.kickBall()
+      return
+    }
+    // Stand on the near side of the ball, then kick.
+    const dx = me.x - b.x
+    const dy = me.y - b.y
+    const d = Math.hypot(dx, dy) || 1
+    const spot = { x: b.x + (dx / d) * 0.6, y: b.y + (dy / d) * 0.6 }
+    if (me.goTo(spot.x, spot.y, () => this.kickBall())) this.showMarker(spot.x, spot.y, true)
+  }
+
+  private kickBall() {
+    const me = this.me
+    if (!me || !this.options.ballOn) return
+    const b = this.ball
+    if (Math.hypot(b.x - me.x, b.y - me.y) > 1.3) return
+    kick(b, me.x, me.y)
+    me.hop()
+    this.sendBall()
+  }
+
+  private sendBall() {
+    const b = this.ball
+    this.ballSendLater = false
+    this.ballSendIn = 0.12
+    this.events.kicked?.({ x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz })
+  }
+
+  /** Every frame: walkers push the ball, the ball rolls in fixed steps, then it is drawn. */
+  private updateBall(dt: number) {
+    const b = this.ball
+    const me = this.me
+    this.ballSendIn -= dt
+    // A push that came too soon after the last one goes out now.
+    if (this.ballSendLater && this.ballSendIn <= 0) {
+      this.ballSendLater = false
+      this.sendBall()
+    }
+    if (this.options.ballOn) {
+      // The Student walks into it (only their own walk is sent; classmates' pushes come from their pages).
+      // Walking into the ball moves it, like dribbling in football: no button needed.
+      if (me && this.meLast && !this.viewer && !me.seat) {
+        const vx = (me.x - this.meLast.x) / Math.max(dt, 1e-3)
+        const vy = (me.y - this.meLast.y) / Math.max(dt, 1e-3)
+        // Every push is sent (at most about 8 a second), so all screens keep the same ball.
+        if (bump(b, me.x, me.y, RADIUS, vx, vy)) {
+          if (this.ballSendIn <= 0) this.sendBall()
+          else this.ballSendLater = true
+        }
+      }
+      // Catch up fully after a slow frame (up to 1 s), so every screen keeps the ball in the same place.
+      this.ballStepLeft = Math.min(this.ballStepLeft + dt, 1)
+      while (this.ballStepLeft >= BALL_STEP) {
+        stepBall(b)
+        this.ballStepLeft -= BALL_STEP
+      }
+    }
+    if (me) this.meLast = { x: me.x, y: me.y }
+    this.placeBall()
+  }
+
+  private placeBall() {
+    const v = this.ballView
+    const item = this.ballItem
+    if (!v || !item) return
+    const b = this.ball
+    const [X, Y] = this.proj.P(b.x, b.y)
+    v.view.position.set(X, Y)
+    const home = this.ballPutAway
+    // In its basket it sits on the rim (drawn in front of the basket).
+    v.body.y = -b.z - BALL_PX - (home ? BASKET_RIM_PX : 0)
+    const lift = Math.min(1, b.z / 80)
+    v.shadow.scale.set(1 - lift * 0.4)
+    v.shadow.alpha = 1 - lift * 0.5
+    v.shadow.visible = !home
+    v.weave.rotation = (b.rolled / BALL_R) * 0.5 * Math.sign(this.proj.screenDx(b.vx, b.vy) || 1)
+    // Speed lines behind a fast ball (not with Moving effects: Less).
+    const speed = Math.hypot(b.vx, b.vy)
+    v.trail.clear()
+    if (speed > 2.2 && !this.still) {
+      const [ax, ay] = this.proj.P(b.x + b.vx * 0.06, b.y + b.vy * 0.06)
+      let ux = ax - X
+      let uy = ay - Y
+      const len = Math.hypot(ux, uy) || 1
+      ux /= len
+      uy /= len
+      const cy = -b.z - BALL_PX
+      const a = Math.min(1, (speed - 2.2) / 3)
+      for (const [side, long] of [[-0.55, 1], [0, 1.4], [0.55, 1]] as const) {
+        const ox = -uy * side * BALL_PX
+        const oy = ux * side * BALL_PX
+        const sx = ox - ux * BALL_PX * 1.3
+        const sy = cy + oy - uy * BALL_PX * 1.3
+        v.trail.moveTo(sx, sy).lineTo(sx - ux * BALL_PX * 1.6 * long, sy - uy * BALL_PX * 1.6 * long)
+      }
+      v.trail.stroke({ width: 3, color: 0xffffff, alpha: 0.85 * a, cap: 'round' })
+    }
+    // In the basket it is drawn in front of the basket.
+    const front = home ? 0.5 : 0
+    const moved = item.x0 !== b.x + front || item.y0 !== b.y + front
+    item.x0 = item.x1 = b.x + front
+    item.y0 = item.y1 = b.y + front
+    if (moved) this.depthDirty = true
+  }
+
+  /** A small puff of dust (the ball pops back into its basket). */
+  private puff(x: number, y: number, z: number) {
+    if (!this.layers) return
+    const [X, Y] = this.proj.P(x, y, z)
+    for (let i = 0; i < 8; i++) {
+      const g = new Graphics().circle(0, 0, 4 + (i % 3)).fill({ color: 0xfff4dc, alpha: 0.9 })
+      g.position.set(X, Y)
+      this.layers.fx.addChild(g)
+      const a = (i / 8) * Math.PI * 2
+      this.particles.push({ g, vx: Math.cos(a) * 60, vy: Math.sin(a) * 30 - 20, life: 0.6 })
+    }
   }
 
   /** Off while a card is open: no walking, no actions. */
@@ -1075,6 +1273,13 @@ export class LobbyGame {
         best = { id: `spot:${id}`, label: SPOT_LABELS[id], run: () => (id === 'door' ? this.reachDoor() : this.events.tapZone(id)) }
       }
     }
+    if (this.options.ballOn) {
+      const d = Math.hypot(this.ball.x - me.x, this.ball.y - me.y)
+      if (d < 1.1 && d < bestDist) {
+        bestDist = d
+        best = { id: 'kick', label: 'Kick the ball', run: () => this.kickBall() }
+      }
+    }
     SEATS.forEach((seat, i) => {
       if (this.seats.has(seat)) return
       const d = Math.hypot(seat.ax - me.x, seat.ay - me.y)
@@ -1123,6 +1328,7 @@ export class LobbyGame {
     }
 
     this.sendSpot(dt)
+    this.updateBall(dt)
 
     // Walking onto the door mat asks "Go outside?" (once per visit to the mat).
     const onMat = !me.seat && !this.viewer && onDoorMat(me.x, me.y)
@@ -1299,7 +1505,8 @@ export class LobbyGame {
       // Only places with news get an edge arrow; the rest stay quiet until the Student comes close.
       const arrow = !onScreen && camera.mode === 'close' && news
       const spot = ZONES[id].spot
-      const close = Math.hypot(me.x - spot.x, me.y - spot.y) < LABEL_NEAR
+      // The sipa ball switch (the Teacher's view) only shows right at the Play Corner.
+      const close = Math.hypot(me.x - spot.x, me.y - spot.y) < (id === 'match' ? BALL_SWITCH_NEAR : LABEL_NEAR)
       // Ollie's bubble always shows: he is the guide.
       const labelOn = id === 'ollie' || news || close
       // Straight view: the Star Students board's label hangs under the front of the stage (tail up),

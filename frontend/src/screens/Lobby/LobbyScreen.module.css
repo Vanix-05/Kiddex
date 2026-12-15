@@ -419,3 +419,56 @@
     animation: none;
   }
 }
+
+/* ---------- The Teacher's sipa ball switch (shows over the basket when Ollie is close) ---------- */
+
+.ballSwitch {
+  gap: calc(8 * var(--u));
+  padding-right: calc(12 * var(--u));
+}
+
+.ballText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--color-lobby-key-edge);
+  border: 3px solid var(--color-card-border);
+  transition: background 0.2s;
+}
+
+.track i {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--color-card-border);
+  transition: translate 0.2s;
+}
+
+.trackOn {
+  background: var(--color-lobby-online);
+}
+
+.trackOn i {
+  translate: 20px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track i {
+    transition: none;
+  }
+}

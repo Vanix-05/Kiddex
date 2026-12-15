@@ -45,8 +45,17 @@ export const STAR_SHOP = rect(0, 8.5, 0.75, 11.5)
 export const CUBBIES = rect(0, 4.0, 0.55, 6.8)
 /** The Star Students board, standing at the back of the Quiz Stage (where the Prize Wheel was until 2026-12-14). */
 export const STAR_STAND = { x: 17.7, y: 1.15, solid: rect(16.9, 0.85, 18.5, 1.55) }
-/** The Class Garden: a round raised planter (was the Match Corner table). */
-export const GARDEN = { x: 19.6, y: 11.2, r: 1.15, solid: rect(18.6, 10.3, 20.6, 12.1) }
+/**
+ * The Play Corner (was the Class Garden, and before that the Match Corner): a
+ * painted circle on the floor, where the sipa ball waits, and the woven basket it
+ * goes into when the Teacher puts it away.
+ */
+export const PLAY_CORNER = { x: 19.4, y: 10.9, r: 2.7 }
+export const BALL_BASKET = { x: 22.75, y: 9.4, r: 0.42, solid: rect(22.3, 8.95, 23.2, 9.85) }
+/** Where the ball waits on the floor: the middle of the play circle. It starts here and comes back only when the room is empty. */
+export const BALL_HOME = { x: PLAY_CORNER.x, y: PLAY_CORNER.y }
+/** Where the ball sits while the Teacher's switch is off: in its basket. */
+export const BALL_PUT_AWAY = { x: BALL_BASKET.x, y: BALL_BASKET.y }
 export const DOOR_MAT = rect(21.5, 0.2, 23, 1.2)
 
 /** The Quiz Stage: raised and walkable. `h` is its height in px. */
@@ -87,7 +96,7 @@ export const SOLIDS: readonly Rect[] = [
   STAR_SHOP,
   CUBBIES,
   STAR_STAND.solid,
-  GARDEN.solid,
+  BALL_BASKET.solid,
   ...DESK_GROUPS.map((g) => rect(g.x - 0.05, g.y - 0.6, g.x + 2.1, g.y + 2.0)),
   ...PLANTS.map((p) => rect(p.x, p.y, p.x + PLANT_SIZE, p.y + PLANT_SIZE)),
 ]
@@ -146,7 +155,7 @@ export const DESK_SEAT: Seat = { kind: 'desk', x: 2.75, y: TEACHER_DESK.y1 + 0.0
 
 // ---------- Game corners ----------
 
-// Old ids kept on purpose: stage = the Star Students board (was the Prize Wheel), match = Class Garden.
+// Old ids kept on purpose: stage = the Star Students board (was the Prize Wheel), match = the Play Corner and its sipa ball (was the Class Garden).
 // shop = the Star Shop stall on the left wall, with the pink rug in front of it as a
 // welcome mat (buying is not built yet: it opens a Coming soon card). The Buddy Corner
 // and its bean bags are gone.
@@ -166,19 +175,18 @@ export const ZONES: Record<ZoneId, Zone> = {
   // The label hangs above and behind the STAR SHOP sign, so the two never cover each other.
   shop: { spot: { x: 1.2, y: 9.0 }, label: { x: 0.6, y: 8.4, z: 200 } },
   stage: { spot: { x: 17.7, y: 2.6 }, label: { x: 17.7, y: 1.15, z: 150 } },
-  match: { spot: { x: 18.2, y: 12.8 }, label: { x: 19.6, y: 11.2, z: 120 } },
+  match: { spot: { x: 21.9, y: 9.9 }, label: { x: BALL_BASKET.x, y: BALL_BASKET.y, z: 95 } },
   door: { spot: { x: 22.25, y: 0.75 }, label: { x: 22.25, y: 0, z: 175 } },
 }
 
 /** Things the Student can do when standing close: within `r` tiles of (x, y). */
-export type SpotId = 'ollie' | 'board' | 'shop' | 'stage' | 'match' | 'door'
+export type SpotId = 'ollie' | 'board' | 'shop' | 'stage' | 'door'
 export const ACTION_SPOTS: readonly { id: SpotId; x: number; y: number; r: number }[] = [
   { id: 'ollie', x: 3.3, y: 3.5, r: 1.4 },
   { id: 'board', x: 7.6, y: 1.7, r: 1.6 },
   // In front of the counter, about 1 tile.
   { id: 'shop', x: 1.2, y: 9.2, r: 1.0 },
   { id: 'stage', x: 17.7, y: 2.4, r: 1.6 },
-  { id: 'match', x: 18.4, y: 12.6, r: 1.6 },
   { id: 'door', x: 22.25, y: 0.9, r: 1.3 },
 ]
 

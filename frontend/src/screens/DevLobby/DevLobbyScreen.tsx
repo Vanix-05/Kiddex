@@ -42,8 +42,7 @@ const PRESETS: Record<string, LobbyStudent> = {
  */
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
-  // &done (old link): the same as ?mission=done. &garden=N: missions the class has done.
-  const garden = params.get('garden')
+  // &done (old link): the same as ?mission=done. &ballOff: the Teacher put the sipa ball away.
   const sample = lobbyDataFrom(
     lobbyProgress(SAMPLE_PROGRESS),
     sampleMission(params.has('done') ? 'done' : params.get('mission')),
@@ -54,7 +53,7 @@ export function DevLobbyScreen() {
   // &stars=N: the Student's stars (the Star Shop's balance).
   const starsParam = params.get('stars')
   const withStars = starsParam === null ? withLevel : { ...withLevel, stars: Number(starsParam) }
-  const data = { ...sample, student: withStars, garden: garden === null ? sample.garden : { ...sample.garden, done: Number(garden) } }
+  const data = { ...sample, student: withStars }
   const navigate = useNavigate()
   const presetKey = params.get('p') ?? 'a'
   const base = PRESETS[presetKey] ?? PRESETS.a
@@ -78,7 +77,7 @@ export function DevLobbyScreen() {
   const board: SampleBoardMode | null = boardParam === 'week' || boardParam === 'new' || boardParam === 'first' || boardParam === 'hidden' ? boardParam : null
   // ?teacher: the Teacher's view-only visit (Ollie, no Student).
   if (params.has('teacher')) {
-    return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', island: 'Sampaguita Island', onBack: () => navigate('/dev/lobby') }} data={data} />
+    return <MainLobby viewer={{ name: 'Ms. Cruz', section: 'Grade 4 – Sampaguita', island: 'Sampaguita Island', onBack: () => navigate('/dev/lobby') }} data={data} sampleBallOn={!params.has('ballOff')} />
   }
   return (
     <MainLobby
@@ -98,6 +97,7 @@ export function DevLobbyScreen() {
       onShowName={setNameShown}
       sampleStats={sampleStats(params.has('allStickers'))}
       sampleBoard={sampleBoard(board ?? 'week')}
+      sampleBallOn={!params.has('ballOff')}
     />
   )
 }

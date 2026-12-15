@@ -17,6 +17,9 @@
 //                  "say" text, ack          (the Teacher only: Ollie's speech bubble, 1..80 characters)
 //                  "pin" text, ack          (the Teacher only: pin a note, replacing the old one)
 //                  "unpin" ack              (the Teacher only: remove the pinned note)
+//                  "ball" { x, y, z, vx, vy, vz }  (a Student kicked or bumped the sipa ball: where it is
+//                                           and how fast it goes; every page rolls it on the same way)
+//                  "ballOn" on, ack         (the Teacher only: the Sipa ball switch, true = out)
 //                  ack answers { ok: true, ... } or { ok: false, reason }
 // Server -> page:  "everyone" [players]     (right after connecting: who is here)
 //                  "join" player, "leave" pid, "move" { pid, x, y, seat }, "emote" { pid, emote }
@@ -28,6 +31,9 @@
 //                                           connecting, null = none, for Students and Teachers)
 //                  "replaced"               (the same Student opened the Lobby in another tab)
 //                  "name" { pid, name }     (a Student's shown name changed; "" = hidden)
+//                  "ball" { pid, ball, ageMs }  (a classmate kicked the ball; right after connecting
+//                                           too, with pid null and how long ago, when it is out)
+//                  "ballOn" on              (the Teacher's switch; also right after connecting)
 // A player has no School ID and no database id (see LobbyPlayer).
 // Never log a token or a School ID.
 import type { Server as HttpServer } from "node:http";
@@ -38,17 +44,17 @@ import { env } from "../config/env";
 import { prisma } from "../db/prisma";
 import { levelFromXp } from "../games/rewards";
 import { setLobbyServer, studentRoomOf } from "./lobbyKick";
-import { LobbyRooms, readEmote, readMessage, readSpot, readTeacherSpot, type LobbyNote } from "./lobbyRooms";
+import { LobbyRooms, readBall, readEmote, readMessage, readSpot, readTeacherSpot, type LobbyNote } from "./lobbyRooms";
 
 /** The connect answers the page understands (Socket.IO "connect_error" message). */
 export type LobbyRefusal = "LOGIN_NEEDED" | "SETUP_NEEDED" | "NO_SECTION" | "DB_UNAVAILABLE";
 
 type Who =
-  | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3]; note: LobbyNote | null }
-  | { role: "teacher"; sectionId: string; name: string; note: LobbyNote | null; adminId?: string };
+  | { role: "student"; studentId: string; sectionId: string; look: Parameters<LobbyRooms["join"]>[3]; note: LobbyNote | null; ballOn: boolean }
+  | { role: "teacher"; sectionId: string; name: string; note: LobbyNote | null; ballOn: boolean; adminId?: string };
 
 /** The answer to the Teacher's "say" / "pin" / "unpin". */
-type Ack = (answer: { ok: true; note?: LobbyNote | null } | { ok: false; reason: "BAD_TEXT" | "NOT_HERE" | "TOO_SOON" | "DB_UNAVAILABLE" | "WATCH_ONLY" }) => void;
+type Ack = (answer: { ok: true; note?: LobbyNote | null; on?: boolean } | { ok: false; reason: "BAD_TEXT" | "NOT_HERE" | "TOO_SOON" | "DB_UNAVAILABLE" | "WATCH_ONLY" }) => void;
 const ackOf = (value: unknown): Ack => (typeof value === "function" ? (value as Ack) : () => {});
 
 const noteOf = (text: string | null, name: string): LobbyNote | null => (text ? { name, text } : null);
@@ -69,7 +75,7 @@ async function whoIs(auth: unknown): Promise<Who> {
       where: { id: student.accountId, removedAt: null },
       select: {
         id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, name: true, nameShown: true, look: true, xp: true,
-        section: { select: { lobbyNote: true, teacher: { select: { name: true } } } },
+        section: { select: { lobbyNote: true, ballOff: true, teacher: { select: { name: true } } } },
       },
     });
     if (!row || row.tokenVersion !== student.tokenVersion) throw refuse("LOGIN_NEEDED");
@@ -88,6 +94,7 @@ async function whoIs(auth: unknown): Promise<Who> {
         level: levelFromXp(row.xp).level,
       },
       note: noteOf(row.section.lobbyNote, row.section.teacher.name),
+      ballOn: !row.section.ballOff,
     };
   }
 
@@ -104,7 +111,7 @@ async function whoIs(auth: unknown): Promise<Who> {
     if (typeof sectionId !== "string" || sectionId.length > 100) throw refuse("NO_SECTION");
     const section = await prisma.section.findFirst({
       where: { id: sectionId, teacherId: account.id },
-      select: { id: true, lobbyNote: true, teacher: { select: { name: true } } },
+      select: { id: true, lobbyNote: true, ballOff: true, teacher: { select: { name: true } } },
     });
     if (!section) throw refuse("NO_SECTION");
     return {
@@ -112,6 +119,7 @@ async function whoIs(auth: unknown): Promise<Who> {
       sectionId: section.id,
       name: section.teacher.name,
       note: noteOf(section.lobbyNote, section.teacher.name),
+      ballOn: !section.ballOff,
       // Admin mode: the Admin only watches (see "watch only" below).
       ...(teacher.admin ? { adminId: teacher.admin.id } : {}),
     };
@@ -146,6 +154,13 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     const who = socket.data.who as Who;
     const room = roomOf(who.sectionId);
     void socket.join(room);
+    // The sipa ball: the Teacher's switch (as saved), and where the ball is now if it's out.
+    rooms.knowBallOn(who.sectionId, who.ballOn);
+    const sendBall = () => {
+      socket.emit("ballOn", rooms.ballOn(who.sectionId));
+      const ball = rooms.ballOf(who.sectionId);
+      if (ball) socket.emit("ball", { pid: null, ...ball });
+    };
 
     // Admin mode (revision step 7): WATCH ONLY. The Admin sees the Students but never
     // becomes Ollie: no join as the Teacher, no moves, no speech bubble, no pinned note.
@@ -160,6 +175,8 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
       socket.on("say", (_value: unknown, ackValue: unknown) => watchOnly(ackValue));
       socket.on("pin", (_value: unknown, ackValue: unknown) => watchOnly(ackValue));
       socket.on("unpin", (ackValue: unknown) => watchOnly(ackValue));
+      socket.on("ballOn", (_value: unknown, ackValue: unknown) => watchOnly(ackValue));
+      sendBall();
       return;
     }
 
@@ -211,6 +228,24 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
       });
       socket.on("unpin", (ackValue: unknown) => void setNote(null, ackOf(ackValue)));
 
+      // The Sipa ball switch: saved on the section, so it stays after a restart.
+      socket.on("ballOn", async (value: unknown, ackValue: unknown) => {
+        const ack = ackOf(ackValue);
+        if (typeof value !== "boolean") return ack({ ok: false, reason: "BAD_TEXT" });
+        const refused = rooms.teacherBallSwitch(sectionId, socket.id);
+        if (refused) return ack({ ok: false, reason: refused });
+        try {
+          await prisma.section.update({ where: { id: sectionId }, data: { ballOff: !value } });
+        } catch {
+          console.warn("[lobby] could not save the sipa ball switch (database?)");
+          return ack({ ok: false, reason: "DB_UNAVAILABLE" });
+        }
+        rooms.knowBallOn(sectionId, value);
+        socket.to(room).emit("ballOn", value);
+        ack({ ok: true, on: value });
+      });
+      sendBall();
+
       socket.on("disconnect", () => {
         if (rooms.teacherLeave(sectionId, socket.id)) socket.to(room).emit("teacherLeave");
       });
@@ -231,6 +266,14 @@ export function attachLobby(httpServer: HttpServer, rooms = new LobbyRooms()): S
     const teacher = rooms.teacherOf(sectionId);
     if (teacher) socket.emit("teacher", teacher);
     socket.to(room).emit("join", player);
+    sendBall();
+
+    socket.on("ball", (value: unknown) => {
+      const ball = readBall(value);
+      if (!ball) return;
+      const kicked = rooms.kick(sectionId, studentId, socket.id, ball);
+      if (kicked) socket.to(room).emit("ball", { pid: kicked.pid, ball: kicked.ball, ageMs: 0 });
+    });
 
     socket.on("move", (value: unknown) => {
       const spot = readSpot(value);

@@ -5,7 +5,6 @@ import { ISLAND, SECTION, type Look } from '../../setup/customizeData'
 import { isWalkKey, LobbyGame, TEACHER_ID, type BubbleContent, type NearAction, type ZoneId, type ZoneNews } from './game/LobbyGame'
 import { ZONE_IDS } from './game/room'
 import type { LobbyData } from './lobbyData'
-import { GardenCard } from './ui/GardenCard'
 import { ActionButton } from './ui/ActionButton'
 import { BoardCard } from './ui/BoardCard'
 import { BuddyCard } from './ui/BuddyCard'
@@ -36,13 +35,13 @@ import { useLobbySettings } from './useLobbySettings'
 import { ViewerHud } from './ui/ViewerHud'
 import { PinnedNote, SayBubble, TalkButton, TalkPanel } from './ui/Announce'
 import announce from './ui/announce.module.css'
-import { cleanMessage, type LiveNote, type SendResult } from './live/liveLobby'
+import { ballSwitchProblem, cleanMessage, type LiveNote, type SendResult } from './live/liveLobby'
 import styles from './LobbyScreen.module.css'
 import { onViewportChange } from '../../hooks/viewportChange'
 import type { IslandLandmarkId } from './game/islandMapData'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'privacy' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'garden' | 'shop' | 'myRoom' }
+  | { type: 'howto' | 'settings' | 'privacy' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'shop' | 'myRoom' }
   /** My Room opened from the Star Shop sign: starts in the shop. */
   | { type: 'myRoom'; shop: true }
   /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
@@ -58,7 +57,8 @@ const ZONE_UI: Record<ZoneId, { name: string; sub?: string; icon: LobbyIconName;
   shop: { name: 'Star Shop', sub: 'Now in Locker!', icon: 'star', tint: '--color-tint-peach' },
   // stage = the Star Students board on the Quiz Stage (was the Prize Wheel, removed 2026-12-14).
   stage: { name: 'Star Students', icon: 'medal', tint: '--color-tint-lavender' },
-  match: { name: 'Class Garden', icon: 'sprout', tint: '--color-tint-mint' },
+  // match = the Play Corner and its sipa ball (was the Class Garden).
+  match: { name: 'Sipa ball', icon: 'ball', tint: '--color-tint-peach' },
   door: { name: 'Outside', sub: 'To the island', icon: 'palm' },
 }
 
@@ -129,6 +129,7 @@ export function MainLobby({
   live,
   sampleStats,
   sampleBoard,
+  sampleBallOn,
 }: {
   /** The logged-in Student and their buddy (not in the Teacher's view). */
   student?: LobbyStudent
@@ -171,8 +172,11 @@ export function MainLobby({
   sampleStats?: StudentStats
   /** The dev Lobby's sample Star Students board (a Student's comes from the server). */
   sampleBoard?: StarBoard
+  /** The dev Lobby's Teacher switch for the sipa ball (a section's comes from the live Lobby). */
+  sampleBallOn?: boolean
 }) {
-  const { mission, ollieLines, garden } = data
+  const { mission, ollieLines } = data
+  const initialBallOn = sampleBallOn ?? true
   const [settings, changeSettings] = useLobbySettings()
 
   const hostRef = useRef<HTMLDivElement>(null)
@@ -263,17 +267,27 @@ export function MainLobby({
     if (teacherName) setToast({ text: `${teacherName} came into the classroom!`, id: -2 })
   }
 
-  // Finishing Ollie's mission waters the Class Garden.
-  // The Teacher's view shows the section's garden as it is, and no news (they only look).
+  // The Teacher's view has no news (they only look).
   const viewOnly = !!viewer
-  const missionDone = !viewOnly && mission.state === 'complete'
-  const gardenDone = Math.min(garden.goal, garden.done + (missionDone ? 1 : 0))
-  const gardenStage = gardenDone >= garden.goal ? 4 : Math.min(3, Math.floor((gardenDone / garden.goal) * 4))
   const news: ZoneNews = useMemo(
     () => (viewOnly ? {} : { ollie: mission.state === 'open' }),
     [viewOnly, mission.state],
   )
-  const gardenRef = useRef(gardenStage)
+  // The sipa ball: the Teacher's switch comes from the live Lobby (the dev page: ?ballOff).
+  const [ballOn, setBallOn] = useState(initialBallOn)
+  const liveBallOn = liveClassmates.ballOn
+  const [heardBallOn, setHeardBallOn] = useState<boolean | null>(null)
+  if (liveBallOn !== heardBallOn) {
+    setHeardBallOn(liveBallOn)
+    if (liveBallOn !== null) setBallOn(liveBallOn)
+  }
+  const ballOnRef = useRef(ballOn)
+  const flipBall = async () => {
+    const on = !ballOn
+    if (!live) return setBallOn(on)
+    const result = await liveClassmates.switchBall(on)
+    if (!result.ok) setToast({ text: ballSwitchProblem(result.reason), id: -4 })
+  }
   // Fixed for the game's life (it is made once).
   const viewOnlyRef = useRef(viewOnly)
 
@@ -323,7 +337,7 @@ export function MainLobby({
         classmateEmotes: saved.emotes,
         lessMotion: saved.motion === 'less',
         startAt: startAtRef.current,
-        gardenStage: gardenRef.current,
+        ballOn: ballOnRef.current,
         viewer: viewOnlyRef.current,
       },
       roomText,
@@ -337,7 +351,6 @@ export function MainLobby({
           else if (id === 'board') setCard({ type: 'board' })
           // The Star Students board stands on the Quiz Stage (zone id 'stage').
           else if (id === 'stars' || id === 'stage') setCard({ type: 'stars' })
-          else if (id === 'match') setCard({ type: 'garden' })
           // The Star Shop sign: the shop moved to My Room (the Teacher's view only says so).
           else if (id === 'shop') setCard({ type: 'shop' })
         },
@@ -354,6 +367,7 @@ export function MainLobby({
         spot: (spot) => liveRef.current.sendSpot(spot),
         emoted: (emote) => liveRef.current.sendEmote(emote),
         ollie: (spot) => liveRef.current.sendOllie(spot),
+        kicked: (ball) => liveRef.current.sendBall(ball),
       },
     )
     void created.start()
@@ -364,7 +378,7 @@ export function MainLobby({
   }, [cast, roomText])
 
   useEffect(() => game?.setNews(news), [game, news])
-  useEffect(() => game?.setGardenStage(gardenStage), [game, gardenStage])
+  useEffect(() => game?.setBallOn(ballOn), [game, ballOn])
 
   // Settings -> game.
   useEffect(() => {
@@ -439,8 +453,33 @@ export function MainLobby({
         <>
           {/* Things that follow the room: the game moves them every frame. */}
           <div className={styles.world}>
-            {ZONE_IDS.filter((id) => id !== 'ollie' && !(viewer && id === 'door')).map((id) => {
+            {ZONE_IDS.filter((id) => id !== 'ollie' && !(viewer && id === 'door') && !(id === 'match' && (!viewer || viewer.watchOnly))).map((id) => {
               const zone = ZONE_UI[id]
+              // The Teacher at the Play Corner: the sipa ball switch (Students just kick the ball, no label).
+              if (id === 'match')
+                return (
+                  <button
+                    key={id}
+                    ref={game.anchorRef(`zone:${id}`)}
+                    type="button"
+                    role="switch"
+                    aria-checked={ballOn}
+                    className={`${styles.anchored} ${styles.zone} ${styles.ballSwitch}`}
+                    style={{ '--tint': 'var(--color-tint-peach)' } as CSSProperties}
+                    onClick={() => void flipBall()}
+                  >
+                    <span className={styles.zoneIcon}>
+                      <LobbyIcon name="ball" />
+                    </span>
+                    <span className={styles.ballText}>
+                      <b>Sipa ball</b>
+                      <small>{ballOn ? 'Students can play' : 'Resting in its basket'}</small>
+                    </span>
+                    <span className={`${styles.track} ${ballOn ? styles.trackOn : ''}`} aria-hidden="true">
+                      <i />
+                    </span>
+                  </button>
+                )
               return (
                 <button
                   key={id}
@@ -620,7 +659,6 @@ export function MainLobby({
             <MissionCard mission={mission} viewOnly={viewOnly} onPlay={startMission} onAllGames={() => allGames(null)} onClose={close} />
           )}
           {card?.type === 'board' && <BoardCard mission={mission} onClose={close} />}
-          {card?.type === 'garden' && <GardenCard garden={{ ...garden, done: gardenDone }} stage={gardenStage} section={section} onClose={close} />}
           {card?.type === 'myRoom' && student && (
             <MyRoomPanel
               student={student}

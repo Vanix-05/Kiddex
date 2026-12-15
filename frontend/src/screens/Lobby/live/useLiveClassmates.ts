@@ -4,11 +4,11 @@ import { getToken } from '../../../session/authToken'
 import { studentQueryClient } from '../../../games/studentQueryClient'
 import { studentApi } from '../../../session/studentApi'
 import { API_URL } from '../../../teacher/api/client'
-import type { CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
+import type { BallKick, CastMember, LobbyGame, FloorSpot, OllieSpot } from '../game/LobbyGame'
 import type { Classmate } from '../lobbyData'
 import { BOARD_KEY } from '../board/starBoard'
 import { followerPicture, kidPicture } from '../useLobbyCast'
-import { classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
+import { ballOf, classmateOf, cleanMessage, shownName, FINAL_REFUSALS, noteOf, spotOf, teacherOf, type LiveNote, type LivePlayer, type LiveStatus, type LiveTeacher, type LiveWho, type SendResult } from './liveLobby'
 import { isAdminMode } from '../../../admin/adminMode'
 
 /** A classmate in the room, with the pictures that walk around (the Buddy card shows them too). */
@@ -49,6 +49,10 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   const [note, setNote] = useState<LiveNote | null>(null)
   /** Ollie's newest speech bubble; `id` changes with every new one. */
   const [said, setSaid] = useState<(LiveNote & { id: number }) | null>(null)
+  /** The Teacher's Sipa ball switch for the section (null = not heard yet). */
+  const [ballOn, setBallOn] = useState<boolean | null>(null)
+  /** The last kick heard, and when (so a rebuilt room puts the ball where it is now). */
+  const lastBall = useRef<{ ball: BallKick; ageMs: number; at: number } | null>(null)
   const socketRef = useRef<Socket | null>(null)
   const known = useRef(new Map<string, Known>())
   const gameRef = useRef(game)
@@ -70,6 +74,8 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     if (!game) return
     for (const k of known.current.values()) if (k.member) game.addClassmate(k.member, k.spot)
     if (teacherRef.current) game.teacherHere(teacherRef.current)
+    const kick = lastBall.current
+    if (kick) game.ballFrom(kick.ball, kick.ageMs + (performance.now() - kick.at))
     // The classmates should see where the Student starts.
     game.resendSpot()
   }, [game])
@@ -165,6 +171,18 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
       const words = noteOf(raw)
       if (words && role === 'student') setSaid({ ...words, id: Date.now() })
     })
+    // The sipa ball: the Teacher's switch (right after connecting, and when it flips), and kicks.
+    socket.on('ballOn', (on: unknown) => {
+      if (typeof on !== 'boolean') return
+      if (!on) lastBall.current = null
+      setBallOn(on)
+    })
+    socket.on('ball', (raw: unknown) => {
+      const kick = ballOf(raw)
+      if (!kick) return
+      lastBall.current = { ...kick, at: performance.now() }
+      gameRef.current?.ballFrom(kick.ball, kick.ageMs)
+    })
     socket.on('leave', (pid: string) => remove(pid))
     socket.on('move', (m: { pid: string; x: number; y: number; seat: number | null }) => {
       const entry = people.get(m?.pid)
@@ -216,6 +234,31 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
     if (socket?.connected && !isAdminMode()) socket.emit('ollie', spot)
   }, [])
 
+  /** The Student kicked or bumped the sipa ball: the classmates roll it on from here. */
+  const sendBall = useCallback(
+    (ball: BallKick) => {
+      const socket = socketRef.current
+      if (socket?.connected && role === 'student') socket.emit('ball', ball)
+    },
+    [role],
+  )
+  /** The Teacher's Sipa ball switch. The server saves it and tells the Students. */
+  const switchBall = useCallback(async (on: boolean): Promise<SendResult> => {
+    const socket = socketRef.current
+    if (!socket?.connected) return { ok: false, reason: 'OFFLINE' }
+    try {
+      const answer = (await socket.timeout(8000).emitWithAck('ballOn', on)) as { ok?: unknown; reason?: unknown }
+      if (answer?.ok === true) {
+        setBallOn(on)
+        return { ok: true }
+      }
+      const reason = answer?.reason
+      return { ok: false, reason: reason === 'NOT_HERE' || reason === 'TOO_SOON' || reason === 'DB_UNAVAILABLE' ? reason : 'OFFLINE' }
+    } catch {
+      return { ok: false, reason: 'OFFLINE' }
+    }
+  }, [])
+
   /** The Teacher's messages. The server answers ok, or why not (or no answer: OFFLINE). */
   const ask = useCallback(async (event: 'say' | 'pin' | 'unpin', text?: string): Promise<SendResult & { note?: LiveNote | null }> => {
     const socket = socketRef.current
@@ -251,5 +294,5 @@ export function useLiveClassmates(who: LiveWho | null, game: LobbyGame | null) {
   /** Ollie's bubble ran out. */
   const sayDone = useCallback((id: number) => setSaid((now) => (now?.id === id ? null : now)), [])
 
-  return { classmates, here, status, teacher, note, said, sendSpot, sendEmote, sendOllie, say, pin, sayDone }
+  return { classmates, here, status, teacher, note, said, ballOn, sendSpot, sendEmote, sendOllie, sendBall, switchBall, say, pin, sayDone }
 }

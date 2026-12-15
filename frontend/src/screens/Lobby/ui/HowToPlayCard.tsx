@@ -22,7 +22,7 @@ export function HowToPlayCard({ buddyName, island, onClose }: { buddyName: strin
   const rows: [ReactNode, string][] = IS_TOUCH
     ? [
         ['Joystick', 'Walk around (or tap the floor)'],
-        ['Tap the button', 'Do the action near you: sit, talk, play'],
+        ['Tap the button', 'Do the action near you: sit, talk, kick the ball'],
         ['Tap a classmate', 'See their Buddy card, wave, walk together'],
         [`Tap ${buddyName}`, 'Give your buddy some love'],
         phone
@@ -45,7 +45,7 @@ export function HowToPlayCard({ buddyName, island, onClose }: { buddyName: strin
           <>
             <Keys keys="E" /> or <Keys keys="Space" />
           </>,
-          'Do the action near you: sit, talk, play',
+          'Do the action near you: sit, talk, kick the ball',
         ],
         ['Click a classmate', 'See their Buddy card, wave, walk together'],
         [`Click ${buddyName}`, 'Give your buddy some love'],

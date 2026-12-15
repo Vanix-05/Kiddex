@@ -7,7 +7,9 @@ import { cleanLook, followerOf } from '../../../setup/customizeData'
 import { buddyKindName } from '../../../setup/petData'
 import { MAX_NAME } from '../../../setup/studentName'
 import { isBuddyId } from '../../../setup/quizData'
-import type { FloorSpot } from '../game/LobbyGame'
+import type { BallKick, FloorSpot } from '../game/LobbyGame'
+import { MAX_SPEED } from '../game/ball'
+import { RD, RW } from '../game/room'
 import { SEATS } from '../game/room'
 import type { Classmate } from '../lobbyData'
 
@@ -134,4 +136,34 @@ export function sendProblem(reason: Exclude<SendResult, { ok: true }>['reason'])
     default:
       return "You're not connected to the live classroom. Try again in a moment."
   }
+}
+
+// ---------- The sipa ball (the Play Corner) ----------
+
+/** A classmate's kick as the server sends it: where the ball is, how it moves, and how long ago (ms). */
+export interface LiveBall {
+  ball: BallKick
+  ageMs: number
+}
+
+/** A kick from the server, or null when anything in it is unknown here (same limits as backend readBall). */
+export function ballOf(raw: unknown): LiveBall | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const { ball, ageMs } = raw as { ball?: unknown; ageMs?: unknown }
+  if (typeof ball !== 'object' || ball === null) return null
+  const b = ball as Record<string, unknown>
+  const keys = ['x', 'y', 'z', 'vx', 'vy', 'vz'] as const
+  if (!keys.every((k) => typeof b[k] === 'number' && Number.isFinite(b[k]))) return null
+  const [x, y, z, vx, vy, vz] = keys.map((k) => b[k] as number)
+  if (x <= 0 || y <= 0 || x >= RW || y >= RD || z < 0 || z > 200 || Math.abs(vz) > 600) return null
+  if (Math.hypot(vx, vy) > MAX_SPEED + 0.01) return null
+  const age = typeof ageMs === 'number' && Number.isFinite(ageMs) ? Math.max(0, ageMs) : 0
+  return { ball: { x, y, z, vx, vy, vz }, ageMs: age }
+}
+
+/** What the Teacher sees when the Sipa ball switch didn't change. */
+export function ballSwitchProblem(reason: Exclude<SendResult, { ok: true }>['reason']): string {
+  if (reason === 'TOO_SOON') return 'Wait a second before you flip the switch again.'
+  if (reason === 'DB_UNAVAILABLE') return "Couldn't save the switch. Try again."
+  return "You're not connected to the live classroom. Try again in a moment."
 }

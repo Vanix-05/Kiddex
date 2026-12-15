@@ -797,27 +797,6 @@
   border: 0;
 }
 
-/* ---------- Class Garden ---------- */
-
-.growBar {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  margin: 4px 0;
-}
-
-.growBar i {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2.5px solid var(--color-card-border);
-  background: var(--color-input-bg);
-}
-
-.growBar i.growOn {
-  background: #7dbf7a;
-}
-
 /* ---------- The Teacher's view-only visit (ViewerHud) ---------- */
 
 /* Back to planner: top left, where the Student card is for a Student. */

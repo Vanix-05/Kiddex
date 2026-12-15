@@ -13,7 +13,8 @@ import {
   CUBBIES,
   DESK_GROUPS,
   DOOR_MAT,
-  GARDEN,
+  BALL_BASKET,
+  PLAY_CORNER,
   PLANT_SIZE,
   PLANTS,
   STAR_STAND,
@@ -190,7 +191,7 @@ export function drawFloor({ proj, layers }: Scene): Container {
   }
   rug(2.9, 2.5, 2.6, 0xf7d58a)
   rug(2.6, 10.9, 2.9, 0xffc9c4)
-  rug(GARDEN.x, GARDEN.y, 3.0, 0xa8e2c5)
+  drawPlayCircle(g, proj)
   const m = DOOR_MAT
   g.poly(flat(P(m.x0, m.y0), P(m.x1, m.y0), P(m.x1, m.y1), P(m.x0, m.y1))).fill(0x7dbf7a).stroke({ width: 2, color: OUTLINE })
 
@@ -384,7 +385,7 @@ function drawBunting(wall: Container, len: number) {
 // ---------- Furniture ----------
 
 /** Every piece of furniture, each one depth-sorted on its own footprint. */
-export function drawFurniture(scene: Scene, gardenStage: number): Furniture {
+export function drawFurniture(scene: Scene): Furniture {
   const { proj } = scene
   const { P, diag } = proj
   const prop = (x0: number, y0: number, x1: number, y1: number, draw: (g: Graphics) => void) => {
@@ -413,9 +414,9 @@ export function drawFurniture(scene: Scene, gardenStage: number): Furniture {
   // Quiz Stage: the Star Students board on its easel (tapping it opens the board, see LobbyGame).
   const starStand = drawStarStand(scene)
 
-  // The Class Garden: a raised planter with the section's sampaguita, as big as the class has grown it.
-  const gd = GARDEN
-  prop(gd.solid.x0, gd.solid.y0, gd.solid.x1, gd.solid.y1, (g) => drawGarden(g, proj, gardenStage))
+  // The Play Corner's woven basket, where the sipa ball rests (the ball itself is drawn by LobbyGame).
+  const bk = BALL_BASKET
+  prop(bk.solid.x0, bk.solid.y0, bk.solid.x1, bk.solid.y1, (g) => drawBasket(g, proj))
 
   DESK_GROUPS.forEach((group, k) => drawDeskGroup(scene, group.x, group.y, k))
 
@@ -539,86 +540,55 @@ function drawStarStand(scene: Scene): Container {
   return view
 }
 
-/** How the garden looks at each stage, 0 (just planted) to 4 (in bloom). */
-export const GARDEN_STAGES = 5
-
-/** The Class Garden planter and its sampaguita. `stage`: 0..4. */
-function drawGarden(g: Graphics, proj: Projection, stage: number) {
-  const { P } = proj
-  const gd = GARDEN
-  const H = 26
-  cylinder(g, proj, gd.x, gd.y, 0, gd.r, H, 0xd98a5c)
-  // Soil.
-  const [X, Y] = P(gd.x, gd.y, H)
-  const [rx, ry] = proj.floorEllipse(gd.r - 0.12)
-  g.ellipse(X, Y, rx, ry).fill(0x8a5a3a).stroke({ width: 1.6, color: OUTLINE })
-  for (let i = 0; i < 9; i++) g.circle(X - rx * 0.7 + (i * rx * 1.4) / 8, Y + Math.sin(i * 1.7) * ry * 0.5, 1.6).fill(0x6e4428)
-  // A little bamboo stake once it starts climbing.
-  if (stage >= 2) {
-    g.moveTo(X + 4, Y).lineTo(X + 4, Y - 52 - stage * 8).stroke({ width: 4, color: 0xc9a25a, cap: 'round' })
-    g.moveTo(X + 1, Y - 24).lineTo(X + 7, Y - 24).moveTo(X + 1, Y - 44).lineTo(X + 7, Y - 44).stroke({ width: 1.4, color: OUTLINE })
-  }
-  // The shrub grows with the stage.
-  const size = [0.45, 0.7, 0.95, 1.15, 1.3][Math.max(0, Math.min(4, stage))]
-  const leaf = (lx: number, ly: number, a: number, len: number) => {
-    const dx = Math.sin(a) * len
-    const dy = -Math.cos(a) * len
-    g.moveTo(lx, ly)
-      .quadraticCurveTo(lx + dx * 0.2 - 7, ly + dy * 0.5, lx + dx, ly + dy)
-      .quadraticCurveTo(lx + dx * 0.6 + 7, ly + dy * 0.4, lx, ly)
-      .fill(0x6fbf5c)
-      .stroke({ width: 1.8, color: 0x3f7a35, join: 'round' })
-  }
-  if (stage === 0) {
-    leaf(X, Y - 2, -0.8, 16)
-    leaf(X, Y - 2, 0.8, 16)
-    g.moveTo(X, Y).lineTo(X, Y - 6).stroke({ width: 2, color: 0x3f7a35 })
-    return
-  }
-  // Leafy clumps, more of them as it grows.
-  const clumps: [number, number][] = [
-    [0, -30],
-    [-20, -22],
-    [20, -24],
-    [-10, -48],
-    [12, -50],
-    [0, -66],
-    [-24, -42],
-    [24, -44],
-  ]
-  const count = [0, 3, 5, 7, 8][stage]
-  for (let i = 0; i < count; i++) {
-    const [cx, cy] = clumps[i]
-    const ox = X + cx * size
-    const oy = Y + cy * size
-    g.circle(ox, oy, 15 * size + 4).fill(0x5fae4e).stroke({ width: 1.8, color: 0x3f7a35 })
-    leaf(ox - 4, oy + 2, -0.9, 14 * size + 6)
-    leaf(ox + 4, oy + 2, 0.9, 14 * size + 6)
-  }
-  // Buds (stage 3) and white sampaguita flowers (stage 4).
-  if (stage >= 3) {
-    const spots: [number, number][] = [
-      [-16, -30],
-      [14, -36],
-      [-4, -56],
-      [20, -58],
-      [-22, -52],
-      [4, -72],
-      [-8, -36],
-    ]
-    for (const [fx, fy] of spots) {
-      const px = X + fx * size
-      const py = Y + fy * size
-      if (stage === 3) g.circle(px, py, 3.2).fill(0xfffbef).stroke({ width: 1.2, color: OUTLINE })
-      else {
-        g.star(px, py, 5, 7.5, 3.4).fill(0xffffff).stroke({ width: 1.3, color: OUTLINE, join: 'round' })
-        g.circle(px, py, 2).fill(0xffd34d)
-      }
+/**
+ * The Play Corner on the floor: a big painted circle, like the ring sipa is
+ * played in, with a dashed inner line and a small centre dot.
+ */
+function drawPlayCircle(g: Graphics, proj: Projection) {
+  const { x, y, r } = PLAY_CORNER
+  floorCircle(g, proj, x, y, r).fill(0xffe0a3).stroke({ width: 2.5, color: OUTLINE })
+  floorCircle(g, proj, x, y, r - 0.28).stroke({ width: 3, color: 0xffffff, alpha: 0.85 })
+  // Dashed middle ring.
+  const [X, Y] = proj.P(x, y)
+  const [rx, ry] = proj.floorEllipse(r * 0.52)
+  for (let i = 0; i < 24; i += 2) {
+    const a0 = (i / 24) * Math.PI * 2
+    const a1 = ((i + 1) / 24) * Math.PI * 2
+    g.moveTo(X + Math.cos(a0) * rx, Y + Math.sin(a0) * ry)
+    for (let t = 1; t <= 4; t++) {
+      const a = a0 + ((a1 - a0) * t) / 4
+      g.lineTo(X + Math.cos(a) * rx, Y + Math.sin(a) * ry)
     }
   }
+  g.stroke({ width: 3, color: 0xf0a24a, cap: 'round' })
+  floorCircle(g, proj, x, y, 0.32).fill(0xf0a24a).stroke({ width: 2, color: OUTLINE })
 }
 
-/** 4 desks pushed together, with 2 chairs behind and 2 in front. */
+/** The woven rattan basket the sipa ball rests in. */
+function drawBasket(g: Graphics, proj: Projection) {
+  const { x, y, r } = BALL_BASKET
+  const H = 22
+  const [X, Y] = proj.P(x, y)
+  const rx = r * (proj.diag ? 48 : 46)
+  const ry = r * (proj.diag ? 24 : 29)
+  g.ellipse(X, Y + 3, rx + 6, ry + 4).fill({ color: 0x5b3a22, alpha: 0.16 })
+  cylinder(g, proj, x, y, 0, r, H, 0xd9a25c)
+  // Weave: rows of short dashes, every other row shifted.
+  for (let row = 0; row < 3; row++) {
+    const yy = Y - 5 - row * 6.5
+    for (let i = 0; i < 7; i++) {
+      const t = -1 + (i + (row % 2) * 0.5 + 0.25) * (2 / 7.5)
+      const px = X + t * rx
+      const py = yy + Math.sqrt(Math.max(0, 1 - t * t)) * ry * 0.92
+      g.moveTo(px - 3, py).lineTo(px + 3, py)
+    }
+  }
+  g.stroke({ width: 2, color: 0x9c6530, cap: 'round' })
+  // Rim, then the inside.
+  g.ellipse(X, Y - H, rx, ry).fill(0xb97a3c).stroke({ width: 2.2, color: OUTLINE })
+  g.ellipse(X, Y - H + 2, rx - 4, ry - 3).fill(0x8a5428)
+}
+
 function drawDeskGroup(scene: Scene, cx: number, cy: number, k: number) {
   const { proj } = scene
   const { P } = proj

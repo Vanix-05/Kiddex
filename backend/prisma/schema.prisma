@@ -188,6 +188,7 @@ model Section {
   lobbyNote   String? // the Teacher's pinned note in this section's Lobby (1 to 80 characters), null = none
   lobbyNoteAt DateTime? // when it was pinned
   boardHidden Boolean      @default(false) // the Teacher's Show to Students switch for the Star Students board, OFF = shown (step 6)
+  ballOff     Boolean      @default(false) // the Teacher's Sipa ball switch in the Lobby's Play Corner: true = the ball rests in its basket
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   students    Student[]

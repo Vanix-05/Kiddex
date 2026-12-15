@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { missionOf } from '../../games/studentData'
 import type { Progress } from '../../games/studentGames'
 import { useStudentGames } from '../../games/useStudentGames'
-import { lobbyMock, ollieLines } from '../../mock/lobbyMock'
+import { ollieLines } from '../../mock/lobbyMock'
 import type { LobbyData, Mission, StudentProgress } from './lobbyData'
 
 /** The Lobby's numbers from the server's progress (the bar shows the XP into this level). */
@@ -16,7 +16,6 @@ export const lobbyProgress = (p: Progress): StudentProgress => ({
 
 /** The Lobby's data: real progress and mission, plus the parts that are still fake (lobbyMock.ts). */
 export const lobbyDataFrom = (student: StudentProgress, mission: Mission): LobbyData => ({
-  ...lobbyMock,
   student,
   mission,
   ollieLines: ollieLines(mission.state === 'none' ? null : mission.name),
@@ -25,7 +24,7 @@ export const lobbyDataFrom = (student: StudentProgress, mission: Mission): Lobby
 /**
  * Everything the Student's Lobby shows. REAL: the Student's level, XP, stars and
  * streak, today's mission and the chalkboard
- * (GET /api/student/games). Still fake (lobbyMock.ts): the Class Garden and Ollie's lines.
+ * (GET /api/student/games). Still fake (lobbyMock.ts): Ollie's lines.
  * Students only: the Teacher's view-only Lobby builds its own (TeacherLobbyScreen).
  */
 export function useLobbyData() {

@@ -2,7 +2,7 @@
 // and no database. Prints PASS or FAIL for each rule.
 import fs from "node:fs";
 import path from "node:path";
-import { DESK_SPOT, EMOTE_GAP_MS, LobbyRooms, MAX_MOVES_PER_SECOND, MESSAGE_MAX, PIN_GAP_MS, ROOM_D, ROOM_W, SAY_GAP_MS, START_SPOT, readEmote, readMessage, readSpot, readTeacherSpot } from "../lobby/lobbyRooms";
+import { BALL_MAX_SPEED, BALL_SWITCH_GAP_MS, DESK_SPOT, EMOTE_GAP_MS, LobbyRooms, MAX_KICKS_PER_SECOND, MAX_MOVES_PER_SECOND, MESSAGE_MAX, PIN_GAP_MS, ROOM_D, ROOM_W, SAY_GAP_MS, START_SPOT, readBall, readEmote, readMessage, readSpot, readTeacherSpot } from "../lobby/lobbyRooms";
 
 let failed = 0;
 function check(name: string, ok: boolean) {
@@ -114,6 +114,45 @@ check("message: control characters become spaces", readMessage("hi\u0000there\u2
   check("second tab: the new tab can", rooms.teacherSay("sec-1", "conn-t2", 90_000) === null);
 }
 
+// ---------- The sipa ball ----------
+{
+  const ok = { x: 12, y: 7, z: 0, vx: 3, vy: -2, vz: 260 };
+  check("ball: a normal kick is kept", JSON.stringify(readBall(ok)) === JSON.stringify(ok));
+  check("ball: outside the room is refused", readBall({ ...ok, x: -1 }) === null && readBall({ ...ok, y: ROOM_D }) === null);
+  check("ball: too fast is refused", readBall({ ...ok, vx: BALL_MAX_SPEED, vy: 1 }) === null);
+  check("ball: text, NaN or a missing value is refused", readBall({ ...ok, z: "up" }) === null && readBall({ ...ok, vx: NaN }) === null && readBall({ x: 1, y: 1 }) === null && readBall(null) === null);
+  check("ball: too high is refused", readBall({ ...ok, z: 500 }) === null);
+
+  const rooms = new LobbyRooms();
+  check("ball: resting at first", rooms.ballOf("sec-1") === null);
+  check("ball: someone not in the Lobby can't kick", rooms.kick("sec-1", "stu-a", "conn-a", ok, 1_000) === null);
+  const a = rooms.join("sec-1", "stu-a", "conn-a", look);
+  rooms.join("sec-1", "stu-b", "conn-b", look);
+  rooms.knowBallOn("sec-1", true);
+  const k = rooms.kick("sec-1", "stu-a", "conn-a", ok, 1_000);
+  check("ball: a kick is passed on with the kicker's pid", k?.pid === a.player.pid && k.ball.vx === 3);
+  check("ball: someone coming in gets the last kick and its age", rooms.ballOf("sec-1", 1_500)?.ageMs === 500);
+  check("ball: other sections don't see it", rooms.ballOf("sec-2") === null);
+  let kept = 0;
+  for (let i = 0; i < MAX_KICKS_PER_SECOND + 10; i++) if (rooms.kick("sec-1", "stu-b", "conn-b", ok, 5_000 + i)) kept++;
+  check(`ball: at most ${MAX_KICKS_PER_SECOND} kicks a second`, kept === MAX_KICKS_PER_SECOND);
+
+  // The Teacher's switch.
+  check("switch: no Teacher here, refused", rooms.teacherBallSwitch("sec-1", "conn-t", 10_000) === "NOT_HERE");
+  rooms.teacherJoin("sec-1", "conn-t", "Ms. Cruz");
+  check("switch: the Teacher can", rooms.teacherBallSwitch("sec-1", "conn-t", 10_000) === null);
+  check("switch: not again right away", rooms.teacherBallSwitch("sec-1", "conn-t", 10_000 + BALL_SWITCH_GAP_MS - 1) === "TOO_SOON");
+  rooms.knowBallOn("sec-1", false);
+  check("switch off: the ball goes back to its basket", rooms.ballOf("sec-1") === null && !rooms.ballOn("sec-1"));
+  check("switch off: nobody can kick", rooms.kick("sec-1", "stu-a", "conn-a", ok, 20_000) === null);
+  check("switch off: only that section", rooms.ballOn("sec-2"));
+  rooms.knowBallOn("sec-1", true);
+  check("switch on: kicking works again", rooms.kick("sec-1", "stu-a", "conn-a", ok, 30_000) !== null);
+  rooms.leave("sec-1", "stu-a", "conn-a");
+  rooms.leave("sec-1", "stu-b", "conn-b");
+  check("everyone left: the ball rests again", rooms.ballOf("sec-1") === null);
+}
+
 // ---------- The copies match the frontend ----------
 const roomFile = path.resolve(__dirname, "../../../frontend/src/screens/Lobby/game/room.ts");
 if (!fs.existsSync(roomFile)) {
@@ -124,6 +163,8 @@ if (!fs.existsSync(roomFile)) {
   check("same as frontend: room depth", new RegExp(`RD = ${ROOM_D}\\b`).test(room));
   check("same as frontend: START", room.includes(`START = { x: ${START_SPOT.x}, y: ${START_SPOT.y} }`));
   check("same as frontend: the desk spot", room.includes(`ax: ${DESK_SPOT.x}, ay: ${DESK_SPOT.y} }`));
+  const ballFile = fs.readFileSync(path.resolve(roomFile, "../ball.ts"), "utf8");
+  check("same as frontend: the ball's top speed", new RegExp(`MAX_SPEED = ${BALL_MAX_SPEED}\\b`).test(ballFile));
   // SEAT_COUNT and EMOTE_COUNT are checked on the frontend side (liveLobby.test.ts).
 }
 

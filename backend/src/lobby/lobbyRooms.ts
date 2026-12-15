@@ -23,6 +23,12 @@ export const MESSAGE_MAX = 80;
 export const SAY_GAP_MS = 5000;
 /** At least this long between two pin / remove changes from the Teacher. */
 export const PIN_GAP_MS = 2000;
+/** At most this many sipa ball kicks or bumps a second per Student (the page sends at most about 8). */
+export const MAX_KICKS_PER_SECOND = 10;
+/** The sipa ball's top speed on the floor (frontend game/ball.ts MAX_SPEED), floor units a second. */
+export const BALL_MAX_SPEED = 9;
+/** At least this long between two flips of the Teacher's Sipa ball switch. */
+export const BALL_SWITCH_GAP_MS = 1000;
 
 /**
  * One Student in a Lobby, as their classmates see them. No School ID and no
@@ -57,6 +63,46 @@ interface Member {
   moveWindowStart: number;
   movesInWindow: number;
   lastEmoteAt: number;
+  kickWindowStart: number;
+  kicksInWindow: number;
+}
+
+/**
+ * The sipa ball, as one Student's page kicked or bumped it: where it is (floor
+ * units; z = px above the floor) and how fast it goes. Every page rolls it on
+ * from here with the same rules (frontend game/ball.ts), so the server only
+ * checks it and passes it on: it never moves the ball itself.
+ */
+export interface LobbyBall {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+}
+
+/** A sipa ball from the page, or null when it isn't one (any other shape, outside the room, too fast). */
+export function readBall(value: unknown): LobbyBall | null {
+  if (typeof value !== "object" || value === null) return null;
+  const v = value as Record<string, unknown>;
+  const n: number[] = [];
+  for (const key of ["x", "y", "z", "vx", "vy", "vz"]) {
+    const x = v[key];
+    if (typeof x !== "number" || !Number.isFinite(x)) return null;
+    n.push(Math.round(x * 1000) / 1000);
+  }
+  const [x, y, z, vx, vy, vz] = n;
+  if (x <= 0 || y <= 0 || x >= ROOM_W || y >= ROOM_D) return null;
+  if (z < 0 || z > 200 || Math.abs(vz) > 600) return null;
+  if (Math.hypot(vx, vy) > BALL_MAX_SPEED + 0.01) return null;
+  return { x, y, z, vx, vy, vz };
+}
+
+/** The last kick in a section, and when it came (the ball has rolled on since). */
+interface BallKick {
+  ball: LobbyBall;
+  at: number;
 }
 
 const newPid = () => randomBytes(6).toString("base64url");
@@ -147,6 +193,12 @@ export class LobbyRooms {
   private rooms = new Map<string, Map<string, Member>>();
   /** sectionId -> the Teacher's visit (one per section: the newest tab wins) */
   private teachers = new Map<string, TeacherVisit>();
+  /** sectionId -> the sipa ball's last kick (none = waiting in the play circle: a fresh room) */
+  private balls = new Map<string, BallKick>();
+  /** sectionId -> the Teacher's Sipa ball switch is off (from the database; set on every connect) */
+  private ballOff = new Map<string, boolean>();
+  /** sectionId -> when the Teacher last flipped the switch */
+  private lastSwitchAt = new Map<string, number>();
 
   /**
    * A Student comes into their section's Lobby. If the same Student is already
@@ -168,7 +220,7 @@ export class LobbyRooms {
     const replaced = old ? { connectionId: old.connectionId, pid: old.player.pid } : null;
     room.delete(studentId);
     const player: LobbyPlayer = { pid: newPid(), ...look, ...START_SPOT };
-    room.set(studentId, { studentId, connectionId, player, moveWindowStart: 0, movesInWindow: 0, lastEmoteAt: 0 });
+    room.set(studentId, { studentId, connectionId, player, moveWindowStart: 0, movesInWindow: 0, lastEmoteAt: 0, kickWindowStart: 0, kicksInWindow: 0 });
     const others = [...room.values()].filter((m) => m.studentId !== studentId).map((m) => m.player);
     return { player, others, replaced };
   }
@@ -194,7 +246,11 @@ export class LobbyRooms {
     const member = room?.get(studentId);
     if (!room || !member || member.connectionId !== connectionId) return null;
     room.delete(studentId);
-    if (room.size === 0) this.rooms.delete(sectionId);
+    if (room.size === 0) {
+      this.rooms.delete(sectionId);
+      // Nobody left to play: the ball goes back to the middle of the play circle.
+      this.balls.delete(sectionId);
+    }
     return member.player.pid;
   }
 
@@ -217,6 +273,52 @@ export class LobbyRooms {
     if (!member || now - member.lastEmoteAt < EMOTE_GAP_MS) return null;
     member.lastEmoteAt = now;
     return member.player.pid;
+  }
+
+  /**
+   * A Student kicked or bumped the sipa ball. Answers the kick to pass on (with the
+   * kicker's pid), or null = ignore it (not in the room, the Teacher's switch is off,
+   * or too many kicks this second).
+   */
+  kick(sectionId: string, studentId: string, connectionId: string, ball: LobbyBall, now = Date.now()): { pid: string; ball: LobbyBall } | null {
+    const member = this.memberOf(sectionId, studentId, connectionId);
+    if (!member || this.ballOff.get(sectionId)) return null;
+    if (now - member.kickWindowStart >= 1000) {
+      member.kickWindowStart = now;
+      member.kicksInWindow = 0;
+    }
+    if (++member.kicksInWindow > MAX_KICKS_PER_SECOND) return null;
+    this.balls.set(sectionId, { ball, at: now });
+    return { pid: member.player.pid, ball };
+  }
+
+  /** The sipa ball's last kick and how long ago (ms), for someone coming in; null = waiting in the middle of the play circle. */
+  ballOf(sectionId: string, now = Date.now()): { ball: LobbyBall; ageMs: number } | null {
+    const kick = this.balls.get(sectionId);
+    return kick ? { ball: kick.ball, ageMs: Math.max(0, now - kick.at) } : null;
+  }
+
+  /** The switch as saved in the database (every connect brings it, so a restart keeps it right). */
+  knowBallOn(sectionId: string, on: boolean) {
+    this.ballOff.set(sectionId, !on);
+    if (!on) this.balls.delete(sectionId);
+  }
+
+  /** Is the sipa ball out (the Teacher's switch is on)? */
+  ballOn(sectionId: string): boolean {
+    return !this.ballOff.get(sectionId);
+  }
+
+  /**
+   * The Teacher flips the Sipa ball switch. null = fine (save it, then call
+   * knowBallOn); otherwise why not: not the shown tab, or too soon after the last flip.
+   */
+  teacherBallSwitch(sectionId: string, connectionId: string, now = Date.now()): TeacherMessageRefusal | null {
+    const visit = this.teachers.get(sectionId);
+    if (!visit || visit.connectionId !== connectionId) return "NOT_HERE";
+    if (now - (this.lastSwitchAt.get(sectionId) ?? 0) < BALL_SWITCH_GAP_MS) return "TOO_SOON";
+    this.lastSwitchAt.set(sectionId, now);
+    return null;
   }
 
   /** Everyone in a section's Lobby now (for the Teacher's view-only visit). */

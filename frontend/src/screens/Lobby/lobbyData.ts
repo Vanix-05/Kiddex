@@ -74,18 +74,9 @@ export interface WaitingMission {
   dueDate: string | null
 }
 
-/** The Class Garden: one plant the whole section grows by finishing missions. */
-export interface ClassGarden {
-  /** Missions finished by anyone in the section since it was planted. */
-  done: number
-  /** Missions it takes to bloom. */
-  goal: number
-}
-
 export interface LobbyData {
   student: StudentProgress
   mission: Mission
-  garden: ClassGarden
   /** Short lines Ollie's speech bubble rotates through. */
   ollieLines: string[]
 }
