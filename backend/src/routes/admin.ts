@@ -3,6 +3,7 @@
 //   POST  /api/admin/login                         { email, password } -> { token, admin }
 //   GET   /api/admin/me                            -> { admin }
 //   GET   /api/admin/stats                         -> the 7 totals (src/admin/adminStats.ts)
+//   GET   /api/admin/overview                      -> School overview, numbers only (src/admin/schoolOverview.ts)
 //   GET   /api/admin/teachers                      all Teachers, newest first
 //   POST  /api/admin/teachers                      { name, email } -> 201 { teacher, temporaryPassword }
 //   POST  /api/admin/teachers/:id/reset-password   -> { teacher, temporaryPassword }
@@ -20,6 +21,8 @@ import { z } from "zod";
 import { loginHandlers } from "../auth/accountLogin";
 import { addLog, readLog } from "../admin/adminLog";
 import { readAdminStats } from "../admin/adminStats";
+import { schoolOverview } from "../admin/schoolOverview";
+import { loadRounds } from "../store/reportStore";
 import { accountTables } from "../auth/accounts";
 import { ADMIN_MODE_MINUTES, makeAdminModeToken } from "../auth/tokens";
 import { createAccount, resetAccountPassword } from "../auth/accounts";
@@ -90,6 +93,32 @@ adminRouter.get("/api/admin/stats", requireAdmin, async (_req, res) => {
     }),
   );
   res.json(stats);
+});
+
+// ---------- School overview (numbers only) ----------
+
+// Every section with its registered Students (the same rule as the Teacher's Progress
+// page), then all their rounds + answers in 2 queries. Fine for one school in the MVP;
+// if it gets slow later, the next step is a saved mastery table.
+adminRouter.get("/api/admin/overview", requireAdmin, async (_req, res) => {
+  const sections = await fromDb(() =>
+    prisma.section.findMany({
+      orderBy: [{ grade: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        grade: true,
+        name: true,
+        teacher: { select: { id: true, name: true, active: true } },
+        students: {
+          where: { removedAt: null, OR: [{ registeredAt: { not: null } }, { gameRounds: { some: {} } }] },
+          select: { id: true },
+        },
+      },
+    }),
+  );
+  const input = sections.map(({ students, ...s }) => ({ ...s, studentIds: students.map((st) => st.id) }));
+  const rounds = await fromDb(() => loadRounds(input.flatMap((s) => s.studentIds)));
+  res.json(schoolOverview(input, rounds));
 });
 
 // ---------- Teacher accounts ----------

@@ -24,6 +24,8 @@ export interface AdminModeState {
   teacher: AdminModeTeacher
   /** ISO time. */
   endsAt: string
+  /** Opened from the School overview: this section's tab opens first. */
+  sectionId?: string
 }
 
 interface HandOff extends AdminModeState {
@@ -49,7 +51,8 @@ export function takeHandOff(): (AdminModeState & { token: string }) | null {
     const data = JSON.parse(raw) as Partial<HandOff>
     if (typeof data.token !== 'string' || typeof data.endsAt !== 'string' || !data.teacher?.name) return null
     if (typeof data.at !== 'number' || Date.now() - data.at > HANDOFF_MAX_AGE_MS) return null
-    return { token: data.token, endsAt: data.endsAt, teacher: data.teacher }
+    const sectionId = typeof data.sectionId === 'string' && data.sectionId ? data.sectionId : undefined
+    return { token: data.token, endsAt: data.endsAt, teacher: data.teacher, ...(sectionId ? { sectionId } : {}) }
   } catch {
     return null
   }

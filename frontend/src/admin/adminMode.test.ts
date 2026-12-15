@@ -35,6 +35,13 @@ describe('adminMode', () => {
     expect(localStorage.length).toBe(0)
   })
 
+  it('passes on the section opened from the School overview (and drops an empty one)', () => {
+    handOff('tok', { teacher, endsAt: '2026-12-14T13:35:00Z', sectionId: 's9' })
+    expect(takeHandOff()?.sectionId).toBe('s9')
+    handOff('tok', { teacher, endsAt: '2026-12-14T13:35:00Z', sectionId: '' })
+    expect(takeHandOff()).toEqual({ token: 'tok', teacher, endsAt: '2026-12-14T13:35:00Z' })
+  })
+
   it('refuses a hand-off older than a minute (and deletes it)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-14T13:00:00Z'))

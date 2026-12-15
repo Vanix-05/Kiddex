@@ -1257,7 +1257,8 @@ button.addButton {
 @media (max-width: 720px) {
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, auto);
+    width: 100%;
   }
 
   .tab {
@@ -1265,7 +1266,7 @@ button.addButton {
   }
 
   .tabTitle {
-    font-size: 1.15rem;
+    font-size: 1rem;
   }
 }
 
@@ -1401,5 +1402,25 @@ button.addButton {
 @media (min-width: 721px) {
   .logMeta {
     display: contents;
+  }
+}
+
+/* "School overview" on wide screens, "Overview" on phones (one line in the 3 tabs). */
+.tabShort {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .tabLong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tabShort {
+    display: inline;
   }
 }

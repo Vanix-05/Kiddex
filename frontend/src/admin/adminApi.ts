@@ -37,6 +37,42 @@ export interface AdminStats {
   approvedLessons: number
 }
 
+/** DepEd bands: how many Students in each (Just started = no mastery % yet). */
+export type OverviewBands = Record<'emerging' | 'developing' | 'connecting' | 'benchmarking' | 'advancing' | 'justStarted', number>
+
+/** One section on the School overview. Numbers only: no Student names or School IDs. */
+export interface OverviewSection {
+  id: string
+  grade: number
+  name: string
+  teacherId: string
+  teacherName: string
+  teacherActive: boolean
+  students: number
+  activeThisWeek: number
+  /** Students with a mastery %. */
+  measured: number
+  /** null = fewer than minMeasured Students with a mastery % ("Not enough data yet"). */
+  mastery: number | null
+  needHelp: number | null
+  away: number
+}
+
+/** The School overview (GET /api/admin/overview). */
+export interface SchoolOverviewData {
+  /** Monday and Sunday of this week ("2026-12-14"). */
+  week: { from: string; to: string }
+  minMeasured: number
+  students: number
+  activeThisWeek: number
+  roundsThisWeek: number
+  roundsLastWeek: number
+  mastery: number | null
+  away: number
+  sections: OverviewSection[]
+  grades: { grade: number; bands: OverviewBands }[]
+}
+
 /** One row of the Activity log (GET /api/admin/log), newest first. */
 export interface AdminLogRow {
   id: string
@@ -105,4 +141,5 @@ export const adminApi = {
     adminCall<{ teacher: AdminTeacher }>(`/api/admin/teachers/${enc(id)}`, { method: 'PATCH', body: { active } }),
   openAdminMode: (id: string) => adminCall<AdminModeStart>(`/api/admin/teachers/${enc(id)}/admin-mode`, { method: 'POST' }),
   log: () => adminCall<AdminLogRow[]>('/api/admin/log'),
+  overview: () => adminCall<SchoolOverviewData>('/api/admin/overview'),
 }

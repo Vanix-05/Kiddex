@@ -12,6 +12,7 @@ import { adminApi, setAdminLoginEndedHandler, type AdminTeacher } from './adminA
 import { AdminDialog } from './AdminDialog'
 import { handOff } from './adminMode'
 import { clearAdminToken, getAdminToken } from './adminToken'
+import { SchoolOverview } from './SchoolOverview'
 import { CountCards, type StatsState } from './CountCards'
 import { lastLoginText } from './lastLogin'
 import { nameInitial } from './nameInitial'
@@ -25,7 +26,8 @@ type Popup =
   | { kind: 'reset'; teacher: AdminTeacher }
   | { kind: 'off'; teacher: AdminTeacher }
   | { kind: 'logOut' }
-  | { kind: 'actAs'; teacher: AdminTeacher }
+  /** section: opened from the School overview, so that section's tab opens first. */
+  | { kind: 'actAs'; teacher: AdminTeacher; section?: { id: string; label: string } }
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; teachers: AdminTeacher[] }
 
@@ -57,8 +59,8 @@ function TeachersScreen() {
   const [pageError, setPageError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<TeacherFilter>('all')
-  /** Teachers (the list) or Activity log (revision step 7). */
-  const [tab, setTab] = useState<'teachers' | 'log'>('teachers')
+  /** Teachers (the list), School overview, or Activity log (revision step 7). */
+  const [tab, setTab] = useState<'teachers' | 'overview' | 'log'>('teachers')
   // "Updated just now": when the list last came from the server (or was changed here).
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -264,14 +266,14 @@ function TeachersScreen() {
       </header>
 
       <main className={styles.column}>
-        <CountCards state={stats} onRetry={() => void loadStats()} />
+        {tab !== 'overview' && <CountCards state={stats} onRetry={() => void loadStats()} />}
 
         <div className={styles.titleRow}>
           {/* Focus comes back here after a popup when its button is gone. */}
           <h1 ref={titleRef} className="visually-hidden" tabIndex={-1}>
-            {tab === 'teachers' ? 'Teachers' : 'Activity log'}
+            {tab === 'teachers' ? 'Teachers' : tab === 'overview' ? 'School overview' : 'Activity log'}
           </h1>
-          {/* Revision step 7: the Teachers list, or the Activity log. */}
+          {/* Revision step 7: the Teachers list, the School overview, or the Activity log. */}
           <div className={styles.tabs} role="tablist" aria-label="Admin page">
             <button
               type="button"
@@ -282,6 +284,20 @@ function TeachersScreen() {
             >
               <span className={styles.tabTitle}>
                 Teachers{count !== null && <span className={styles.count}> · {count}</span>}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'overview'}
+              className={tab === 'overview' ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+              onClick={() => setTab('overview')}
+            >
+              <span className={styles.tabTitle}>
+                <span className={styles.tabLong}>School overview</span>
+                <span className={styles.tabShort} aria-hidden="true">
+                  Overview
+                </span>
               </span>
             </button>
             <button
@@ -304,6 +320,20 @@ function TeachersScreen() {
         </div>
 
         {tab === 'log' && <ActivityLog />}
+        {tab === 'overview' && pageError && (
+          <p className={styles.pageError} role="alert">
+            {pageError}
+          </p>
+        )}
+        {tab === 'overview' && (
+          <SchoolOverview
+            onOpen={(section, e) => {
+              const teacher = list.status === 'ready' ? list.teachers.find((t) => t.id === section.teacherId) : undefined
+              if (teacher) open({ kind: 'actAs', teacher, section: { id: section.id, label: `Grade ${section.grade} – ${section.name}` } }, e)
+              else setPageError('Couldn’t find this Teacher. Open the Teachers tab and try again.')
+            }}
+          />
+        )}
         {tab === 'teachers' && (
           <>
 
@@ -458,7 +488,7 @@ function TeachersScreen() {
         <ConfirmDialog
           title="Open as this Teacher?"
           who={popup.teacher}
-          text="You’ll see their classes and can do anything they can, like making new one-time codes or playing a game as a Student. In their Lobby you can only watch. It opens in a new tab and ends by itself after 30 minutes. The Teacher sees a note about your visit, and everything you change is saved in the Activity log."
+          text={`${popup.section ? `It starts on ${popup.section.label}. ` : ''}You’ll see their classes and can do anything they can, like making new one-time codes or playing a game as a Student. In their Lobby you can only watch. It opens in a new tab and ends by itself after 30 minutes. The Teacher sees a note about your visit, and everything you change is saved in the Activity log.`}
           confirmLabel="Open classes"
           busyLabel="Opening…"
           onCancel={close}
@@ -467,7 +497,7 @@ function TeachersScreen() {
             const tab = window.open('', '_blank')
             try {
               const { token, teacher, endsAt } = await adminApi.openAdminMode(popup.teacher.id)
-              handOff(token, { teacher, endsAt })
+              handOff(token, { teacher, endsAt, ...(popup.section ? { sectionId: popup.section.id } : {}) })
               if (tab) tab.location.href = paths.teacher.adminMode
               // Pop-ups blocked: Admin mode opens in this tab instead.
               else window.location.assign(paths.teacher.adminMode)

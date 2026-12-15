@@ -1,0 +1,588 @@
+/*
+ * The Admin's School overview tab (SchoolOverview.tsx): the same look as the rest of
+ * the Admin page (tan page, light cards, maroon + gold). Laptops (1100px+): the
+ * sections table on the left, "need the most help" and "Mastery by grade" on the
+ * right. Under 860px the table becomes cards. Tap targets are at least 44px.
+ */
+
+.wrap {
+  margin-top: 16px;
+}
+
+.wrap > ul {
+  margin-top: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 18px 0 0;
+}
+
+.grades {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--color-input-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-admin-surface);
+}
+
+.grade {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gradeOn {
+  background: var(--color-tint-peach);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-card-border);
+}
+
+.updated {
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+}
+
+/* Laptop: table on the left, help + grades on the right. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'help' 'table' 'grade';
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
+    grid-template-areas: 'table help' 'table grade';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1099px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'help grade' 'table table';
+  }
+}
+
+.helpPanel { grid-area: help; }
+.gradePanel { grid-area: grade; }
+.tablePanel { grid-area: table; }
+
+.panel {
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border: 2px solid var(--color-input-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-admin-surface);
+  box-shadow: 0 5px 0 rgba(107, 74, 51, 0.1);
+}
+
+.tablePanel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tablePanel .panelTitle {
+  padding: 14px 18px 12px;
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.panelTitle svg {
+  color: var(--color-story-cover);
+  flex-shrink: 0;
+}
+
+.panelSub {
+  margin: 2px 0 10px;
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+}
+
+/* ---------- Sections that need the most help ---------- */
+
+.helpList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.helpItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'rank text btn' 'rank stats stats';
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-bar-red) 16%, var(--color-admin-surface));
+  border: 1.5px solid color-mix(in srgb, var(--color-bar-red) 45%, transparent);
+}
+
+.rank {
+  grid-area: rank;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-story-cover);
+  color: var(--color-story-gold-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.helpText {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.helpName {
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.helpTeacher {
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+}
+
+.helpStats {
+  grid-area: stats;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+}
+
+.helpStats b {
+  color: var(--color-danger-text);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.openBtn {
+  grid-area: btn;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 0.95rem;
+}
+
+/* ---------- Mastery by grade ---------- */
+
+.gradeRows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gradeRow {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.gradeName {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.bandBar {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-bar-track);
+}
+
+.band {
+  flex-basis: 0;
+  min-width: 4px;
+  display: grid;
+  place-items: center;
+  color: #3a2a1f;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.b_emerging { background: var(--color-bar-red); }
+.b_developing { background: var(--color-bar-orange); }
+.b_connecting { background: var(--color-bar-yellow); }
+.b_benchmarking { background: var(--color-bar-green); }
+.b_advancing { background: var(--color-ok-fill); color: #fff; }
+.b_justStarted { background: var(--color-bar-track-dark); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+/* ---------- All sections ---------- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+}
+
+.table thead th {
+  padding: 10px 12px;
+  border-top: 2px solid var(--color-input-border);
+  border-bottom: 2px solid var(--color-input-border);
+  background: var(--color-admin-table-head);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* A column title is a button: tap to sort by it (the arrow shows which). */
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -10px -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sortButton:hover {
+  background: color-mix(in srgb, var(--color-admin-surface) 60%, transparent);
+}
+
+.sorted {
+  color: var(--color-story-cover);
+}
+
+.offTag {
+  color: var(--color-danger-text);
+}
+
+.message {
+  margin: 18px 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+.empty {
+  margin: 4px 0 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid var(--color-admin-row-line);
+}
+
+.table tbody th,
+.table tbody td {
+  padding: 8px 12px;
+  color: var(--color-text-muted);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+}
+
+.openCell {
+  width: 1%;
+  padding-right: 16px !important;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.secName {
+  display: block;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.secTeacher {
+  display: block;
+  color: var(--color-text-subtle);
+  font-size: 0.86rem;
+}
+
+.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activeTrack {
+  position: relative;
+  width: 64px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-bar-track);
+}
+
+.activeFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-ok-fill);
+}
+
+.activeText {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+
+.mastery {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.masteryPct {
+  min-width: 2.6em;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.chip {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip_emerging { background: color-mix(in srgb, var(--color-bar-red) 40%, #fff); color: var(--color-danger-text); }
+.chip_developing { background: color-mix(in srgb, var(--color-bar-orange) 35%, #fff); color: #8a4a12; }
+.chip_connecting { background: color-mix(in srgb, var(--color-bar-yellow) 45%, #fff); color: #6b5310; }
+.chip_benchmarking,
+.chip_advancing { background: color-mix(in srgb, var(--color-ok-fill) 22%, #fff); color: #2f6b3e; }
+
+.notEnough {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-subtle);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+.rowQuiet {
+  background: color-mix(in srgb, var(--color-bar-track) 35%, transparent);
+}
+
+.num {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.helpHigh {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-bar-red) 40%, #fff);
+  color: var(--color-danger-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.footNote {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--color-admin-row-line);
+  color: var(--color-text-subtle);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.footNote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Cards instead of the table under 860px (upright and sideways phones). */
+.secCards {
+  display: none;
+}
+
+@media (max-width: 859px) {
+  .table {
+    display: none;
+  }
+
+  .secCards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 0;
+    padding: 0 12px 12px;
+    list-style: none;
+  }
+
+  .secCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1.5px solid var(--color-input-border);
+    border-radius: var(--radius-md);
+    background: var(--color-admin-surface);
+  }
+
+  .secCardTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .secCardRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-body);
+  }
+
+  .secLabel {
+    color: var(--color-text-subtle);
+    font-size: 0.9rem;
+  }
+
+  .secCardStats {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-text-subtle);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+  }
+
+  .secCardStats b {
+    margin-left: 4px;
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .cardOpen {
+    width: 100%;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 859px) {
+  .secCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    margin-top: 12px;
+  }
+
+  .grades {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    width: 100%;
+  }
+
+  .grade {
+    padding: 0 6px;
+    font-size: 0.92rem;
+  }
+
+  .updated {
+    font-size: 0.85rem;
+  }
+
+}
+
+@media (max-width: 1099px) {
+  .helpItem {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'rank text' 'rank stats' 'btn btn';
+    row-gap: 4px;
+  }
+
+  .helpItem .openBtn {
+    margin-top: 6px;
+  }
+}

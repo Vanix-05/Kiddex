@@ -24,7 +24,7 @@ export function AdminModeStart() {
       setFailed(true)
       return
     }
-    setAdminMode({ teacher: data.teacher, endsAt: data.endsAt })
+    setAdminMode({ teacher: data.teacher, endsAt: data.endsAt, ...(data.sectionId ? { sectionId: data.sectionId } : {}) })
     startAdminMode(data.token, data.teacher)
     navigate(paths.teacher.home, { replace: true })
   }, [navigate, startAdminMode])

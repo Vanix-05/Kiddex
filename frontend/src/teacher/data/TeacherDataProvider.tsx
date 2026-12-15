@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { getAdminMode } from '../../admin/adminMode'
 import { useSession } from '../../session/session'
 import { TeacherDataContext } from './teacherDataContext'
 import type { TeacherData } from './types'
@@ -12,7 +13,8 @@ function emptyData(): TeacherData {
   return {
     // The real name comes from the session (see TeacherDataProvider).
     teacher: { name: '' },
-    activeSectionId: '',
+    // Admin mode opened from the School overview starts on that section (else the first one).
+    activeSectionId: getAdminMode()?.sectionId ?? '',
     todayLabel: dayLabel(today),
     todos: [],
     autoDone: {},
