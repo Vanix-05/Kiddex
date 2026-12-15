@@ -1,0 +1,318 @@
+/* Talon: the question card and the play area. Design px (see useStage.ts). */
+
+.board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- The question card ---------- */
+
+.card {
+  flex: none;
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+}
+
+.card[data-short] {
+  padding: 6px 14px 8px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card[data-short] .head {
+  gap: 8px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-talon);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.card[data-short] .ask,
+.card[data-short] .from {
+  font-size: max(14px, calc(14px / var(--s)));
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+.card[data-short] .prompt {
+  margin-top: 2px;
+  font-size: max(22px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(19px, calc(14px / var(--s)));
+}
+
+/* ---------- The play area ---------- */
+
+.play {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  /* Holding never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.play[data-ready] {
+  cursor: pointer;
+}
+
+.box {
+  position: relative;
+  flex: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The buddy: a point at its feet, moved every frame (transforms only). */
+.buddy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.body {
+  position: absolute;
+  will-change: transform;
+}
+
+.rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.shadow {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(30, 24, 50, 0.32);
+  will-change: transform;
+}
+
+/* The platforms' buttons lie over the drawing: invisible, but they show the focus ring.
+   Taps go through them to the hold. */
+.pads {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.padButton {
+  position: absolute;
+  min-width: max(1px, calc(44px / var(--s)));
+  min-height: max(1px, calc(44px / var(--s)));
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.padButton:focus-visible {
+  outline: 4px solid var(--color-focus-ring);
+  outline-offset: 6px;
+}
+
+/* ---------- Motion ---------- */
+
+/* The platforms rise into place when a question starts. */
+.padIn {
+  animation: pad-in 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes pad-in {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+
+/* A wrong platform tips (and stays tipped). */
+.tip {
+  animation: tip 360ms cubic-bezier(0.5, 0, 0.6, 1.6) forwards;
+}
+
+@keyframes tip {
+  to {
+    transform: rotate(14deg);
+  }
+}
+
+.trail {
+  animation: fade-out 900ms ease-in forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.dust circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puff 520ms ease-out forwards;
+}
+
+@keyframes puff {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: burst 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes burst {
+  from {
+    transform: scale(0.2) rotate(-12deg);
+    opacity: 0;
+  }
+}
+
+.pill {
+  animation: pill 220ms ease-out;
+}
+
+@keyframes pill {
+  from {
+    opacity: 0;
+  }
+}
+
+.fly {
+  animation: firefly 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes firefly {
+  from {
+    transform: translate(-6px, 4px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translate(6px, -6px);
+    opacity: 1;
+  }
+}
+
+/* The height meter's leaf climbs. */
+.meter {
+  transition: transform 700ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.board[data-calm] .padIn,
+.board[data-calm] .meter {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .padIn,
+  .tip,
+  .dust circle,
+  .burst,
+  .fly,
+  .pill {
+    animation: none;
+  }
+
+  .meter {
+    transition: none;
+  }
+}
+
+/* ---------- Results: a cream card with a thick top band in the game color ---------- */
+
+.resultsFrame {
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 14px;
+  border: 3px solid var(--color-card-border);
+  border-top: 18px solid var(--color-game-talon);
+  border-radius: 26px;
+  background: var(--color-input-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+}
+
+.resultsFrame[data-short] {
+  padding-top: 6px;
+  border-top-width: 16px;
+  border-radius: 18px;
+}

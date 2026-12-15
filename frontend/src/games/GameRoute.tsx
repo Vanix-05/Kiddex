@@ -5,6 +5,7 @@ import { Pamingwit } from './pamingwit/Pamingwit'
 import { QuizShow } from './quiz-show/QuizShow'
 import { TumbangLata } from './tumbang-lata/TumbangLata'
 import { Jeepney } from './jeepney/Jeepney'
+import { Talon } from './talon/Talon'
 import { GAMES } from './session'
 import type { PlayLesson } from './studentData'
 import type { DemoState, GameFrom, GameId, GameLesson, Player } from './types'
@@ -75,7 +76,7 @@ export function GameRoute({
 }
 
 /**
- * The game itself (Quiz Show, Pamingwit, Fill the Blank, Tumbang Lata or Jeepney), the same for a Student, the dev
+ * The game itself (Quiz Show, Pamingwit, Fill the Blank, Tumbang Lata, Jeepney or Talon), the same for a Student, the dev
  * pages and a Teacher preview (`preview`: nothing is saved, see roundEnd.ts).
  */
 export function GameScreen({
@@ -110,6 +111,7 @@ export function GameScreen({
   if (gameId === 'fill-blank') return <FillBlank key={key} {...props} />
   if (gameId === 'tumbang-lata') return <TumbangLata key={key} {...props} />
   if (gameId === 'jeepney') return <Jeepney key={key} {...props} />
+  if (gameId === 'talon') return <Talon key={key} {...props} />
   return <QuizShow key={key} {...props} />
 }
 

@@ -165,6 +165,11 @@ try {
     types(["quiz-show", "tumbang-lata", "jeepney"]),
   );
   check(
+    "cardTypesFor: talon -> multiple_choice (Talon plays the Quiz Show cards)",
+    types(["talon"]) === "multiple_choice" && types(["quiz-show", "talon"]) === "multiple_choice",
+    types(["talon"]),
+  );
+  check(
     "cardTypesFor: tumbang-lata + match-up -> both types, in order",
     types(["tumbang-lata", "match-up"]) === "multiple_choice,matching_pair",
     types(["tumbang-lata", "match-up"]),

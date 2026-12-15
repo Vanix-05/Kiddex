@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { GameRoute } from '../GameRoute'
+import { isBuddyId } from '../../setup/quizData'
 import { SAMPLE_PLAYER as ANA } from '../samplePlayer'
 import { LONG_ANSWERS_LESSON, SAMPLE_LESSONS, SYNONYMS_LESSON } from './sampleCards'
 import { GAMES, isGameId } from '../session'
@@ -52,6 +53,17 @@ const STATES: { game: string; state?: DemoState; lesson?: string; label: string 
   { game: 'jeepney', state: 'help-none', label: 'Jeepney: 0 helps left' },
   { game: 'jeepney', state: 'results', label: 'Jeepney: Results (Full jeep!)' },
   { game: 'jeepney', lesson: 'long-answers', label: 'Jeepney: long answers on the arches' },
+  { game: 'talon', label: 'Talon: play a round' },
+  { game: 'talon', state: 'question', label: 'Talon: hold to charge, let go to jump (q4)' },
+  { game: 'talon', state: 'charge', label: 'Talon: charging, the landing dot swings' },
+  { game: 'talon', state: 'miss', label: 'Talon: a free miss in the leaves' },
+  { game: 'talon', state: 'right', label: 'Talon: landed on the right platform (q4)' },
+  { game: 'talon', state: 'wrong', label: 'Talon: landed on a wrong platform (q4)' },
+  { game: 'talon', state: 'help-used', label: 'Talon: Buddy Help used, one platform faded' },
+  { game: 'talon', state: 'help-earned', label: 'Talon: 3 right in a row, a new help earned' },
+  { game: 'talon', state: 'help-none', label: 'Talon: 0 helps left' },
+  { game: 'talon', state: 'results', label: 'Talon: Results (Top of the bamboo!)' },
+  { game: 'talon', lesson: 'long-answers', label: 'Talon: long answers on the signs' },
   { game: 'quiz-show', state: 'help-ready', label: 'Buddy Help: a help ready (Quiz Show, q4)' },
   { game: 'quiz-show', state: 'help-used', label: 'Buddy Help: help used, one wrong choice knocked away (Quiz Show)' },
   { game: 'quiz-show', state: 'help-earned', label: 'Buddy Help: 3 right in a row, a new help earned (Quiz Show)' },
@@ -78,7 +90,7 @@ export function DevGamesScreen() {
   return (
     <main className={styles.page}>
       <h1>Mini games (dev)</h1>
-      <p>Sample Student: a girl with a purple fox called Mochi. Add &amp;lesson=mixed to use the Mixed Numbers cards.</p>
+      <p>Sample Student: a girl with a purple fox called Mochi. Add &amp;lesson=mixed to use the Mixed Numbers cards, &amp;buddy=otter (or any buddy, or sparky) for another buddy.</p>
       <ul>
         {STATES.map((s) => (
           <li key={s.label}>
@@ -110,5 +122,13 @@ export function DevPlayScreen() {
   const [params] = useSearchParams()
   if (!isGameId(gameId) || !GAMES[gameId].built) return <Navigate to="/dev/games" replace />
   const state = params.get('state')
-  return <GameRoute gameId={gameId} player={ANA} lessons={DEV_LESSONS} base="/dev/play" lobby="/dev/lobby" games="/dev/all-games" demo={isDemo(state) ? state : undefined} />
+  // ?buddy=otter (any buddy) or ?buddy=sparky: try the games with another buddy.
+  const buddy = params.get('buddy')
+  const player =
+    buddy === 'sparky'
+      ? { ...ANA, buddyName: 'Sparky', look: { ...ANA.look, follower: 'sparky' }, badges: ['space'] }
+      : isBuddyId(buddy)
+        ? { ...ANA, buddy, buddyName: buddy[0].toUpperCase() + buddy.slice(1), look: { ...ANA.look, buddyColor: undefined, buddyExtra: undefined } }
+        : ANA
+  return <GameRoute gameId={gameId} player={player} lessons={DEV_LESSONS} base="/dev/play" lobby="/dev/lobby" games="/dev/all-games" demo={isDemo(state) ? state : undefined} />
 }

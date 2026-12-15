@@ -5,6 +5,7 @@ import fishThumb from '../assets/games/thumbs/pamingwit.webp'
 import quizThumb from '../assets/games/thumbs/quiz-show.webp'
 import lataThumb from '../assets/games/thumbs/tumbang-lata.webp'
 import jeepThumb from '../assets/games/thumbs/jeepney.webp'
+import talonThumb from '../assets/games/thumbs/talon.webp'
 import type { CardType } from '../content/questionCard'
 import type { PlayLesson } from './studentData'
 import type { GameId } from './types'
@@ -27,6 +28,7 @@ export const CATALOG: readonly CatalogGame[] = [
   { id: 'fill-blank', name: 'Fill the Blank', line: 'Tap the word that fits', cardType: 'fill_blank', thumb: blankThumb },
   { id: 'tumbang-lata', name: 'Tumbang Lata', line: 'Knock down the right can', cardType: 'multiple_choice', thumb: lataThumb },
   { id: 'jeepney', name: 'Jeepney', line: 'Drive through the right answer', cardType: 'multiple_choice', thumb: jeepThumb },
+  { id: 'talon', name: 'Talon', line: 'Jump to the right answer', cardType: 'multiple_choice', thumb: talonThumb },
 ]
 
 export const catalogGame = (id: GameId) => CATALOG.find((g) => g.id === id)

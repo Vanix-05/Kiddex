@@ -10,6 +10,7 @@ import { GAMES } from './session'
 import { FishIcon } from './FishIcon'
 import { TinCanIcon } from './TinCanIcon'
 import { JeepIcon } from './JeepIcon'
+import { TalonIcon } from './TalonIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
 import styles from './GameFrame.module.css'
@@ -77,15 +78,21 @@ export interface GameFrameProps {
   onLeave: () => void
   /** Pause opened (true) or closed (false): a game that moves on its own (Jeepney) stops meanwhile. */
   onPause?: (paused: boolean) => void
+  /**
+   * The buddy plays inside the board (Talon: it jumps): its figure leaves the
+   * left spot. Its speech bubble and Buddy Help stay there.
+   */
+  buddyInBoard?: boolean
 }
 
 /**
  * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
- * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red).
+ * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red),
+ * Talon a bamboo leaf (green).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
@@ -94,6 +101,8 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
         <PencilLine size={size} strokeWidth={2.4} />
       ) : game === 'jeepney' ? (
         <JeepIcon size={size} />
+      ) : game === 'talon' ? (
+        <TalonIcon size={size} />
       ) : game === 'tumbang-lata' ? (
         <TinCanIcon size={size} />
       ) : (
@@ -248,6 +257,7 @@ export function GameFrame(props: GameFrameProps) {
           jump={calm ? undefined : jump}
           lean={calm ? 0 : lean}
           kidLine={stage.short ? undefined : kidLine}
+          buddyAway={mode === 'play' && !!props.buddyInBoard}
           onBuddy={help && !help.disabled ? triggerHelp : undefined}
         />
 
@@ -283,6 +293,7 @@ function Characters({
   jump,
   lean,
   kidLine,
+  buddyAway,
   onBuddy,
 }: {
   player: Player
@@ -291,6 +302,8 @@ function Characters({
   jump?: number
   lean: number
   kidLine?: string
+  /** The buddy is playing in the board: no figure here. */
+  buddyAway?: boolean
   /** Set while Buddy Help can be used: a tap on the buddy uses it. */
   onBuddy?: () => void
 }) {
@@ -304,20 +317,22 @@ function Characters({
     <div className={styles.kids}>
       {kidLine && <SpeechBubble className={styles.kidBubble} text={kidLine} />}
       {/* Mouse and touch only: keyboard users have the Buddy Help button and H. */}
-      <div className={`${styles.buddySpot} ${onBuddy ? styles.buddyTap : ''}`} aria-hidden="true" onClick={onBuddy}>
-        <span className={leanClass}>
-          <span className={`${styles.figure} ${styles.buddyFigure} ${jumpClass}`}>
-            <span className={styles.floorShadow} />
-            <Companion
-              id={follower.id}
-              className={styles.rig}
-              emotion={buddyFace}
-              buddyColor={follower.buddyColor}
-              extras={follower.extras}
-            />
+      {!buddyAway && (
+        <div className={`${styles.buddySpot} ${onBuddy ? styles.buddyTap : ''}`} aria-hidden="true" onClick={onBuddy}>
+          <span className={leanClass}>
+            <span className={`${styles.figure} ${styles.buddyFigure} ${jumpClass}`}>
+              <span className={styles.floorShadow} />
+              <Companion
+                id={follower.id}
+                className={styles.rig}
+                emotion={buddyFace}
+                buddyColor={follower.buddyColor}
+                extras={follower.extras}
+              />
+            </span>
           </span>
-        </span>
-      </div>
+        </div>
+      )}
       {/* Decorative: keep the rig out of Tab. */}
       <div className={styles.kidSpot} inert aria-hidden="true">
         <span className={`${styles.figure} ${styles.kidFigure} ${jumpClass}`}>

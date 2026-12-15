@@ -317,6 +317,28 @@ export const theme = {
     fishFinB: '#3A8A50',
     fishFinC: '#6B5FC2',
     fishFinD: '#3279BD',
+    // Talon's bamboo grove at dusk (scenes/GroveScene.tsx) and its play area (talon/TalonBoard.tsx)
+    gameTalon: '#3F8A5A', // Talon: chip square (white leaf), Results band, number chip
+    groveSkyTop: '#6E7BB8',
+    groveSkyMid: '#D79AA6',
+    groveSkyLow: '#F4C79A',
+    groveMoon: '#FFF1D2',
+    groveStalkFar: '#9A8FC0',
+    groveStalkNear: '#7E86B0',
+    groveHillFar: '#6E8F6A',
+    groveHillNear: '#5C7D58',
+    groveFly: '#FFF6B0', // fireflies, the landing dot
+    groveBoardTop: '#5E6AA6', // the play area's own sky
+    groveBoardLow: '#C996A6',
+    groveBoardStalk: '#7D74A8',
+    groveLeaf: '#6E9E52',
+    groveLeafLight: '#86B45E',
+    bamboo: '#8DB85A',
+    bambooDark: '#5F8F3A',
+    bambooRing: '#4F7A30',
+    bambooTop: '#C9DE9A',
+    bambooTie: '#C49A5A', // the rope ties on a platform, the sign's strings
+    talonCharge: '#FFB547', // the charge ring
     // Jeepney's town street (scenes/StreetScene.tsx) and its road seen from above (jeepney/RunnerBoard.tsx)
     gameJeep: '#C2472F', // Jeepney: chip square (white jeepney 4.9:1), Results band, number chip
     streetSkyTop: '#CFE6F5',

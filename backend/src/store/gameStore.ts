@@ -31,6 +31,7 @@ const CARD_NOUN: Record<GameId, string> = {
   "fill-blank": "sentences",
   "tumbang-lata": "questions",
   jeepney: "questions",
+  talon: "questions",
 };
 
 export const gameErrors = {
