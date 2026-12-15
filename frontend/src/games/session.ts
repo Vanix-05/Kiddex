@@ -7,7 +7,9 @@ import type { AnswerRecord, GameId, GameResult } from './types'
 /** Each game's name, its card type and its round size. Must match ROUND_SIZE in backend/src/games/rewards.ts. */
 export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; roundSize: number; built: boolean }> = {
   'quiz-show': { name: 'Quiz Show', type: 'multiple_choice', roundSize: 8, built: true },
-  'match-up': { name: 'Match Up', type: 'matching_pair', roundSize: 5, built: true },
+  // 'match-up' is Pamingwit's id: it replaced the old Match Up screen (Dec 2026) and plays the same pair cards,
+  // so lessons, assignments and saved rounds keep working.
+  'match-up': { name: 'Pamingwit', type: 'matching_pair', roundSize: 8, built: true },
   'fill-blank': { name: 'Fill the Blank', type: 'fill_blank', roundSize: 8, built: true },
   'tumbang-lata': { name: 'Tumbang Lata', type: 'multiple_choice', roundSize: 8, built: true },
 }

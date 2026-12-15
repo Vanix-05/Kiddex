@@ -165,7 +165,14 @@ function levelPathChecks() {
     ]),
     JSON.stringify(streak),
   );
-  check("levelPath: Match Up → no checks", roundChecks("match-up", "easy", at([R, R, R, R, R, R])).length === 0);
+  check("levelPath: an old Match Up round (levelChecks false) → no checks", roundChecks("match-up", "easy", at([R, R, R, R, R, R]), "streak", false).length === 0);
+  const fishing = roundChecks("match-up", "easy", at([R, R, R, W, W, R]));
+  check(
+    "levelPath: Pamingwit (match-up) moves the level like Quiz Show: 3 right → medium, 2 wrong → easy",
+    same(fishing.filter((c) => c.decided).map((c) => [c.levelAfter, c.change]), [["medium", "up"], ["easy", "down"]]),
+    JSON.stringify(fishing.map((c) => [c.levelAfter, c.change, c.decided])),
+  );
+  check("rewards: Pamingwit (match-up) plays a round of 8, like the other games", ROUND_SIZE["match-up"] === 8);
 
   const six = roundChecks("quiz-show", "easy", at([R, R, R, R, R, W]), "four");
   check(

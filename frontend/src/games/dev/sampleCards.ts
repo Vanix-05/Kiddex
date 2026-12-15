@@ -14,11 +14,11 @@ import type { GameId } from '../types'
 type Extra = Pick<QuestionCard, 'level'> & Partial<Pick<QuestionCard, 'explanation' | 'sourcePage' | 'status'>>
 
 /** Card makers for one lesson. Ids are `<lessonId>-c01`, `-c02`, … in order. */
-function deck(lessonId: string, topic: string, status: QuestionCard['status']) {
+function deck(lessonId: string, topic: string, status: QuestionCard['status'], subject = 'Math') {
   let n = 0
   const make = (type: QuestionCard['type'], prompt: string, choices: string[], answer: string, extra: Extra): QuestionCard => {
     const id = `${lessonId}-c${String(++n).padStart(2, '0')}`
-    return { id, lessonId, subject: 'Math', topic, grade: 4, type, prompt, choices, answer, status, ...extra }
+    return { id, lessonId, subject, topic, grade: 4, type, prompt, choices, answer, status, ...extra }
   }
   return {
     mc: (prompt: string, choices: string[], answer: string, extra: Extra) => make('multiple_choice', prompt, choices, answer, extra),
@@ -177,11 +177,26 @@ export const longAnswerCards: QuestionCard[] = [
   }),
 ]
 
+// ---------- Lesson "Synonyms" (English): 8 pairs for Pamingwit ----------
+
+const syn = deck('synonyms', 'Synonyms', 'approved', 'English')
+
+export const synonymCards: QuestionCard[] = [
+  syn.pair('enormous', 'very big', { level: 'easy', sourcePage: 1, explanation: 'Enormous means very big, like an enormous whale.' }),
+  syn.pair('tiny', 'very small', { level: 'easy', sourcePage: 1, explanation: 'Tiny means very small, like a tiny ant.' }),
+  syn.pair('glad', 'happy', { level: 'easy', sourcePage: 1, explanation: 'Glad and happy both mean feeling good.' }),
+  syn.pair('swift', 'very fast', { level: 'medium', sourcePage: 2, explanation: 'Swift means very fast, like a swift horse.' }),
+  syn.pair('timid', 'shy', { level: 'medium', sourcePage: 2, explanation: 'A timid child is shy and quiet.' }),
+  syn.pair('ancient', 'very old', { level: 'medium', sourcePage: 2, explanation: 'Ancient means very old, like ancient ruins.' }),
+  syn.pair('damp', 'a little wet', { level: 'hard', sourcePage: 3, explanation: 'Damp means a little wet, like a damp towel.' }),
+  syn.pair('noisy', 'loud', { level: 'hard', sourcePage: 3, explanation: 'Noisy means loud, like a noisy jeepney.' }),
+]
+
 // ---------- The sample lessons the dev pages play with ----------
 
 
 /** A sample lesson as the games see it (like one assignment). Nothing is saved: no assignmentId. */
-function sampleLesson(id: string, name: string, added: string, cards: QuestionCard[]): PlayLesson {
+function sampleLesson(id: string, name: string, added: string, cards: QuestionCard[], subject = 'Math'): PlayLesson {
   const approved = cards.filter((c) => c.status === 'approved')
   // Every game, in the usual order: Tumbang Lata plays the multiple-choice cards too.
   const games: GameEntry[] = GAME_IDS.map((game) => {
@@ -189,7 +204,7 @@ function sampleLesson(id: string, name: string, added: string, cards: QuestionCa
     const playable = have >= MIN_CARDS[game]
     return { id: game, playable, ...(playable ? {} : { reason: `Needs at least ${MIN_CARDS[game]} approved cards.` }), bestStars: 0, done: false }
   })
-  return { id, assignmentId: null, name, lessonTitle: name, teacher: 'Ms. Cruz', subject: 'Math', assignedAt: added, games, cards: approved }
+  return { id, assignmentId: null, name, lessonTitle: name, teacher: 'Ms. Cruz', subject, assignedAt: added, games, cards: approved }
 }
 
 /** Newest first, like the backend sends them. */
@@ -200,6 +215,9 @@ export const SAMPLE_LESSONS: PlayLesson[] = [
 
 /** /dev/play only (?lesson=long-answers): long answers in every game. Not in /dev/all-games. */
 export const LONG_ANSWERS_LESSON: PlayLesson = sampleLesson('long-answers', 'Long answers', '2026-11-01T00:00:00.000Z', longAnswerCards)
+
+/** /dev/play only (?lesson=synonyms): an English lesson with 8 pairs (Pamingwit). Not in /dev/all-games. */
+export const SYNONYMS_LESSON: PlayLesson = sampleLesson('synonyms', 'Synonyms', '2026-11-01T00:00:00.000Z', synonymCards, 'English')
 
 /** A sample Student's progress (the Lobby and Results on the dev pages). */
 export const SAMPLE_PROGRESS: Progress = { xp: 1140, level: 4, xpIntoLevel: 240, xpGoal: 300, stars: 125, streakDays: 3 }

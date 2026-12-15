@@ -172,8 +172,8 @@
   background: var(--color-game-quiz);
 }
 
-.iconMatch {
-  background: var(--color-game-match);
+.iconFish {
+  background: var(--color-game-fish);
 }
 
 .iconBlank {

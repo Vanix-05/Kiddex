@@ -1,7 +1,7 @@
 // Every mini game, for the All games page. Add a new game here (with its card
 // picture) and the page lists it; nothing else on the page needs to change.
 import blankThumb from '../assets/games/thumbs/fill-blank.webp'
-import matchThumb from '../assets/games/thumbs/match-up.webp'
+import fishThumb from '../assets/games/thumbs/pamingwit.webp'
 import quizThumb from '../assets/games/thumbs/quiz-show.webp'
 import lataThumb from '../assets/games/thumbs/tumbang-lata.webp'
 import type { CardType } from '../content/questionCard'
@@ -21,7 +21,8 @@ export interface CatalogGame {
 
 export const CATALOG: readonly CatalogGame[] = [
   { id: 'quiz-show', name: 'Quiz Show', line: 'Pick the best answer', cardType: 'multiple_choice', thumb: quizThumb },
-  { id: 'match-up', name: 'Match Up', line: 'Tie each one to its partner', cardType: 'matching_pair', thumb: matchThumb },
+  // 'match-up' is Pamingwit (it replaced Match Up and plays the same pair cards).
+  { id: 'match-up', name: 'Pamingwit', line: 'Catch the right fish', cardType: 'matching_pair', thumb: fishThumb },
   { id: 'fill-blank', name: 'Fill the Blank', line: 'Tap the word that fits', cardType: 'fill_blank', thumb: blankThumb },
   { id: 'tumbang-lata', name: 'Tumbang Lata', line: 'Knock down the right can', cardType: 'multiple_choice', thumb: lataThumb },
 ]

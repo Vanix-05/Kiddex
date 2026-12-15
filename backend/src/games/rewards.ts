@@ -5,7 +5,7 @@ import type { GameId } from "../content/questionCard";
 /** Cards in one round of each game. Must match GAMES (roundSize) in frontend/src/games/session.ts. */
 export const ROUND_SIZE: Record<GameId, number> = {
   "quiz-show": 8,
-  "match-up": 5,
+  "match-up": 8, // Pamingwit (was 5 for the old Match Up screen)
   "fill-blank": 8,
   "tumbang-lata": 8,
 };

@@ -1,7 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { QuestionCard } from '../content/questionCard'
 import { FillBlank } from './fill-blank/FillBlank'
-import { MatchUp } from './match-up/MatchUp'
+import { Pamingwit } from './pamingwit/Pamingwit'
 import { QuizShow } from './quiz-show/QuizShow'
 import { TumbangLata } from './tumbang-lata/TumbangLata'
 import { GAMES } from './session'
@@ -74,7 +74,7 @@ export function GameRoute({
 }
 
 /**
- * The game itself (Quiz Show, Match Up, Fill the Blank or Tumbang Lata), the same for a Student, the dev
+ * The game itself (Quiz Show, Pamingwit, Fill the Blank or Tumbang Lata), the same for a Student, the dev
  * pages and a Teacher preview (`preview`: nothing is saved, see roundEnd.ts).
  */
 export function GameScreen({
@@ -104,7 +104,8 @@ export function GameScreen({
   const props = { player, lesson, cards, lessonCanPlay, demo, preview, leaveTo, onLeave, onPlayGame }
   // A new key per game and lesson: a fresh round when the URL changes.
   const key = `${gameId}:${lesson.id}:${demo ?? ''}:${preview ? 'preview' : ''}`
-  if (gameId === 'match-up') return <MatchUp key={key} {...props} />
+  // 'match-up' is Pamingwit (it replaced the Match Up screen; same pair cards, same saved rounds).
+  if (gameId === 'match-up') return <Pamingwit key={key} {...props} />
   if (gameId === 'fill-blank') return <FillBlank key={key} {...props} />
   if (gameId === 'tumbang-lata') return <TumbangLata key={key} {...props} />
   return <QuizShow key={key} {...props} />

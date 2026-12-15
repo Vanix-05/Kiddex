@@ -33,7 +33,7 @@ export interface LevelRound {
   right: number;
   total: number;
   helpsUsed: number;
-  /** Every answer in the order played: right / helped only (Match Up shows these, it has no checks). */
+  /** Every answer in the order played: right / helped only (an old Match Up round shows these, it has no checks). */
   answers: PathAnswer[];
   checks: LevelCheck[];
   /** The topic mastery after this round (step 3 rule), or null (fewer than 8 answers, or an older round). */
@@ -170,6 +170,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
           reason: true,
           masteryPercent: true,
           masteryAnswers: true,
+          levelChecks: true,
           right: true,
           total: true,
           helpsUsed: true,
@@ -231,7 +232,7 @@ export function studentLevels(teacherId: string, studentId: string, now = new Da
           answers: [...(answersOf.get(r.id) ?? [])]
             .sort((a, b) => a.position - b.position)
             .map((a) => ({ right: a.right, helped: a.helped })),
-          checks: roundChecks(r.game, r.startLevel, answersOf.get(r.id) ?? [], r.masteryAnswers === null ? "four" : "streak"),
+          checks: roundChecks(r.game, r.startLevel, answersOf.get(r.id) ?? [], r.masteryAnswers === null ? "four" : "streak", r.levelChecks),
           masteryPercent: r.masteryPercent,
           masteryAnswers: r.masteryAnswers,
         })),

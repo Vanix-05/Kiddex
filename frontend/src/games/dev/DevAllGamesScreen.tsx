@@ -16,7 +16,7 @@ const MISSION: GamesMission = {
   done: [],
 }
 
-/** The sample lessons with Match Up switched off in Mixed Numbers (as if a Teacher deleted its pairs). */
+/** The sample lessons with Pamingwit switched off in Mixed Numbers (as if a Teacher deleted its pairs). */
 const NO_MATCH: PlayLesson[] = SAMPLE_LESSONS.map((l) =>
   l.id !== 'mixed'
     ? l
@@ -45,7 +45,7 @@ function sampleData(sample: string | null): { data: AllGamesData; lesson?: strin
 
 /**
  * Dev only (/dev/all-games?sample=…): All games with the sample lessons, no login.
- * - (none) / today: like the mockup: Quiz Show done with 2 stars, Match Up next
+ * - (none) / today: like the mockup: Quiz Show done with 2 stars, Pamingwit next
  * - none:    no mission: no banner, the newest lesson
  * - done:    every mission game done: the green banner
  * - nomatch: Mixed Numbers picked, its Match Up is grey (with the backend-style reason)

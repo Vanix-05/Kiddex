@@ -280,7 +280,7 @@ model Assignment {
   sectionId String
   section   Section     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   name      String // the pack name, 1 to 60 characters
-  games     String[] // 1 to 3 of quiz-show | match-up | fill-blank | tumbang-lata (Tumbang Lata plays the multiple-choice cards)
+  games     String[] // 1 to 3 of quiz-show | match-up | fill-blank | tumbang-lata (Tumbang Lata plays the multiple-choice cards; match-up = Pamingwit, which replaced Match Up)
   dueDate   DateTime? // the date only, saved as noon Philippine time (04:00 UTC) so it never slips a day
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
@@ -321,7 +321,7 @@ model GameRound {
   lesson           Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   assignmentId     String?
   assignment       Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
-  game             String // quiz-show | match-up | fill-blank | tumbang-lata
+  game             String // quiz-show | match-up | fill-blank | tumbang-lata (match-up = Pamingwit since Dec 2026; older match-up rounds were the Match Up screen)
   topic            String
   startLevel       Level
   endLevel         Level
@@ -329,6 +329,7 @@ model GameRound {
   reason           String // e.g. "7 of 8 right (88%)"
   masteryPercent   Int? // the Student's topic mastery after this round (step 3 rule); null = fewer than 8 answers, or an older round
   masteryAnswers   Int? // the answers that mastery counted (max 20); null = a round saved before the step 3 rule
+  levelChecks      Boolean       @default(true) // the level could move during the round (false: an old Match Up round, which never moved it)
   right            Int // right answers, helped ones included
   helpedRight      Int
   total            Int

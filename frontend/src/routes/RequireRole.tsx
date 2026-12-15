@@ -23,7 +23,8 @@ export function RequireRole({ role, afterSetup = false }: { role: Role; afterSet
     return <Navigate to={home} replace />
   }
   if (afterSetup && role === 'student' && !companionId) return <Navigate to={paths.setup.quiz} replace />
-  if (role === 'student') {
+  // The Lobby shows the note itself, once the classroom is on screen (not over the loading video).
+  if (role === 'student' && location.pathname !== paths.lobby) {
     // Step 1b: the privacy note, once, over the first Student page.
     return (
       <>

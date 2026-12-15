@@ -1,7 +1,7 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { GameRoute } from '../GameRoute'
 import { SAMPLE_PLAYER as ANA } from '../samplePlayer'
-import { LONG_ANSWERS_LESSON, SAMPLE_LESSONS } from './sampleCards'
+import { LONG_ANSWERS_LESSON, SAMPLE_LESSONS, SYNONYMS_LESSON } from './sampleCards'
 import { GAMES, isGameId } from '../session'
 import { DEMO_STATES, type DemoState } from '../types'
 import styles from './DevGamesScreen.module.css'
@@ -16,10 +16,15 @@ const STATES: { game: string; state?: DemoState; lesson?: string; label: string 
   { game: 'quiz-show', state: 'right', label: 'Quiz Show: right answer (q2)' },
   { game: 'quiz-show', state: 'wrong', label: 'Quiz Show: wrong answer (q3)' },
   { game: 'quiz-show', state: 'results', label: 'Quiz Show: Results (q4)' },
-  { game: 'match-up', label: 'Match Up: play a round' },
-  { game: 'match-up', state: 'picked', label: 'Match Up: a card picked (m1)' },
-  { game: 'match-up', state: 'miss', label: 'Match Up: a wrong pair (m2)' },
-  { game: 'match-up', state: 'results', label: 'Match Up: Results' },
+  { game: 'match-up', lesson: 'synonyms', label: 'Pamingwit: play a round (English: Synonyms)' },
+  { game: 'match-up', lesson: 'synonyms', state: 'question', label: 'Pamingwit: cast (q4)' },
+  { game: 'match-up', lesson: 'synonyms', state: 'right', label: 'Pamingwit: caught the right fish (q4)' },
+  { game: 'match-up', lesson: 'synonyms', state: 'wrong', label: 'Pamingwit: a wrong fish bit (q4)' },
+  { game: 'match-up', lesson: 'synonyms', state: 'whiff', label: 'Pamingwit: a miss, no fish there (q4)' },
+  { game: 'match-up', lesson: 'synonyms', state: 'help-used', label: 'Pamingwit: Buddy Help used, one fish sent away' },
+  { game: 'match-up', lesson: 'synonyms', state: 'help-earned', label: 'Pamingwit: 3 right in a row, a new help earned' },
+  { game: 'match-up', lesson: 'synonyms', state: 'results', label: 'Pamingwit: Results (Full bucket!)' },
+  { game: 'match-up', label: 'Pamingwit: a Math lesson (Fractions pairs)' },
   { game: 'fill-blank', label: 'Fill the Blank: play a round' },
   { game: 'fill-blank', state: 'question', label: 'Fill the Blank: a sentence (f1)' },
   { game: 'fill-blank', state: 'help-used', label: 'Fill the Blank: Buddy Help, the first letter (f2)' },
@@ -42,10 +47,9 @@ const STATES: { game: string; state?: DemoState; lesson?: string; label: string 
   { game: 'quiz-show', state: 'help-used', label: 'Buddy Help: help used, one wrong choice knocked away (Quiz Show)' },
   { game: 'quiz-show', state: 'help-earned', label: 'Buddy Help: 3 right in a row, a new help earned (Quiz Show)' },
   { game: 'quiz-show', state: 'help-none', label: 'Buddy Help: 0 helps left (Quiz Show)' },
-  { game: 'match-up', state: 'match-help', label: 'Buddy Help: a card picked, its partner glows (Match Up)' },
   { game: 'quiz-show', state: 'results', label: 'Buddy Help on Results: 7 of 8, 1 with the buddy’s help (Quiz Show)' },
   { game: 'quiz-show', lesson: 'long-answers', label: 'Quiz Show: long answers' },
-  { game: 'match-up', lesson: 'long-answers', label: 'Match Up: long text on the cards' },
+  { game: 'match-up', lesson: 'long-answers', label: 'Pamingwit: long answers on the fish' },
   { game: 'fill-blank', lesson: 'long-answers', label: 'Fill the Blank: long words' },
 ]
 
@@ -54,7 +58,7 @@ const ALL_GAMES: { sample?: string; label: string }[] = [
   { sample: 'today', label: 'All games (sample, like the mockup: Quiz Show done)' },
   { sample: 'none', label: 'All games: no mission' },
   { sample: 'done', label: 'All games: mission done' },
-  { sample: 'nomatch', label: 'All games: a lesson where Match Up is unavailable' },
+  { sample: 'nomatch', label: 'All games: a lesson where Pamingwit is unavailable' },
   { sample: 'empty', label: 'All games: no lessons yet (the friendly empty card)' },
 ]
 
@@ -89,7 +93,7 @@ export function DevGamesScreen() {
 }
 
 /** The dev games play the sample lessons, and the long-answers one (?lesson=long-answers). */
-const DEV_LESSONS = [...SAMPLE_LESSONS, LONG_ANSWERS_LESSON]
+const DEV_LESSONS = [...SAMPLE_LESSONS, LONG_ANSWERS_LESSON, SYNONYMS_LESSON]
 
 /** /dev/play/:gameId?state=…: a game with the sample Student, no login. */
 export function DevPlayScreen() {

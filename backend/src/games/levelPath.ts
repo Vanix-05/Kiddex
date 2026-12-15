@@ -11,8 +11,11 @@ export const CHECK_SIZE = 4;
 /** How many rounds per topic the Teacher's page shows (the newest ones). */
 export const ROUNDS_SHOWN = 6;
 
-/** Only these games change the level during a round. Match Up never does. */
-const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "fill-blank", "tumbang-lata"]);
+/**
+ * These games change the level during a round. "match-up" is Pamingwit (it plays like Quiz Show);
+ * the old Match Up rounds saved under the same id never moved the level (GameRound.levelChecks false).
+ */
+const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "match-up", "fill-blank", "tumbang-lata"]);
 
 /** One saved answer, as the Teacher sees it: never the question or the choices. */
 export interface PathAnswer {
@@ -47,15 +50,16 @@ export const topicKeyOf = (topic: string) => topic.trim().toLowerCase();
  * round's start level and applies decideAfterFour after every 4 answers. The
  * card's own level (RoundAnswer.level) is NOT used: it can be a nearby level when
  * the lesson has too few cards of the current level (rule 2).
- * Match Up: no checks (it never changes level during a round).
+ * An old Match Up round (levelChecks false): no checks (it never changed the level during a round).
  */
 export function roundChecks(
   game: string,
   startLevel: Level,
   answers: readonly (PathAnswer & { position: number })[],
   rule: "streak" | "four" = "streak",
+  levelChecks = true,
 ): LevelCheck[] {
-  if (!GAMES_WITH_CHECKS.has(game)) return [];
+  if (!levelChecks || !GAMES_WITH_CHECKS.has(game)) return [];
   const ordered = [...answers].sort((a, b) => a.position - b.position).map((a) => ({ right: a.right, helped: a.helped }));
   if (rule === "streak") {
     return streakMoves(ordered, startLevel).map((m) => ({

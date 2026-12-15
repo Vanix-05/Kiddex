@@ -59,6 +59,12 @@
   cursor: pointer;
 }
 .points {
+  /* Scrolls inside the card when the screen is short, so the tick and buttons stay in view. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9ae8e transparent;
   list-style: none;
   margin: 22px 0 0;
   padding: 0;
@@ -122,6 +128,8 @@
   width: min(820px, 100%);
 }
 .fullText {
+  flex: 1 1 auto;
+  min-height: 0;
   margin-top: 18px;
   overflow: auto;
   padding: 4px 16px 4px 2px;
@@ -140,6 +148,10 @@
   font-size: 16px;
   line-height: 1.45;
   color: var(--color-text-muted);
+}
+.head,
+.foot {
+  flex: none;
 }
 .foot {
   margin-top: 18px;
@@ -223,6 +235,36 @@
   background: var(--color-button-disabled-bg);
   color: var(--color-button-disabled-text);
   box-shadow: none;
+}
+
+/* Short laptop screens (small window or zoomed): tighter, so less of the list scrolls. */
+@media (max-height: 720px) {
+  .card:not(.phone) {
+    padding: 20px 28px 18px;
+  }
+  .card:not(.phone) .ring {
+    width: 52px;
+    height: 52px;
+  }
+  .card:not(.phone) .title {
+    font-size: 26px;
+  }
+  .card:not(.phone) .points {
+    margin-top: 14px;
+    gap: 10px 18px;
+    padding-right: 4px;
+  }
+  .card:not(.phone) .point {
+    padding: 10px 12px;
+  }
+  .card:not(.phone) .foot {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .card:not(.phone) .logout,
+  .card:not(.phone) .agree {
+    min-height: 46px;
+  }
 }
 
 /* Sideways phone: smaller everything, list scrolls, buttons stay in view. */

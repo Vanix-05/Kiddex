@@ -2,6 +2,8 @@
 // Fill the Blank plays the same round (one card at a time, pick one of the
 // choices); only its round size and its Buddy Help differ (see fill-blank/blankRound.ts).
 // Tumbang Lata plays it exactly like Quiz Show, with cans to throw at instead of tiles.
+// Pamingwit ('match-up') plays it too, on the pair cards: each pair becomes one
+// question with the other pairs' answers as the wrong choices (pamingwit/fishCards.ts).
 import type { QuestionCard } from '../../content/questionCard'
 import { afterAnswer, canSpend, spendHelp, startHelp, type HelpEvent, type HelpState } from '../buddyHelp'
 import { decideDuringRound, isReviewTurn, nextCard } from '../difficulty'
@@ -16,7 +18,7 @@ export interface QuizQuestion {
   level: Level
   picked: string | null
   right: boolean | null
-  /** Buddy Help (Quiz Show, Tumbang Lata): the wrong choice the buddy knocked away (it can't be picked). */
+  /** Buddy Help (Quiz Show, Tumbang Lata, Pamingwit): the wrong choice the buddy knocked away (it can't be picked). */
   removed: string | null
   /** Buddy Help (Fill the Blank): the buddy whispered the first letter. */
   hinted: boolean
@@ -26,7 +28,7 @@ export interface QuizQuestion {
 }
 
 /** The games that play this kind of round. */
-export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata'
+export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata' | 'match-up'
 
 export interface QuizRound {
   /** The round's id (clientRoundId), made when it starts. */
@@ -93,7 +95,7 @@ export function helpBlocked(round: QuizRound): 'none-left' | 'used' | 'two-choic
 }
 
 /**
- * Buddy Help, and the help is spent. Quiz Show and Tumbang Lata: one random wrong
+ * Buddy Help, and the help is spent. Quiz Show, Tumbang Lata and Pamingwit: one random wrong
  * choice is knocked away. Fill the Blank: the buddy whispers the answer's first letter.
  */
 export function takeBuddyHelp(round: QuizRound, random = Math.random): QuizRound {

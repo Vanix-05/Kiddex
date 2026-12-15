@@ -22,7 +22,7 @@ export interface AssignmentView {
 
 const GAME_NAMES: Record<GameId, string> = {
   "quiz-show": "Quiz Show",
-  "match-up": "Match Up",
+  "match-up": "Pamingwit",
   "fill-blank": "Fill the Blank",
   "tumbang-lata": "Tumbang Lata",
 };

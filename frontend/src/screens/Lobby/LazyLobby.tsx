@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { LoadingVideo } from '../../components/LoadingVideo/LoadingVideo'
+import { StudentPrivacyHost } from '../../privacy/StudentPrivacyHost'
 import { useSession } from '../../session/session'
 import { isBuddyId } from '../../setup/quizData'
 import { OpeningClassroom } from './OpeningClassroom'
@@ -69,6 +70,8 @@ export function LazyLobbyScreen() {
           onGone={() => setVideoGone(true)}
         />
       )}
+      {/* Step 1b: the privacy note waits until the classroom is on screen and the loading video is gone. */}
+      {lobbyReady && !video && <StudentPrivacyHost />}
     </>
   )
 }

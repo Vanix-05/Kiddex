@@ -7,6 +7,7 @@ import { STREAK_FOR_HELP } from './buddyHelp'
 import { Confetti } from './Confetti'
 import { PauseCard } from './PauseCard'
 import { GAMES } from './session'
+import { FishIcon } from './FishIcon'
 import { TinCanIcon } from './TinCanIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
@@ -76,16 +77,16 @@ export interface GameFrameProps {
 }
 
 /**
- * The game's icon square: Quiz Show a mic (purple), Match Up a piece of yarn (teal),
+ * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
  * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconMatch : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
-        <YarnIcon size={size} />
+        <FishIcon size={size} />
       ) : game === 'fill-blank' ? (
         <PencilLine size={size} strokeWidth={2.4} />
       ) : game === 'tumbang-lata' ? (
@@ -94,16 +95,6 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
         <Mic size={size} strokeWidth={2.4} />
       )}
     </span>
-  )
-}
-
-function YarnIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-      <circle cx="6" cy="6" r="2.6" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="18" r="2.6" fill="currentColor" stroke="none" />
-      <path d="M7.5 7.8c2.5 4.5 6.5 3.5 8.6 8.4" />
-    </svg>
   )
 }
 

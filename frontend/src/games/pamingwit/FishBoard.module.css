@@ -1,0 +1,326 @@
+/* Pamingwit: the card and the water. Design px (see useStage.ts). */
+
+.board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- The question card ---------- */
+
+.card {
+  flex: none;
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+}
+
+.card[data-short] {
+  padding: 6px 14px 8px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card[data-short] .head {
+  gap: 8px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-fish);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.card[data-short] .ask,
+.card[data-short] .from {
+  font-size: max(14px, calc(14px / var(--s)));
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+.card[data-short] .prompt {
+  margin-top: 2px;
+  font-size: max(22px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(19px, calc(14px / var(--s)));
+}
+
+/* ---------- The water ---------- */
+
+.play {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  /* Casting never scrolls or zooms the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.play[data-ready] {
+  cursor: grab;
+}
+
+.play[data-dragging] {
+  cursor: grabbing;
+}
+
+.box {
+  position: relative;
+  flex: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The fish's buttons lie over the drawing: invisible, but they show the focus ring.
+   Taps go through them to the cast (a tap on a fish does nothing). */
+.fishButtons {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fishButton {
+  position: absolute;
+  min-width: max(1px, calc(44px / var(--s)));
+  min-height: max(1px, calc(44px / var(--s)));
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.fishButton:focus-visible {
+  outline: 4px solid var(--color-focus-ring);
+  outline-offset: 6px;
+}
+
+/* ---------- Motion ---------- */
+
+/* A fish moves to where it hangs (the right catch) smoothly. */
+.fishSpot {
+  transition: transform 480ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* The fish swim a little, each at its own pace (they never leave: no timer). */
+.swim0,
+.swim1,
+.swim2,
+.swim3 {
+  animation: swim 3.6s ease-in-out infinite alternate;
+}
+
+.swim1 {
+  animation-duration: 4.2s;
+  animation-delay: -1.4s;
+}
+
+.swim2 {
+  animation-duration: 3.9s;
+  animation-delay: -2.2s;
+}
+
+.swim3 {
+  animation-duration: 4.6s;
+  animation-delay: -0.6s;
+}
+
+@keyframes swim {
+  from {
+    transform: translate(-12px, 2px);
+  }
+  to {
+    transform: translate(12px, -3px);
+  }
+}
+
+/* Buddy Help: the fish swims a little away and fades. */
+.swimAway {
+  opacity: 0.4;
+  transform: translate(-40px, -4px);
+  transition:
+    transform 600ms ease-out,
+    opacity 600ms ease-out;
+}
+
+/* The right fish caught: the others swim off to the sides and fade (the catch is the star). */
+.scatterLeft,
+.scatterRight {
+  opacity: 0.22;
+  transition:
+    transform 500ms ease-out,
+    opacity 500ms ease-out;
+}
+
+.scatterLeft {
+  transform: translate(-150px, 30px);
+}
+
+.scatterRight {
+  transform: translate(150px, 30px);
+}
+
+/* A wrong fish wiggles off the hook. */
+.wiggle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wiggle 700ms ease-in-out;
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-34px) rotate(14deg);
+  }
+  35% {
+    transform: translateY(-30px) rotate(-12deg);
+  }
+  55% {
+    transform: translateY(-20px) rotate(9deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+
+.splash {
+  animation: splash 500ms ease-out;
+}
+
+@keyframes splash {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.ripples {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ripples 900ms ease-out;
+}
+
+@keyframes ripples {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+.huli {
+  animation: huli 260ms ease-out;
+}
+
+@keyframes huli {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishSpot,
+  .swimAway,
+  .scatterLeft,
+  .scatterRight {
+    transition: none;
+  }
+
+  .swim0,
+  .swim1,
+  .swim2,
+  .swim3,
+  .wiggle,
+  .splash,
+  .ripples,
+  .huli {
+    animation: none;
+  }
+}
+
+/* ---------- Results: a cream card with a thick top band in the game color ---------- */
+
+.resultsFrame {
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 14px;
+  border: 3px solid var(--color-card-border);
+  border-top: 18px solid var(--color-game-fish);
+  border-radius: 26px;
+  background: var(--color-input-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+}
+
+.resultsFrame[data-short] {
+  padding-top: 6px;
+  border-top-width: 16px;
+  border-radius: 18px;
+}
