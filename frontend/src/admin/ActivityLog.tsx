@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CheckCheck,
+  ClipboardCheck,
   DoorClosed,
   DoorOpen,
   Gamepad2,
@@ -29,6 +30,7 @@ const ICONS: Record<string, LucideIcon> = {
   student_restore: UserPlus,
   student_delete: UserMinus,
   students_add: Users,
+  parent_form: ClipboardCheck,
   section_add: Users,
   questions_approve: CheckCheck,
   lesson_upload: BookOpen,

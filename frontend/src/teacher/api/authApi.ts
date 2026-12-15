@@ -25,9 +25,17 @@ export interface AdminVisit {
   count: number
 }
 
+/** Step 1b: the Terms and Privacy Notice. accepted false = show "Before you start". */
+export interface TermsState {
+  version: number
+  accepted: boolean
+}
+
 export interface Me {
   teacher: ServerTeacher
   password: PasswordFlags
+  /** Older servers don't send it: then nothing shows. Always accepted in Admin mode. */
+  terms?: TermsState
   /** true only in Admin mode (the Admin inside these classes). */
   adminMode?: true
   /** The Teacher's own login only (null = none to show). */
@@ -56,6 +64,8 @@ export const authApi = {
    */
   changePassword: (currentPassword: string, newPassword: string) =>
     api<{ token: string }>('/api/auth/teacher/password', { method: 'POST', body: { currentPassword, newPassword } }),
+  /** Step 1b: "I agree" to this version of the Terms and Privacy Notice (409 TERMS_CHANGED if it's old). */
+  acceptTerms: (version: number) => api<{ ok: true }>('/api/auth/teacher/terms', { method: 'POST', body: { version } }),
   /** The sticky note's X. */
   hidePasswordNote: () => api<{ ok: true }>('/api/auth/teacher/password-note', { method: 'PATCH', body: { hidden: true } }),
   /** The "The Admin opened your classes" note's X. */

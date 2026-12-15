@@ -37,18 +37,21 @@ const ON_OFF = [
 
 /**
  * The gear: camera, names, emotes and moving effects. Saved on this device.
- * Without onHowTo / onLogOut (the Teacher's view) those buttons don't show.
+ * Without onHowTo / onPrivacy / onLogOut (the Teacher's view) those buttons don't show.
  */
 export function SettingsCard({
   settings,
   onChange,
   onHowTo,
+  onPrivacy,
   onLogOut,
   onClose,
 }: {
   settings: LobbySettings
   onChange: (patch: Partial<LobbySettings>) => void
   onHowTo?: () => void
+  /** Step 1b: the Student's privacy note again. */
+  onPrivacy?: () => void
   onLogOut?: () => void
   onClose: () => void
 }) {
@@ -103,6 +106,7 @@ export function SettingsCard({
       </div>
       <div className={styles.acts}>
         {onHowTo && <CardButton onClick={onHowTo}>How to play</CardButton>}
+        {onPrivacy && <CardButton onClick={onPrivacy}>Privacy</CardButton>}
         <CardButton color="orange" primary onClick={onClose}>
           Done
         </CardButton>

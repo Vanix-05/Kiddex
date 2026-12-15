@@ -95,6 +95,7 @@ export const toStudent = (s: ServerStudent, now: Date = new Date()): Student => 
   buddy: toBuddyHead(s.buddy),
   name: s.name ?? undefined,
   nameShown: s.nameShown,
+  parentForm: s.parentForm === true,
   lastPlayed: playedLabel(s.lastPlayedAt, now),
   streak: streakShown(s.streakDays),
   mastery: s.mastery ?? undefined,
@@ -231,6 +232,31 @@ export function useResetName() {
       return student
     },
     [queryClient],
+  )
+}
+
+/**
+ * Step 1b: the parent's consent form. The row changes at once (the list in the cache),
+ * then the server saves it; if that fails the row goes back and the error is thrown.
+ */
+export function useParentForm() {
+  const { active } = useSection()
+  const queryClient = useQueryClient()
+  const sectionId = active?.id ?? ''
+  return useCallback(
+    async (studentId: string, signed: boolean) => {
+      const key = sectionKeys.students(sectionId)
+      const set = (value: boolean) =>
+        queryClient.setQueryData<ServerStudent[]>(key, (old) => old?.map((s) => (s.id === studentId ? { ...s, parentForm: value } : s)))
+      set(signed)
+      try {
+        await sectionsApi.parentForm(studentId, signed)
+      } catch (err) {
+        set(!signed)
+        throw err
+      }
+    },
+    [queryClient, sectionId],
   )
 }
 

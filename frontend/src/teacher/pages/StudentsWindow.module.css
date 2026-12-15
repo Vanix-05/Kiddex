@@ -390,22 +390,32 @@
 /* Column widths (stage px) from the reference (1-my-students, then 1-menu for
    the ⋯ column); the actions column takes the rest. */
 .table thead th:nth-child(1) {
-  width: 170px;
+  width: 160px;
   padding-left: 10px;
 }
 .table thead th:nth-child(2) {
   width: 150px;
 }
 .table thead th:nth-child(3) {
-  width: 150px;
+  width: 140px;
 }
+/* Parent form (step 1b) and Last played: their headings may take two lines. */
 .table thead th:nth-child(4) {
-  width: 110px;
+  width: 104px;
+  white-space: normal;
+  line-height: 1.1;
+  padding-right: 8px;
 }
 .table thead th:nth-child(5) {
-  width: 250px;
+  width: 104px;
+  white-space: normal;
+  line-height: 1.1;
+  padding-right: 8px;
 }
-.table thead th:nth-child(7) {
+.table thead th:nth-child(6) {
+  width: 214px;
+}
+.table thead th:nth-child(8) {
   width: 50px;
 }
 
@@ -1081,22 +1091,25 @@
      share the width in percent, so New code + Open never slide over Mastery.
      Mastery is wide enough for a Not-yet row's Code + the big Show pill. */
   .table thead th:nth-child(1) {
-    width: 17%;
+    width: 15%;
   }
   .table thead th:nth-child(2) {
     width: 10%;
   }
   .table thead th:nth-child(3) {
-    width: 17%;
+    width: 15%;
   }
   .table thead th:nth-child(4) {
-    width: 10%;
+    width: 11%;
   }
   .table thead th:nth-child(5) {
-    width: 20%;
+    width: 9%;
   }
-  .table thead th:nth-child(7) {
-    width: 10%;
+  .table thead th:nth-child(6) {
+    width: 18%;
+  }
+  .table thead th:nth-child(8) {
+    width: 8%;
   }
 
   .masteryBar {
@@ -1212,18 +1225,77 @@
   /* Small Androids (640-740 wide): the School ID needs its full width and the
      name a little more; Mastery gives it (its Code + Show wrap here anyway). */
   .table thead th:nth-child(1) {
-    width: 21%;
+    width: 19%;
   }
   .table thead th:nth-child(2) {
-    width: 13%;
+    width: 12%;
   }
-  .table thead th:nth-child(5) {
-    width: 13%;
+  .table thead th:nth-child(6) {
+    width: 14%;
   }
 
   .code {
     flex-wrap: wrap;
     row-gap: 4px;
     max-width: 100%;
+  }
+}
+
+/* Step 1b: the Parent form column. Signed = green; Mark = a dashed box the Teacher taps. */
+.formYes,
+.formNo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font: 600 14px / 1 var(--font-display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.formYes {
+  border: 2px solid #9fd3ae;
+  background: #d6eedc;
+  color: #2b6e41;
+}
+.formNo {
+  border: 2px dashed #c9b49e;
+  background: transparent;
+  color: #735a48;
+}
+.formYes:focus-visible,
+.formNo:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.formBox {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #8c7360;
+  border-radius: 4px;
+  background: #fff;
+}
+.formError {
+  font-size: 15px;
+  font-weight: 600;
+  color: #a23d2c;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Tap targets: at least 44 screen px (67 design px, like the other row buttons).
+     The chip keeps its size like Registered; an invisible edge makes the tap area tall. */
+  .formYes,
+  .formNo {
+    position: relative;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 17px;
+  }
+  .formYes::before,
+  .formNo::before {
+    content: '';
+    position: absolute;
+    inset: -14px -4px;
   }
 }

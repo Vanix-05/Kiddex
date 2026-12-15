@@ -41,6 +41,8 @@ export interface SessionState {
   seenBridgeCutscene: boolean
   /** The bedroom intro clip before the setup storybook has played (it plays once). */
   seenIntroClip: boolean
+  /** Step 1b: the Student tapped "I understand" on the current privacy note. */
+  privacyNoteSeen: boolean
   /** The loading video has played while the Lobby loaded (the first time the Lobby opens in a session). Screen only. */
   seenLoadingVideo: boolean
   /** A Student's class section, e.g. "Grade 4 – Sampaguita" (null for a Teacher). */
@@ -102,6 +104,8 @@ export interface SessionContextValue extends SessionState {
   markBridgeCutsceneSeen: () => void
   /** The bedroom intro clip started (or was skipped): a reload of /setup won't play it again. */
   markIntroClipSeen: () => void
+  /** Step 1b: "I understand" on the privacy note (on screen now, on the server in the background). */
+  markPrivacyNoteSeen: () => void
   /** The Lobby's loading video started: later Lobby entries show "Opening your classroom…" instead. */
   markLoadingVideoSeen: () => void
   logOut: () => void

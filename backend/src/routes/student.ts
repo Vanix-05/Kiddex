@@ -4,7 +4,8 @@
 //   POST  /api/auth/student/login        { schoolId, pin }        → { token, student }
 //   GET   /api/student/me                (Student token)          → { student }
 //   PUT   /api/student/setup             { avatar, buddy, buddyName }  → { student }
-//   PATCH /api/student/me                any of { look, name, nameShown, buddyName, seenIntroClip, seenBridgeCutscene } → { student }
+//   PATCH /api/student/me                any of { look, name, nameShown, buddyName, seenIntroClip, seenBridgeCutscene, seenPrivacyNote } → { student }
+//                                         seenPrivacyNote: true = "I understand" on the privacy note (step 1b): saves the version + time
 //                                         look: 403 ITEM_LOCKED (a level item too early, or a building item not earned)
 //                                         look: 403 STAR_ITEM_NOT_OWNED (a Star Shop item not bought yet)
 //   POST  /api/student/shop/buy    { id }  (Student token) → { student, starsLeft }  buys one Star Shop item
@@ -27,6 +28,7 @@ import { currentStudentId, requireStudent } from "../auth/requireStudent";
 import { makeStudentToken } from "../auth/tokens";
 import { AVATARS, BUDDY_IDS, BUILDING_NAMES, LOOK_ITEMS, MAX_NICKNAME, SPACE_STATION_IDS, badgeItemIn, isBuilding, lockedItemIn } from "../content/studentSetup";
 import { checkName, MAX_NAME } from "../content/studentName";
+import { PRIVACY_NOTE_VERSION } from "../content/privacyVersions";
 import { nameInLobby } from "../lobby/lobbyKick";
 import { AppError } from "../middleware/AppError";
 import { studentLogin, studentWrongLogin, type StudentLoginRow } from "../students/studentLogin";
@@ -137,6 +139,8 @@ const PatchBody = z
     nameShown: z.boolean(),
     seenIntroClip: z.boolean(),
     seenBridgeCutscene: z.boolean(),
+    // Step 1b: "I understand" on the privacy note. Only true: it can't be un-seen.
+    seenPrivacyNote: z.literal(true, { error: "Send seenPrivacyNote: true." }),
   })
   .partial()
   .strict()
@@ -180,8 +184,12 @@ studentRouter.patch("/api/student/me", ...ownData, async (req, res) => {
     if (!shop) throw new AppError(401, "LOGIN_NEEDED", "Please log in again.");
     if (starItemIn(patch.look, shop.owned)) throw new AppError(403, "STAR_ITEM_NOT_OWNED", "Get that one in the Star Shop first!");
   }
-  const { name: typed, ...rest } = patch;
-  const changes: typeof rest & { name?: string } = rest;
+  const { name: typed, seenPrivacyNote, ...rest } = patch;
+  const changes: typeof rest & { name?: string; privacyNoteVersion?: number; privacyNoteSeenAt?: Date } = rest;
+  if (seenPrivacyNote) {
+    changes.privacyNoteVersion = PRIVACY_NOTE_VERSION;
+    changes.privacyNoteSeenAt = new Date();
+  }
   if (typed !== undefined) {
     const checked = checkName(typed);
     if (!checked.ok) {

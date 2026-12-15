@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSession, type Role } from '../session/session'
 import { paths } from './paths'
+import { StudentPrivacyHost } from '../privacy/StudentPrivacyHost'
 
 /**
  * Only lets logged-in users with the given role through. Logged-out users go
@@ -22,5 +23,14 @@ export function RequireRole({ role, afterSetup = false }: { role: Role; afterSet
     return <Navigate to={home} replace />
   }
   if (afterSetup && role === 'student' && !companionId) return <Navigate to={paths.setup.quiz} replace />
+  if (role === 'student') {
+    // Step 1b: the privacy note, once, over the first Student page.
+    return (
+      <>
+        <Outlet />
+        <StudentPrivacyHost />
+      </>
+    )
+  }
   return <Outlet />
 }

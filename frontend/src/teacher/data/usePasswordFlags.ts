@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { authApi, type AdminVisit, type Me, type PasswordFlags } from '../api/authApi'
+import { authApi, type AdminVisit, type Me, type PasswordFlags, type TermsState } from '../api/authApi'
 
 /** GET /api/auth/me in the Teacher cache: loaded once per page load. */
 export const meKey = ['me'] as const
@@ -43,4 +43,20 @@ export function useSetPasswordFlags() {
   const queryClient = useQueryClient()
   return (flags: Partial<PasswordFlags>) =>
     queryClient.setQueryData<Me>(meKey, (old) => (old ? { ...old, password: { ...old.password, ...flags } } : old))
+}
+
+/**
+ * Step 1b: the terms to agree to, or null (loading, failed, already agreed, an older
+ * server, or Admin mode). Never shown before /api/auth/me answers.
+ */
+export function useTermsToAgree(): TermsState | null {
+  const terms = useMe()?.terms
+  return terms && !terms.accepted ? terms : null
+}
+
+/** After "I agree" worked: the card goes away on this tab. */
+export function useTermsAgreed() {
+  const queryClient = useQueryClient()
+  return () =>
+    queryClient.setQueryData<Me>(meKey, (old) => (old?.terms ? { ...old, terms: { ...old.terms, accepted: true } } : old))
 }

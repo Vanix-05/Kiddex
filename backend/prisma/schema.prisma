@@ -24,6 +24,10 @@ model Teacher {
   passwordIsTemporary Boolean   @default(true) // true after the admin makes or resets it; false after the Teacher picks their own
   passwordNoteHidden  Boolean   @default(false) // the Teacher closed the sticky note (X)
   adminVisitSeenAt    DateTime? // the Teacher closed the "The Admin opened your classes" note (step 7); later visits show it again
+  // Terms and privacy (step 1b): the version of the Terms and Privacy Notice the Teacher
+  // agreed to ("I agree" on first login) and when. A newer version asks again.
+  termsVersion        Int?
+  termsAcceptedAt     DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   lessons             Lesson[]
@@ -227,6 +231,13 @@ model Student {
   nameShown          Boolean @default(false)
   seenIntroClip      Boolean @default(false)
   seenBridgeCutscene Boolean @default(false)
+  // Terms and privacy (step 1b): the version of the Student privacy note the Student
+  // tapped "I understand" on, and when. A newer version shows the note again.
+  privacyNoteVersion Int?
+  privacyNoteSeenAt  DateTime?
+  // The Teacher marked the parent's signed consent form as returned (paper form, RA 10173).
+  // null = not yet. A record only: it does not block the login.
+  parentFormAt       DateTime?
 
   // Game progress (gp-1). The level is worked out from xp (300 XP per level), not saved.
   xp          Int      @default(0) // all XP ever earned

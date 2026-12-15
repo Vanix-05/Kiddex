@@ -25,9 +25,11 @@ const STUDENT_LIVE = { role: 'student' } as const
 
 export function LobbyScreen({ onReady }: { onReady?: () => void }) {
   const navigate = useNavigate()
-  const { user, avatar, companionId, buddyName, name, nameShown, island, look, badges, owned, room, saveLook, saveName, setNameShown, buyItem, saveRoom, logOut } = useSession()
+  const { user, avatar, companionId, buddyName, name, nameShown, island, look, badges, owned, room, saveLook, saveName, setNameShown, buyItem, saveRoom, logOut, privacyNoteSeen } =
+    useSession()
   // No name yet (an account from before names, or the Teacher's Reset name): the boat ticket first.
   // It stays until saved; once closed, it doesn't come back in this visit.
+  // It waits for the privacy note (step 1b): "Who sees your info?" comes first.
   const [ticketDone, setTicketDone] = useState(false)
   const { data, error, retry } = useLobbyData()
   const [params] = useSearchParams()
@@ -52,7 +54,7 @@ export function LobbyScreen({ onReady }: { onReady?: () => void }) {
 
   return (
     <>
-    {!name && !ticketDone && (
+    {privacyNoteSeen && !name && !ticketDone && (
       <NameTicket
         mode="again"
         island={island ?? ISLAND}

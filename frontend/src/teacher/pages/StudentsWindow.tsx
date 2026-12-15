@@ -4,7 +4,7 @@ import { ArrowRight, Check, Eye, EyeOff, KeyRound, Lock, Plus, Printer, RotateCc
 import { errorMessage } from '../api/client'
 import { masteryCell } from '../data/reports'
 import { MAX_STUDENTS_PER_SECTION } from '../data/schoolIds'
-import { useJustAdded, useSection, useStudentRemoval, useStudentsLoad, useTeacher } from '../data/useTeacherData'
+import { useJustAdded, useParentForm, useSection, useStudentRemoval, useStudentsLoad, useTeacher } from '../data/useTeacherData'
 import type { Student, StudentFilter } from '../data/types'
 import { buddyHeads } from '../assets'
 import { studentsPath } from '../planner/pages'
@@ -18,10 +18,11 @@ import { RowMenu } from './RowMenu'
 import { removedLinkText, TOAST_MS, toastText, type ToastKind } from './removeStudents'
 import { StudentLevels } from './StudentLevels'
 import { cleanSearch, SEARCH_MAX, searchMatches } from './studentSearch'
+import { matches } from './studentFilter'
 import styles from './StudentsWindow.module.css'
 
 const PER_PAGE = 10
-const FILTERS: StudentFilter[] = ['all', 'registered', 'notYet', 'help']
+const FILTERS: StudentFilter[] = ['all', 'registered', 'notYet', 'help', 'noForm']
 const isFilter = (f: string | null): f is StudentFilter => FILTERS.includes(f as StudentFilter)
 
 /** Print login cards opened from the list or from "Login codes are ready!". */
@@ -311,9 +312,6 @@ interface SheetContentProps {
   onDeleted: (s: Student) => void
 }
 
-const matches = (s: Student, f: StudentFilter) =>
-  f === 'all' || (f === 'registered' ? s.registered : f === 'notYet' ? !s.registered : !!s.needsHelp)
-
 /** "–" for a number that isn't there yet (read as "none yet"). */
 function Dash() {
   return (
@@ -376,6 +374,13 @@ function SheetContent({
   const teacher = useTeacher()
   const print = usePrintCards()
   const searchId = useId()
+  // Step 1b: the Parent form column (saved at once; a failed save puts the row back).
+  const setParentForm = useParentForm()
+  const [formError, setFormError] = useState<string | null>(null)
+  const toggleParentForm = (s: Student) => {
+    setFormError(null)
+    setParentForm(s.id, !s.parentForm).catch((e: unknown) => setFormError(errorMessage(e)))
+  }
 
   if (!active && (sectionsLoading || sectionsError)) {
     return <LoadNote titleId={titleId} error={sectionsError} onRetry={retrySections} />
@@ -563,8 +568,14 @@ function SheetContent({
             { value: 'registered', label: `Registered ${count('registered')}` },
             { value: 'notYet', label: `Not yet ${count('notYet')}` },
             { value: 'help', label: `Need help ${count('help')}` },
+            { value: 'noForm', label: `No parent form ${count('noForm')}` },
           ]}
         />
+        {formError && (
+          <span className={styles.formError} role="alert">
+            {formError}
+          </span>
+        )}
         {lockedCount > 0 && (
           <span className={styles.lockNote}>
             <Lock size={15} strokeWidth={2.6} aria-hidden="true" />{' '}
@@ -579,6 +590,7 @@ function SheetContent({
             <th scope="col">School ID</th>
             <th scope="col">Name</th>
             <th scope="col">Login</th>
+            <th scope="col">Parent form</th>
             <th scope="col">Last played</th>
             <th scope="col">Mastery</th>
             <th scope="col">
@@ -601,11 +613,12 @@ function SheetContent({
               onOpen={() => onOpenStudent(s)}
               onResetName={() => resetName(s)}
               onRemove={() => removeStudent(s, onRemoved)}
+              onParentForm={() => toggleParentForm(s)}
             />
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={8} className={styles.noMatch}>
+              <td colSpan={9} className={styles.noMatch}>
                 No students match. Try another name or School ID.
               </td>
             </tr>
@@ -687,6 +700,8 @@ interface StudentRowProps {
   onResetName: () => void
   /** The Remove this Student? popup (from the ⋯ menu). */
   onRemove: () => void
+  /** Step 1b: marks or unmarks the parent's signed consent form. */
+  onParentForm: () => void
 }
 
 /** The Student's character name; an eye-off icon when classmates don't see it. "Not yet": no name typed yet. */
@@ -705,7 +720,7 @@ function NameCell({ s }: { s: Student }) {
   )
 }
 
-function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onResetName, onRemove }: StudentRowProps) {
+function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onResetName, onRemove, onParentForm }: StudentRowProps) {
   return (
     <tr className={styles.row}>
       <th scope="row" className={styles.who}>
@@ -732,6 +747,28 @@ function StudentRow({ s, codeShown, onToggleCode, onNewCode, onCard, onOpen, onR
           <Chip tone="warn" className={styles.loginChip}>
             Not yet
           </Chip>
+        )}
+      </td>
+      <td>
+        {/* Step 1b: a record only; it never blocks the Student's login. */}
+        {s.parentForm ? (
+          <button
+            type="button"
+            className={styles.formYes}
+            aria-label={`Parent form signed for ${s.schoolId}. Tap to undo.`}
+            onClick={onParentForm}
+          >
+            <Check size={15} strokeWidth={3} aria-hidden="true" /> Signed
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.formNo}
+            aria-label={`Mark the parent form as signed for ${s.schoolId}`}
+            onClick={onParentForm}
+          >
+            <span className={styles.formBox} aria-hidden="true" /> Mark
+          </button>
         )}
       </td>
       <td>{s.lastPlayed ?? <Dash />}</td>

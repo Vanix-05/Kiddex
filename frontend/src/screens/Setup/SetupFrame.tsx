@@ -12,7 +12,10 @@ import { pullInGate } from './pullIn/pullInGate'
  * after Choose), the storybook stays (see pullInGate.ts).
  */
 export function SetupFrame() {
-  const { companionId } = useSession()
+  const { companionId, privacyNoteSeen } = useSession()
   if (companionId && !pullInGate.isPlaying()) return <Navigate to={paths.customize} replace />
+  // Step 1b: the storybook (and its bedroom clip) waits until the Student has read the
+  // privacy note (RequireRole shows it on top of this plain sky).
+  if (!privacyNoteSeen) return <div style={{ position: 'fixed', inset: 0, background: 'var(--color-sky)' }} />
   return <Outlet />
 }

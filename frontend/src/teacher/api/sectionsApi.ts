@@ -65,6 +65,8 @@ export interface ServerStudent {
   needsHelp: boolean
   /** 10 wrong tries in a row: can't log in until the Teacher gives a New code. */
   pinLocked?: boolean
+  /** Step 1b: the parent's signed consent form came back. Older servers don't send it. */
+  parentForm?: boolean
 }
 
 // ---------- A Student's levels (GET /api/students/:id/levels, step 8) ----------
@@ -364,6 +366,11 @@ export const sectionsApi = {
   /** Reset name: empty and hidden; the Student types a new one on their next visit. */
   resetName: (studentId: string) =>
     api<{ student: ServerStudent }>(`/api/students/${enc(studentId)}/reset-name`, { method: 'POST' }).then((a) => a.student),
+  /** Step 1b: mark (or unmark) the parent's signed consent form as returned. */
+  parentForm: (studentId: string, signed: boolean) =>
+    api<{ student: ServerStudent }>(`/api/students/${enc(studentId)}/parent-form`, { method: 'PATCH', body: { signed } }).then(
+      (a) => a.student,
+    ),
   remove: (studentId: string) => api<{ ok: true }>(`/api/students/${enc(studentId)}/remove`, { method: 'POST' }),
   /** Restore a removed Student (409 SECTION_FULL when the section has 45). */
   restore: (studentId: string) =>

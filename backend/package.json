@@ -25,6 +25,7 @@
     "test-lesson-files": "tsx src/scripts/testLessonFiles.ts",
     "test-competencies": "tsx src/scripts/testCompetencies.ts",
     "test-admin-mode": "tsx src/scripts/testAdminMode.ts",
+    "test-terms-privacy": "tsx src/scripts/testTermsPrivacy.ts",
     "cleanup": "tsx src/scripts/cleanup.ts",
     "lesson-files": "tsx src/scripts/lessonFiles.ts",
     "db:generate": "prisma generate",

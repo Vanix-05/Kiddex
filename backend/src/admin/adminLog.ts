@@ -124,6 +124,19 @@ const RULES: Rule[] = [
     }),
   ),
   {
+    method: "PATCH",
+    path: /^\/api\/students\/([^/]+)\/parent-form$/,
+    describe: async (m, body) => {
+      const s = await student(m[1]!);
+      const signed = (body as { signed?: unknown })?.signed === true;
+      return {
+        action: "parent_form",
+        text: `${signed ? "Marked the parent form as signed for" : "Unmarked the parent form of"} ${s?.id ?? "a Student"}`,
+        detail: s?.where,
+      };
+    },
+  },
+  {
     method: "DELETE",
     path: /^\/api\/students\/([^/]+)$/,
     describe: async (m) => {

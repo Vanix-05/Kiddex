@@ -66,6 +66,8 @@ export interface StudentView {
   needsHelp: boolean;
   /** 10 wrong tries in a row: can't log in until the Teacher gives a New code. */
   pinLocked: boolean;
+  /** Step 1b: the Teacher marked the parent's signed consent form as returned. */
+  parentForm: boolean;
 }
 
 const STUDENT_COLUMNS = {
@@ -82,6 +84,7 @@ const STUDENT_COLUMNS = {
   streakDays: true,
   lastPlayDay: true,
   pinLockedAt: true,
+  parentFormAt: true,
 } satisfies Prisma.StudentSelect;
 
 type StudentRow = Prisma.StudentGetPayload<{ select: typeof STUDENT_COLUMNS }>;
@@ -111,6 +114,7 @@ function studentView(
     mastery: report.mastery,
     needsHelp: report.needsHelp,
     pinLocked: s.pinLockedAt !== null,
+    parentForm: s.parentFormAt !== null,
   };
 }
 
@@ -367,6 +371,29 @@ export function resetStudentName(teacherId: string, studentId: string): Promise<
       select: STUDENT_COLUMNS,
     });
     nameInLobby(own.id, "");
+    const last = await prisma.gameRound.findFirst({
+      where: { studentId: own.id },
+      orderBy: { endedAt: "desc" },
+      select: { endedAt: true },
+    });
+    return studentView(row, last?.endedAt ?? null);
+  });
+}
+
+/**
+ * Step 1b: the Teacher marks (or unmarks) that the parent's signed consent form came back
+ * (paper form, RA 10173 Sec. 13(a)). A record only: it never blocks the Student's login.
+ * Removed Students: 404 like the other actions.
+ */
+export function setParentForm(teacherId: string, studentId: string, signed: boolean): Promise<StudentView> {
+  return db(async () => {
+    const own = await ownStudent(teacherId, studentId);
+    if (own.removedAt !== null) throw sectionErrors.studentNotFound();
+    const row = await prisma.student.update({
+      where: { id: own.id },
+      data: { parentFormAt: signed ? new Date() : null },
+      select: STUDENT_COLUMNS,
+    });
     const last = await prisma.gameRound.findFirst({
       where: { studentId: own.id },
       orderBy: { endedAt: "desc" },

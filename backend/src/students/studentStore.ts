@@ -3,6 +3,7 @@
 // holds a hash, a code or a classmate's School ID. Never log any of those.
 import { fromDb } from "../auth/authErrors";
 import { SPACE_STATION_BADGES, type SpaceStationId } from "../content/studentSetup";
+import { PRIVACY_NOTE_VERSION } from "../content/privacyVersions";
 import { levelFromXp, starsLeft } from "../games/rewards";
 import { phDay, shownStreak } from "../games/streak";
 import { prisma } from "../db/prisma";
@@ -60,6 +61,8 @@ export interface StudentProfile {
   look: Prisma.JsonValue | null;
   seenIntroClip: boolean;
   seenBridgeCutscene: boolean;
+  /** Tapped "I understand" on the current privacy note (step 1b). False: the note shows. */
+  privacyNoteSeen: boolean;
   /** Island buildings finished ("health", ...): their Dress Up items are unlocked. */
   badges: string[];
   /** Star Shop items bought (src/content/shop.ts ids). */
@@ -79,6 +82,7 @@ const PROFILE_FIELDS = {
   look: true,
   seenIntroClip: true,
   seenBridgeCutscene: true,
+  privacyNoteVersion: true,
   badges: true,
   owned: true,
   room: true,
@@ -86,8 +90,9 @@ const PROFILE_FIELDS = {
 
 type ProfileRow = Prisma.StudentGetPayload<{ select: typeof PROFILE_FIELDS }>;
 
-const toProfile = (row: ProfileRow): StudentProfile => ({
+const toProfile = ({ privacyNoteVersion, ...row }: ProfileRow): StudentProfile => ({
   ...row,
+  privacyNoteSeen: (privacyNoteVersion ?? 0) >= PRIVACY_NOTE_VERSION,
   schoolId: showSchoolId(row.schoolId),
   section: { grade: row.section.grade, name: row.section.name, islandName: islandOf(row.section) },
 });

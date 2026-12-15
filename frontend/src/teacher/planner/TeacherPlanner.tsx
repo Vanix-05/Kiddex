@@ -28,7 +28,8 @@ import type { SectionIcon, Student } from '../data/types'
 import { StudentsWindow } from '../pages/StudentsWindow'
 import { AddStudentsDialog } from './AddStudentsDialog'
 import { authApi } from '../api/authApi'
-import { useAdminModeFlag, useAdminVisit, useHideAdminVisit, usePasswordFlags, useSetPasswordFlags } from '../data/usePasswordFlags'
+import { useAdminModeFlag, useAdminVisit, useHideAdminVisit, usePasswordFlags, useSetPasswordFlags, useTermsAgreed, useTermsToAgree } from '../data/usePasswordFlags'
+import { TermsGate } from '../../privacy/TermsGate'
 import { isAdminMode } from '../../admin/adminMode'
 import { AdminVisitNote } from './AdminVisitNote'
 import { AdminModeBar } from '../../admin/AdminModeBar'
@@ -293,6 +294,10 @@ function Planner() {
   const visit = useAdminVisit()
   const adminVisit = adminMode ? null : visit
   const hideAdminVisit = useHideAdminVisit()
+  // Step 1b: "Before you start" until the Teacher agrees to the terms (never in Admin mode).
+  const termsToAgree = useTermsToAgree()
+  const terms = adminMode ? null : termsToAgree
+  const termsAgreed = useTermsAgreed()
   const showNote = !adminMode && !adminVisit && temporary && passwordFlags?.noteHidden === false
   // Opening a popup makes the badge and chrome inert, which takes focus away from
   // the button that opened it, so remember that button here and give focus back
@@ -422,7 +427,7 @@ function Planner() {
           </div>
         )}
 
-        <div className={`${styles.stage} ${styles.bookStage}`} style={fitStyle} inert={win === 'open' || popup ? true : undefined}>
+        <div className={`${styles.stage} ${styles.bookStage}`} style={fitStyle} inert={win === 'open' || popup || terms ? true : undefined}>
           <BookBack side={phone ? side : undefined} />
 
           <main {...swipeHandlers}>
@@ -466,7 +471,7 @@ function Planner() {
           />
         )}
 
-        <div className={`${styles.stage} ${styles.chromeStage}`} style={fitStyle} inert={popup ? true : undefined}>
+        <div className={`${styles.stage} ${styles.chromeStage}`} style={fitStyle} inert={popup || terms ? true : undefined}>
           <SectionTabs />
           <Bookmarks active={activeMark} onGo={(to) => navigate(to)} phone={phone} />
           {phone ? (
@@ -508,7 +513,7 @@ function Planner() {
         <div
           className={`${styles.stage} ${popup === 'logOut' ? styles.badgeStageTop : styles.badgeStage}`}
           style={fitStyle}
-          inert={popup && popup !== 'logOut' ? true : undefined}
+          inert={(popup && popup !== 'logOut') || terms ? true : undefined}
         >
           <TeacherBadge
             lit={popup === 'logOut'}
@@ -522,12 +527,12 @@ function Planner() {
 
         {/* Phone: no room in the top bar, so the note sits in the screen's bottom-right corner. */}
         {showNote && phone && (
-          <div className={styles.notePhoneLayer} inert={popup ? true : undefined}>
+          <div className={styles.notePhoneLayer} inert={popup || terms ? true : undefined}>
             <PasswordNote phone onChange={openPassword} onHide={hideNote} />
           </div>
         )}
         {adminVisit && phone && (
-          <div className={styles.notePhoneLayer} inert={popup ? true : undefined}>
+          <div className={styles.notePhoneLayer} inert={popup || terms ? true : undefined}>
             <AdminVisitNote visit={adminVisit} phone onHide={hideVisitNote} />
           </div>
         )}
@@ -545,6 +550,7 @@ function Planner() {
         )}
         {popup === 'lesson' && lessonPopup && <LessonPopups popup={lessonPopup} onClose={closeLessonPopup} />}
         {popup === 'password' && <ChangePasswordDialog onClose={closePassword} />}
+        {terms && <TermsGate version={terms.version} phone={phone} onAgreed={termsAgreed} onLogOut={leave} />}
       </div>
       </PhonePagesContext.Provider>
     </PlannerActionsContext.Provider>

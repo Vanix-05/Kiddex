@@ -32,6 +32,7 @@ const EMPTY: SessionState = {
   look: {},
   seenBridgeCutscene: false,
   seenIntroClip: false,
+  privacyNoteSeen: false,
   seenLoadingVideo: false,
   section: null,
   island: null,
@@ -65,6 +66,7 @@ function loadSession(): SessionState {
         look: cleanLook(saved.look),
         seenBridgeCutscene: saved.seenBridgeCutscene === true,
         seenIntroClip: saved.seenIntroClip === true,
+        privacyNoteSeen: saved.privacyNoteSeen === true,
         seenLoadingVideo: saved.seenLoadingVideo === true,
         section: typeof saved.section === 'string' ? saved.section : null,
         island: typeof saved.island === 'string' ? saved.island : null,
@@ -103,6 +105,8 @@ function fromProfile(p: StudentProfile): Partial<SessionState> {
     look: cleanLook(p.look),
     seenIntroClip: p.seenIntroClip,
     seenBridgeCutscene: p.seenBridgeCutscene,
+    // Older servers don't send it: no note then (nothing to save it to).
+    privacyNoteSeen: p.privacyNoteSeen !== false,
     section: `Grade ${p.section.grade} – ${p.section.name}`,
     // Older servers don't send it: the island is then "<section name> Island".
     island: p.section.islandName || `${p.section.name} Island`,
@@ -305,6 +309,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     update({ seenIntroClip: true })
     saveInBackground({ seenIntroClip: true })
   }, [update, saveInBackground])
+  const markPrivacyNoteSeen = useCallback(() => {
+    update({ privacyNoteSeen: true })
+    saveInBackground({ seenPrivacyNote: true })
+  }, [update, saveInBackground])
   const markLoadingVideoSeen = useCallback(() => update({ seenLoadingVideo: true }), [update])
 
   // There is no logout address: the browser forgets the token. The Teacher and Student
@@ -392,6 +400,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveRoom,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
+      markPrivacyNoteSeen,
       markLoadingVideoSeen,
       logOut,
     }),
@@ -412,6 +421,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveRoom,
       markBridgeCutsceneSeen,
       markIntroClipSeen,
+      markPrivacyNoteSeen,
       markLoadingVideoSeen,
       logOut,
     ],

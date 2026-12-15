@@ -8,6 +8,7 @@
 //   POST /api/students/:studentId/remove       Remove (can't log in, nothing deleted) → { ok: true }
 //   POST /api/students/:studentId/restore      Restore → { student }
 //   POST /api/students/:studentId/reset-name   Reset name (the Student types a new one) → { student }
+//   PATCH /api/students/:studentId/parent-form { signed } the parent's consent form came back (step 1b) → { student }
 //   DELETE /api/students/:studentId            { schoolId } Delete forever (removed Students only) → { ok: true }
 //   GET  /api/students/:studentId/levels       the Student's level per topic and why (step 8), and mastery (step 9)
 //   GET  /api/sections/:sectionId/progress     the section's mastery, study days and review packs (step 9)
@@ -35,6 +36,7 @@ import {
   removeStudent,
   restoreStudent,
   resetStudentName,
+  setParentForm,
 } from "../store/sectionStore";
 
 export const sectionsRouter = Router();
@@ -139,6 +141,16 @@ sectionsRouter.post("/api/students/:studentId/restore", async (req, res) => {
 sectionsRouter.post("/api/students/:studentId/reset-name", async (req, res) => {
   const student = await resetStudentName(currentTeacherId(req), req.params.studentId);
   console.log("[students] student name reset");
+  res.json({ student });
+});
+
+const ParentFormSchema = z.object({ signed: z.boolean({ error: "Please send signed: true or false." }) }).strict();
+
+// Step 1b: the paper consent form. Another Teacher's Student: 404 STUDENT_NOT_FOUND.
+sectionsRouter.patch("/api/students/:studentId/parent-form", async (req, res) => {
+  const { signed } = parse(ParentFormSchema, req.body);
+  const student = await setParentForm(currentTeacherId(req), req.params.studentId, signed);
+  console.log(`[students] parent form ${signed ? "marked" : "unmarked"}`);
   res.json({ student });
 });
 

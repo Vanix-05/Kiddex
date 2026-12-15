@@ -21,6 +21,8 @@ export interface StudentProfile {
   look: unknown
   seenIntroClip: boolean
   seenBridgeCutscene: boolean
+  /** Step 1b: tapped "I understand" on the current privacy note. Older servers don't send it. */
+  privacyNoteSeen?: boolean
   /** Island buildings finished ("health", ...). Older servers may not send it. */
   badges?: string[]
   /** Star Shop items bought. Older servers may not send it. */
@@ -46,6 +48,8 @@ export interface StudentPatch {
   nameShown?: boolean
   seenIntroClip?: boolean
   seenBridgeCutscene?: boolean
+  /** Step 1b: "I understand" on the privacy note (only true). */
+  seenPrivacyNote?: true
 }
 
 /** The free server can take about 50 seconds to wake up, so the login waits up to 75 (like Teacher Login). */

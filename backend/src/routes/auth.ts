@@ -5,6 +5,10 @@
 //   POST  /api/auth/teacher/password       (needs a token) { currentPassword, newPassword } -> { token }
 //   PATCH /api/auth/teacher/password-note  (needs a token) { hidden: true } -> { ok: true }
 //   PATCH /api/auth/teacher/admin-visit-note (needs a token) { seen: true } -> { ok: true }
+//   POST  /api/auth/teacher/terms          (needs a token) { version } -> { ok: true }   "I agree" (step 1b)
+// Revision step 1b: /api/auth/me also answers `terms: { version, accepted }`. accepted is
+// false until the Teacher agreed to this version (then the planner shows "Before you start").
+// In Admin mode it is always true: only the Teacher can agree, never the Admin for them.
 // Revision step 7: /api/auth/me also answers `adminVisit` = the newest time the Admin
 // opened this Teacher's classes (Admin mode) since the Teacher last closed that note:
 // { at, minutes, count } or null. In Admin mode it answers `adminMode: true` instead.
@@ -24,6 +28,7 @@ import { fromDb, tooManyTries } from "../auth/authErrors";
 import { checkPassword, hashPassword, MAX_PASSWORD_LENGTH, passwordProblem } from "../auth/passwords";
 import { requireTeacher } from "../auth/requireTeacher";
 import { makeTeacherToken } from "../auth/tokens";
+import { TERMS_VERSION } from "../content/privacyVersions";
 import { prisma } from "../db/prisma";
 import { AppError } from "../middleware/AppError";
 
@@ -52,20 +57,51 @@ authRouter.get("/api/auth/me", requireTeacher, async (req, res) => {
   const flags = await fromDb(() =>
     prisma.teacher.findUnique({
       where: { id: teacher.id },
-      select: { passwordIsTemporary: true, passwordNoteHidden: true, adminVisitSeenAt: true },
+      select: { passwordIsTemporary: true, passwordNoteHidden: true, adminVisitSeenAt: true, termsVersion: true },
     }),
   );
   if (!flags) throw loginNeeded();
   const { adminId, ...shown } = teacher;
   if (adminId) {
-    res.json({ teacher: shown, password: { temporary: false, noteHidden: true }, adminMode: true });
+    res.json({
+      teacher: shown,
+      password: { temporary: false, noteHidden: true },
+      terms: { version: TERMS_VERSION, accepted: true },
+      adminMode: true,
+    });
     return;
   }
   res.json({
     teacher: shown,
     password: { temporary: flags.passwordIsTemporary, noteHidden: flags.passwordNoteHidden },
+    terms: { version: TERMS_VERSION, accepted: (flags.termsVersion ?? 0) >= TERMS_VERSION },
     adminVisit: await fromDb(() => adminVisitSince(teacher.id, flags.adminVisitSeenAt)),
   });
+});
+
+// ---------- Terms and privacy (step 1b) ----------
+
+const TermsSchema = z.object({ version: z.number({ error: "Send the version you agreed to." }).int() }).strict();
+
+// "I agree": saves the version and the time (RA 10173 Sec. 3(b); NPC Circular 2023-04:
+// consent kept on record). Only the current version can be agreed to, so an old open
+// tab can't agree to text the Teacher never saw. Only the Teacher, never the Admin.
+authRouter.post("/api/auth/teacher/terms", requireTeacher, async (req, res) => {
+  const parsed = TermsSchema.safeParse(req.body ?? {});
+  if (!parsed.success) throw new AppError(400, "BAD_REQUEST", parsed.error.issues[0]?.message ?? "Send the version you agreed to.");
+  if (req.teacher!.adminId) throw new AppError(403, "ADMIN_MODE", "Only the Teacher can agree to the terms.");
+  if (parsed.data.version !== TERMS_VERSION) {
+    throw new AppError(409, "TERMS_CHANGED", "The terms were updated. Please reload the page and read them again.");
+  }
+  await fromDb(() =>
+    prisma.teacher.update({
+      where: { id: req.teacher!.id },
+      data: { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
+      select: { id: true },
+    }),
+  );
+  console.log("[auth] Teacher agreed to the terms");
+  res.json({ ok: true });
 });
 
 // ---------- The Teacher's own password ----------

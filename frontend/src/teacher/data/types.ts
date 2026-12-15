@@ -60,7 +60,7 @@ export interface TodoItem {
   doneAt?: string
 }
 
-export type StudentFilter = 'all' | 'registered' | 'notYet' | 'help'
+export type StudentFilter = 'all' | 'registered' | 'notYet' | 'help' | 'noForm'
 
 /**
  * A Student. Students have NO names in KIDDEX (Master Brief 4.1): only a School ID.
@@ -87,6 +87,8 @@ export interface Student {
   needsHelp?: boolean
   /** 10 wrong tries in a row: can't log in until a New code. */
   pinLocked?: boolean
+  /** Step 1b: the parent's signed consent form came back (the Teacher marked it). */
+  parentForm?: boolean
 }
 
 /**

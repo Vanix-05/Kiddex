@@ -26,6 +26,7 @@ import type { StudentStats } from './stats/studentStats'
 import { ReneIslandPanel } from './ui/ReneIslandPanel'
 import { OpeningClassroom } from './OpeningClassroom'
 import { SettingsCard } from './ui/SettingsCard'
+import { PrivacyNote } from '../../privacy/PrivacyNote'
 import { StarShopCard } from './ui/StarShopCard'
 import { Toast } from './ui/Toast'
 import { useLobbyCast, type LobbyStudent } from './useLobbyCast'
@@ -41,7 +42,7 @@ import { onViewportChange } from '../../hooks/viewportChange'
 import type { IslandLandmarkId } from './game/islandMapData'
 
 type Card =
-  | { type: 'howto' | 'settings' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'garden' | 'shop' | 'myRoom' }
+  | { type: 'howto' | 'settings' | 'privacy' | 'door' | 'island' | 'mission' | 'board' | 'stars' | 'garden' | 'shop' | 'myRoom' }
   /** My Room opened from the Star Shop sign: starts in the shop. */
   | { type: 'myRoom'; shop: true }
   /** My Room opened from the Health Center's Try it on: starts in Dress Up. */
@@ -592,10 +593,13 @@ export function MainLobby({
               settings={settings}
               onChange={changeSettings}
               onHowTo={viewer ? undefined : () => setCard({ type: 'howto' })}
+              onPrivacy={viewer ? undefined : () => setCard({ type: 'privacy' })}
               onLogOut={viewer ? undefined : onLogOut}
               onClose={close}
             />
           )}
+          {/* Step 1b: the privacy note again, from Settings. */}
+          {card?.type === 'privacy' && <PrivacyNote again onDone={close} />}
           {card?.type === 'shop' && (
             <StarShopCard onGo={student && !viewer ? () => setCard({ type: 'myRoom', shop: true }) : undefined} onClose={close} />
           )}
