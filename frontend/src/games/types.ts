@@ -5,7 +5,7 @@ import type { Avatar } from '../setup/avatar'
 import type { Look } from '../setup/customizeData'
 import type { BuddyId } from '../setup/quizData'
 
-/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon'. */
+/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan'. */
 export type { GameId }
 
 export type Level = QuestionCard['level']

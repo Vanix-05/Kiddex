@@ -192,6 +192,10 @@
   background: var(--color-game-talon);
 }
 
+.iconHabulan {
+  background: var(--color-game-habulan);
+}
+
 .chipName {
   font: 600 max(22px, calc(15px / var(--s))) / 1 var(--font-display);
   color: var(--color-text);

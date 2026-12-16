@@ -11,6 +11,7 @@ import { FishIcon } from './FishIcon'
 import { TinCanIcon } from './TinCanIcon'
 import { JeepIcon } from './JeepIcon'
 import { TalonIcon } from './TalonIcon'
+import { EggIcon } from './EggIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
 import styles from './GameFrame.module.css'
@@ -83,16 +84,18 @@ export interface GameFrameProps {
    * left spot. Its speech bubble and Buddy Help stay there.
    */
   buddyInBoard?: boolean
+  /** The Student's kid plays inside the board (Habulan: it runs): its figure leaves the right spot. */
+  kidInBoard?: boolean
 }
 
 /**
  * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
  * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red),
- * Talon a bamboo leaf (green).
+ * Talon a bamboo leaf (green), Habulan an egg (mustard).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : game === 'habulan' ? styles.iconHabulan : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
@@ -103,6 +106,8 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
         <JeepIcon size={size} />
       ) : game === 'talon' ? (
         <TalonIcon size={size} />
+      ) : game === 'habulan' ? (
+        <EggIcon size={size} />
       ) : game === 'tumbang-lata' ? (
         <TinCanIcon size={size} />
       ) : (
@@ -258,6 +263,7 @@ export function GameFrame(props: GameFrameProps) {
           lean={calm ? 0 : lean}
           kidLine={stage.short ? undefined : kidLine}
           buddyAway={mode === 'play' && !!props.buddyInBoard}
+          kidAway={mode === 'play' && !!props.kidInBoard}
           onBuddy={help && !help.disabled ? triggerHelp : undefined}
         />
 
@@ -294,6 +300,7 @@ function Characters({
   lean,
   kidLine,
   buddyAway,
+  kidAway,
   onBuddy,
 }: {
   player: Player
@@ -304,6 +311,8 @@ function Characters({
   kidLine?: string
   /** The buddy is playing in the board: no figure here. */
   buddyAway?: boolean
+  /** The kid is playing in the board: no figure here. */
+  kidAway?: boolean
   /** Set while Buddy Help can be used: a tap on the buddy uses it. */
   onBuddy?: () => void
 }) {
@@ -334,7 +343,7 @@ function Characters({
         </div>
       )}
       {/* Decorative: keep the rig out of Tab. */}
-      <div className={styles.kidSpot} inert aria-hidden="true">
+      <div className={styles.kidSpot} inert aria-hidden="true" hidden={kidAway}>
         <span className={`${styles.figure} ${styles.kidFigure} ${jumpClass}`}>
           <span className={styles.floorShadow} />
           <KidRig kid={player.avatar} look={kidLook(player.look, player.avatar)} className={styles.rig} emotion={kidFace} extras={lookYouExtras(player.look)} />

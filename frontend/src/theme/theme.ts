@@ -319,6 +319,7 @@ export const theme = {
     fishFinD: '#3279BD',
     // Talon's bamboo grove at dusk (scenes/GroveScene.tsx) and its play area (talon/TalonBoard.tsx)
     gameTalon: '#3F8A5A', // Talon: chip square (white leaf), Results band, number chip
+    gameHabulan: '#B9781A', // Habulan: chip square (white egg), Results band, number chip
     groveSkyTop: '#6E7BB8',
     groveSkyMid: '#D79AA6',
     groveSkyLow: '#F4C79A',
@@ -384,6 +385,47 @@ export const theme = {
     roadTrikeTire: '#2E2A2A',
     roadComboHot: '#FFB547',
     roadComboLost: '#EFE7DA',
+    // Habulan's farm (scenes/FarmScene.tsx) and its farmyard (habulan/HabulanBoard.tsx)
+    farmSkyTop: '#CDEBF6',
+    farmSkyLow: '#FFF0D6',
+    farmSun: '#FFE3A3',
+    farmHillFar: '#CFE6BE',
+    farmHillNear: '#B9DCA6',
+    farmHutRoof: '#E3C28F',
+    farmHutWall: '#EBD9C3',
+    farmHutDoor: '#D9BE94',
+    farmGrass: '#CFE6BE', // the play area around the yard
+    farmYard: '#B6DA92',
+    farmYardEdge: '#9CC77A',
+    farmTile: '#A8D184',
+    farmStraw: '#F2DDA4', // the pen's floor
+    farmStrawLine: '#D9BC7A',
+    farmPost: '#C49A5A',
+    farmHen: '#FFF8EC',
+    farmHenWing: '#F1E6D4',
+    farmHenTail: '#E9DDCB',
+    farmHenComb: '#E8655A',
+    farmHenBeak: '#F2B544',
+    farmHenFeet: '#E0A13A',
+    farmEye: '#2A1A10',
+    farmZzz: '#8C7BC8', // Zzz and the wake ring
+    farmEgg: '#FFF6E2',
+    farmNest: '#C8955A',
+    farmNestIn: '#8E6440',
+    farmNestStraw: '#E8C48A',
+    farmChick: '#FFE27A',
+    farmChickBlue: '#9CCBF2',
+    farmChickGold: '#FFC93D',
+    farmChickBeak: '#F2A33A',
+    farmBaleTop: '#F3D68A',
+    farmBaleLeft: '#E2BE68',
+    farmBaleRight: '#D6AE55',
+    farmBaleLine: '#B98A3A',
+    farmCorn: '#F6C443',
+    farmCornLine: '#D99A1E',
+    farmCornLeaf: '#7FB27A',
+    farmBok: '#FFD9CF', // the BOK! burst when a hen catches the kid
+    farmWarn: '#FFB547', // a hen's wake meter
     // Theater stage
     stageCurtain: '#E0584E',
     stageCurtainDark: '#B8413A',

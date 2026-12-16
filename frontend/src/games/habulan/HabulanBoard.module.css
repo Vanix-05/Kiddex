@@ -1,0 +1,532 @@
+/* Habulan: the question card and the farmyard. Design px (see useStage.ts). */
+
+.board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- The question card ---------- */
+
+.card {
+  flex: none;
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+}
+
+.card[data-short] {
+  padding: 6px 14px 8px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card[data-short] .head {
+  gap: 8px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-habulan);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.card[data-short] .ask,
+.card[data-short] .from {
+  font-size: max(14px, calc(14px / var(--s)));
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+.card[data-short] .prompt {
+  margin-top: 2px;
+  font-size: max(22px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(19px, calc(14px / var(--s)));
+}
+
+/* Short windows: one line (the question only), so the yard gets the room. */
+.card[data-short] .head {
+  display: none;
+}
+
+.card[data-short] .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.shortNum {
+  display: none;
+}
+
+.card[data-short] .shortNum {
+  display: grid;
+}
+
+/* ---------- The yard ---------- */
+
+.play {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  .pill[data-short] {
+  top: 6px;
+  right: 8px;
+  left: auto;
+  max-width: none;
+  padding: 3px 12px;
+  transform: none;
+}
+
+/* The thumb joystick never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.box {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* The kid: a point at its feet, moved every frame (transforms only). */
+.kid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.kidBody {
+  position: absolute;
+  will-change: transform;
+}
+
+.rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.kidShadow {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(60, 80, 40, 0.25);
+}
+
+.carry {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The nests as buttons (keyboard and screen readers): invisible, with a focus ring. */
+.nests {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nestButton {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.nestButton:focus-visible {
+  outline: 4px solid var(--color-focus-ring);
+  outline-offset: 4px;
+}
+
+/* The hint on top of the yard. */
+.pill {
+  position: absolute;
+  max-width: calc(100% - 300px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 16px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 999px;
+  background: var(--color-input-bg);
+  font: 600 18px / 1.2 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pill[data-short] {
+  top: 6px;
+  right: 8px;
+  left: auto;
+  max-width: none;
+  padding: 3px 12px;
+  transform: none;
+}
+
+/* The thumb joystick (shows while dragging). */
+.stick {
+  position: absolute;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border: 4px solid var(--color-input-bg);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-input-bg) 40%, transparent);
+  pointer-events: none;
+}
+
+.stick[hidden] {
+  display: none;
+}
+
+.knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-input-bg);
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- Corn, chicks and the shop (bottom left of the yard) ---------- */
+
+.hud {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.counts {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  top: 8px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.counts[data-short] {
+  left: 6px;
+  top: 6px;
+}
+
+.counts[data-short] .count {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 15px;
+}
+
+.hud[data-short] {
+  left: 6px;
+  bottom: 6px;
+  gap: 5px;
+}
+
+.hud[data-short] .buy small {
+  display: none;
+}
+
+.hud[data-short] .buy {
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(34px, calc(30px / var(--s)));
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  font: 700 max(18px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+}
+
+.buy {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: max(40px, calc(44px / var(--s)));
+  padding: 2px 12px;
+  border: 2.5px solid var(--color-button-border);
+  border-radius: 14px;
+  background: var(--color-warn-bg);
+  font: 700 max(15px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.buy small {
+  font: 500 max(13px, calc(12px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text-subtle);
+}
+
+.buy:disabled {
+  border-color: var(--color-card-border);
+  background: var(--color-input-bg);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.buy[data-owned] {
+  border-color: var(--color-game-right);
+  background: var(--color-game-right-bg);
+  opacity: 1;
+}
+
+.buy:focus-visible {
+  outline: 4px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* "+6" next to the corn when an egg hatches. */
+.gain {
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--color-game-right-pill);
+  font-size: 0.85em;
+  color: var(--color-text-on-dark);
+  animation: pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* ---------- Motion ---------- */
+
+.chick {
+  animation: peck 1.6s ease-in-out infinite;
+}
+
+@keyframes peck {
+  0%, 60%, 100% {
+    transform: translate(0, 0);
+  }
+  70% {
+    transform: translate(-3px, 3px);
+  }
+  80% {
+    transform: translate(0, 0);
+  }
+}
+
+.hatch {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hatch 520ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes hatch {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+.zzz {
+  animation: zzz 2.4s ease-in-out infinite;
+}
+
+@keyframes zzz {
+  0%, 100% {
+    opacity: 0.5;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.board[data-calm] .chick,
+.board[data-calm] .zzz,
+.board[data-calm] .hatch,
+.board[data-calm] .pop,
+.board[data-calm] .gain {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chick,
+  .zzz,
+  .hatch,
+  .pop,
+  .gain {
+    animation: none;
+  }
+}
+
+/* ---------- Results: a cream card with a thick top band in the game color ---------- */
+
+.resultsFrame {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 14px;
+  border: 3px solid var(--color-card-border);
+  border-top: 18px solid var(--color-game-habulan);
+  border-radius: 26px;
+  background: var(--color-input-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+}
+
+.resultsFrame[data-short] {
+  padding-top: 6px;
+  border-top-width: 16px;
+  border-radius: 18px;
+}
+
+/* The chicks of this round on Results (and a new best, kept in this browser). */
+.best {
+  position: absolute;
+  z-index: 1;
+  top: 72px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px 4px 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-warn-bg);
+  font: 600 16px / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.best[data-short] {
+  top: 8px;
+  right: auto;
+  left: 18px;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  font-size: 13px;
+}
+
+.bestNew {
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--color-game-right-pill);
+  font-weight: 700;
+  color: var(--color-text-on-dark);
+}

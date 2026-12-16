@@ -27,6 +27,7 @@ const GAME_NAMES: Record<GameId, string> = {
   "tumbang-lata": "Tumbang Lata",
   jeepney: "Jeepney",
   talon: "Talon",
+  habulan: "Habulan",
 };
 
 export const assignmentErrors = {

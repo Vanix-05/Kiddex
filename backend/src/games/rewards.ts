@@ -10,6 +10,7 @@ export const ROUND_SIZE: Record<GameId, number> = {
   "tumbang-lata": 8,
   jeepney: 8,
   talon: 8,
+  habulan: 8,
 };
 
 /** 5 XP per right answer (2 if the buddy helped) + 10 for finishing. Same as frontend xpFor. */

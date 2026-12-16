@@ -15,7 +15,7 @@ export const ROUNDS_SHOWN = 6;
  * These games change the level during a round. "match-up" is Pamingwit (it plays like Quiz Show);
  * the old Match Up rounds saved under the same id never moved the level (GameRound.levelChecks false).
  */
-const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "match-up", "fill-blank", "tumbang-lata", "jeepney", "talon"]);
+const GAMES_WITH_CHECKS: ReadonlySet<string> = new Set(["quiz-show", "match-up", "fill-blank", "tumbang-lata", "jeepney", "talon", "habulan"]);
 
 /** One saved answer, as the Teacher sees it: never the question or the choices. */
 export interface PathAnswer {
