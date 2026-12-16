@@ -10,7 +10,7 @@ import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../db/prisma";
 import { showSchoolId } from "../sections/schoolId";
 
-export type LogKind = "mode" | "account";
+export type LogKind = "mode" | "account" | "games";
 
 export interface LogEntry {
   adminId: string;

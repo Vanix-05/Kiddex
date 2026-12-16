@@ -14,7 +14,7 @@ export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; r
   'tumbang-lata': { name: 'Tirador', type: 'multiple_choice', roundSize: 8, built: true },
   jeepney: { name: 'Jeepney', type: 'multiple_choice', roundSize: 8, built: true },
   talon: { name: 'Talon', type: 'multiple_choice', roundSize: 8, built: true },
-  habulan: { name: 'Habulan', type: 'multiple_choice', roundSize: 8, built: true },
+  habulan: { name: 'Eggscape!', type: 'multiple_choice', roundSize: 8, built: true },
   basaan: { name: 'Basaan', type: 'multiple_choice', roundSize: 8, built: true },
   sipa: { name: 'Sipa', type: 'multiple_choice', roundSize: 8, built: true },
   flappy: { name: 'Flappy Buddy', type: 'multiple_choice', roundSize: 8, built: true },

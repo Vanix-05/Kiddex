@@ -5,6 +5,7 @@
  * token is forgotten and the handler (set by the Teachers page) opens Admin
  * Login with a notice, once per token, so it can't loop.
  */
+import type { GameId } from '../games/types'
 import { api, ApiError } from '../teacher/api/client'
 import { clearAdminToken, getAdminToken } from './adminToken'
 
@@ -78,13 +79,22 @@ export interface AdminLogRow {
   id: string
   /** ISO time. */
   createdAt: string
-  /** mode = done in Admin mode (inside a Teacher's classes); account = Teacher accounts. */
-  kind: 'mode' | 'account'
+  /** mode = done in Admin mode (inside a Teacher's classes); account = Teacher accounts; games = games turned off or on. */
+  kind: 'mode' | 'account' | 'games'
   /** A short code, e.g. mode_open, mode_exit, preview, new_code, account_reset. */
   action: string
   teacherName: string | null
   text: string
   detail: string | null
+}
+
+/** One game on the Admin's Games tab (GET /api/admin/games). */
+export interface AdminGame {
+  id: GameId
+  /** Turned off for the whole school. */
+  off: boolean
+  /** Packs (of lessons not archived) that have it. */
+  packs: number
 }
 
 /** "Open as Teacher": a 30-minute token for the new tab (never shown or logged). */
@@ -142,4 +152,6 @@ export const adminApi = {
   openAdminMode: (id: string) => adminCall<AdminModeStart>(`/api/admin/teachers/${enc(id)}/admin-mode`, { method: 'POST' }),
   log: () => adminCall<AdminLogRow[]>('/api/admin/log'),
   overview: () => adminCall<SchoolOverviewData>('/api/admin/overview'),
+  games: () => adminCall<AdminGame[]>('/api/admin/games'),
+  setGameOff: (id: GameId, off: boolean) => adminCall<AdminGame[]>(`/api/admin/games/${enc(id)}`, { method: 'PATCH', body: { off } }),
 }

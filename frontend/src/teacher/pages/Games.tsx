@@ -5,6 +5,7 @@ import { ArrowLeft, CalendarDays, ChartNoAxesColumn, Check, FileText, ListChecks
 import { CARD_TYPE_FOR_GAME, MIN_CARDS } from '../../content/questionCard'
 import { paths } from '../../routes/paths'
 import { previewGames, previewPath } from '../preview/previewCards'
+import { useOffGames } from '../../games/offGames'
 import { errorMessage } from '../api/client'
 import { dueLabel, nextFridayIso } from '../data/dueDates'
 import {
@@ -61,12 +62,16 @@ const MAX_PACK_GAMES = 3
 /**
  * Games with enough approved cards that are switched on: these go into the review pack. The
  * games picked at upload start switched on; every other game shows too, switched off.
+ * A game the Admin turned off for the whole school is left out.
  */
 function usePackGames(lessonId: string | undefined) {
   const lesson = useLesson(lessonId)
   const games = useLessonGames(lessonId)
-  const inPack = GAME_ORDER.filter((g) => games.ready.includes(g) && !!lesson?.games.includes(g)).slice(0, MAX_PACK_GAMES)
-  return { lesson, games, inPack, listed: GAME_ORDER }
+  // Games the Admin turned off are not offered (and leave the pack when it's saved).
+  const off = useOffGames()
+  const listed = GAME_ORDER.filter((g) => !off.has(g))
+  const inPack = listed.filter((g) => games.ready.includes(g) && !!lesson?.games.includes(g)).slice(0, MAX_PACK_GAMES)
+  return { lesson, games, inPack, listed, off }
 }
 
 /**
@@ -91,7 +96,7 @@ const BackToLessons = ({ live }: { live: boolean }) => {
 // ---------- Left page ----------
 
 export function GamesLeft({ lessonId, live }: PageProps) {
-  const { lesson, games, inPack, listed } = usePackGames(lessonId)
+  const { lesson, games, inPack, listed, off } = usePackGames(lessonId)
   const { setPackGames } = useLessons()
   const navigate = useNavigate()
   const tab = live ? undefined : -1
@@ -206,7 +211,7 @@ export function GamesLeft({ lessonId, live }: PageProps) {
       )}
 
       <div className={styles.tools}>
-        <PreviewButton lessonId={lesson.id} games={previewGames(lesson.questions)} approved={games.approved} live={live} />
+        <PreviewButton lessonId={lesson.id} games={previewGames(lesson.questions).filter((g) => !off.has(g))} approved={games.approved} live={live} />
         <Btn
           className={styles.tool}
           icon={<ListChecks size={18} aria-hidden="true" />}

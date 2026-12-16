@@ -18,6 +18,7 @@ import { decideNextRound, START_LEVEL, type Decision, type Level } from "../game
 import { MASTERY_WINDOW, topicMastery } from "../games/mastery";
 import { pickMission, type MissionCandidate } from "../games/mission";
 import { masteredCompetencies, skillsByStudent, type SkillRound } from "../games/skills";
+import { offGames } from "../games/gameSwitches";
 import { cardCounts, GAMES, packGames } from "../games/packs";
 import { levelFromXp, missionMaxXp, ROUND_SIZE, starsEarned, starsFor, starsLeft, xpFor } from "../games/rewards";
 import { nextStreak, phDay, shownStreak } from "../games/streak";
@@ -174,6 +175,7 @@ async function skillRoundsOf(studentId: string): Promise<SkillRound[]> {
  * the Student's rounds grouped by lesson / game / assignment.
  */
 export async function studentGames(studentId: string, now = new Date()): Promise<StudentGames> {
+  const off = await fromDb(() => offGames());
   const [student, assignments, groups, rounds] = await fromDb(() =>
     Promise.all([
       prisma.student.findUnique({
@@ -230,7 +232,7 @@ export async function studentGames(studentId: string, now = new Date()): Promise
     const { lesson } = a;
     // "Playable" and "done" come from src/games/packs.ts, the same as the Teacher's reports.
     const counts = cardCounts(lesson.questions);
-    const assignedGames = packGames(a.games, counts);
+    const assignedGames = packGames(a.games, counts, off);
     const assigned = assignedGames.map((g) => g.id);
     const games: GameEntry[] = assignedGames.map(({ id, playable }) => {
       return {

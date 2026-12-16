@@ -3,6 +3,7 @@
 // lesson is "not found". If the database can't be reached: 503 DB_UNAVAILABLE.
 import { CARD_TYPE_FOR_GAME, cardsPerGame, MIN_CARDS, type GameId } from "../content/questionCard";
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
+import { offGames } from "../games/gameSwitches";
 import { prisma } from "../db/prisma";
 import type { Assignment as AssignmentRow } from "../generated/prisma/client";
 import { lessonErrors } from "../lessons/lessonErrors";
@@ -20,20 +21,21 @@ export interface AssignmentView {
   createdAt: string;
 }
 
-const GAME_NAMES: Record<GameId, string> = {
+export const GAME_NAMES: Record<GameId, string> = {
   "quiz-show": "Quiz Show",
   "match-up": "Pamingwit",
   "fill-blank": "Fill the Blank",
   "tumbang-lata": "Tirador",
   jeepney: "Jeepney",
   talon: "Talon",
-  habulan: "Habulan",
+  habulan: "Eggscape!",
   basaan: "Basaan",
   sipa: "Sipa",
   flappy: "Flappy Buddy",
 };
 
 export const assignmentErrors = {
+  gameOff: (game: GameId) => new AppError(409, "GAME_OFF", `${GAME_NAMES[game]} is turned off by the Admin. Pick another game.`),
   lessonNotReady: () => new AppError(409, "LESSON_NOT_READY", "Check and approve the questions first."),
   gameNotReady: (game: GameId) =>
     new AppError(
@@ -113,6 +115,14 @@ export function saveAssignment(
       // A pack given before this rule can still be changed (due date, games); only new ones are stopped.
       const given = await prisma.assignment.findUnique({ where: { lessonId_sectionId: { lessonId, sectionId } }, select: { id: true } });
       if (!given) throw assignmentErrors.wrongGrade(lesson.grade);
+    }
+
+    // A game the Admin turned off can't be added (one already in the pack may stay; Students don't see it).
+    const off = await offGames();
+    if (pack.games.some((g) => off.has(g))) {
+      const before = await prisma.assignment.findUnique({ where: { lessonId_sectionId: { lessonId, sectionId } }, select: { games: true } });
+      const added = pack.games.find((g) => off.has(g) && !before?.games.includes(g));
+      if (added) throw assignmentErrors.gameOff(added);
     }
 
     const counts = await prisma.question.groupBy({

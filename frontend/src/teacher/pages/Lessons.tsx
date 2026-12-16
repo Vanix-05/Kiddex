@@ -50,6 +50,7 @@ import { WITH_COMPETENCIES } from '../../content/depedSubjects'
 import { GameSlider } from '../components/GameSlider'
 import type { FileType, GameId } from '../data/types'
 import { GAME_INFO, GAME_ORDER, gameThumbs } from '../assets'
+import { useOffGames } from '../../games/offGames'
 import { lessonStepPath, type PageProps } from '../planner/pages'
 import { SHOW_PAGE_2, usePhonePages } from '../planner/phonePages'
 import { usePlannerActions } from '../planner/plannerActions'
@@ -644,6 +645,8 @@ export function UploadRight({ live }: PageProps) {
   // Anything else counts as Math.
   const subject = subjects.includes(pickedSubject) ? pickedSubject : 'Math'
   const [games, setGames] = useState<GameId[]>(['quiz-show'])
+  // Games the Admin turned off are not offered.
+  const offGames = useOffGames()
   const [gameHint, setGameHint] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [showText, setShowText] = useState(false)
@@ -1091,7 +1094,7 @@ export function UploadRight({ live }: PageProps) {
           </span>
         </div>
         <GameSlider tabIndex={tab}>
-          {GAME_ORDER.map((g) => {
+          {GAME_ORDER.filter((g) => !offGames.has(g)).map((g) => {
             const on = games.includes(g)
             const full = !on && games.length >= MAX_GAMES
             return (

@@ -1257,12 +1257,13 @@ button.addButton {
 @media (max-width: 720px) {
   .tabs {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(4, auto);
+    gap: 2px;
     width: 100%;
   }
 
   .tab {
-    padding: 0 8px;
+    padding: 0 6px;
   }
 
   .tabTitle {

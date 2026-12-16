@@ -10,6 +10,7 @@ import { LOGIN_ENDED_NOTICE } from '../session/session'
 import { ApiError, errorMessage } from '../teacher/api/client'
 import { adminApi, setAdminLoginEndedHandler, type AdminTeacher } from './adminApi'
 import { AdminDialog } from './AdminDialog'
+import { AdminGames } from './AdminGames'
 import { handOff } from './adminMode'
 import { clearAdminToken, getAdminToken } from './adminToken'
 import { SchoolOverview } from './SchoolOverview'
@@ -60,7 +61,7 @@ function TeachersScreen() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<TeacherFilter>('all')
   /** Teachers (the list), School overview, or Activity log (revision step 7). */
-  const [tab, setTab] = useState<'teachers' | 'overview' | 'log'>('teachers')
+  const [tab, setTab] = useState<'teachers' | 'overview' | 'games' | 'log'>('teachers')
   // "Updated just now": when the list last came from the server (or was changed here).
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -271,9 +272,9 @@ function TeachersScreen() {
         <div className={styles.titleRow}>
           {/* Focus comes back here after a popup when its button is gone. */}
           <h1 ref={titleRef} className="visually-hidden" tabIndex={-1}>
-            {tab === 'teachers' ? 'Teachers' : tab === 'overview' ? 'School overview' : 'Activity log'}
+            {tab === 'teachers' ? 'Teachers' : tab === 'overview' ? 'School overview' : tab === 'games' ? 'Games' : 'Activity log'}
           </h1>
-          {/* Revision step 7: the Teachers list, the School overview, or the Activity log. */}
+          {/* Revision step 7: the Teachers list, the School overview, the Games (on or off), or the Activity log. */}
           <div className={styles.tabs} role="tablist" aria-label="Admin page">
             <button
               type="button"
@@ -303,11 +304,25 @@ function TeachersScreen() {
             <button
               type="button"
               role="tab"
+              aria-selected={tab === 'games'}
+              className={tab === 'games' ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+              onClick={() => setTab('games')}
+            >
+              <span className={styles.tabTitle}>Games</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === 'log'}
               className={tab === 'log' ? `${styles.tab} ${styles.tabOn}` : styles.tab}
               onClick={() => setTab('log')}
             >
-              <span className={styles.tabTitle}>Activity log</span>
+              <span className={styles.tabTitle}>
+                <span className={styles.tabLong}>Activity log</span>
+                <span className={styles.tabShort} aria-hidden="true">
+                  Log
+                </span>
+              </span>
             </button>
           </div>
           {tab === 'teachers' && (
@@ -320,6 +335,7 @@ function TeachersScreen() {
         </div>
 
         {tab === 'log' && <ActivityLog />}
+        {tab === 'games' && <AdminGames />}
         {tab === 'overview' && pageError && (
           <p className={styles.pageError} role="alert">
             {pageError}

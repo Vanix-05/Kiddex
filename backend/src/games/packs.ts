@@ -12,14 +12,20 @@ export const GAMES = GAME_IDS;
 /** Approved cards per game, from the lesson's approved questions (counted by each game's card type). */
 export const cardCounts = (questions: readonly { type: CardType }[]): Record<GameId, number> => cardsPerGame(questions);
 
-/** The pack's assigned games in the usual order, each playable when it has MIN_CARDS cards. */
-export function packGames(assigned: readonly string[], counts: Record<GameId, number>) {
-  return GAMES.filter((g) => assigned.includes(g)).map((id) => ({ id, playable: counts[id] >= MIN_CARDS[id] }));
+/**
+ * The pack's assigned games in the usual order, each playable when it has MIN_CARDS cards.
+ * A game the Admin turned off (`off`, src/games/gameSwitches.ts) is left out, so the pack
+ * is done without it.
+ */
+export function packGames(assigned: readonly string[], counts: Record<GameId, number>, off: ReadonlySet<string> = NONE) {
+  return GAMES.filter((g) => assigned.includes(g) && !off.has(g)).map((id) => ({ id, playable: counts[id] >= MIN_CARDS[id] }));
 }
 
-/** Only the playable ones. */
-export const playableGames = (assigned: readonly string[], counts: Record<GameId, number>): GameId[] =>
-  packGames(assigned, counts)
+const NONE: ReadonlySet<string> = new Set()
+
+/** Only the playable ones (games the Admin turned off left out). */
+export const playableGames = (assigned: readonly string[], counts: Record<GameId, number>, off: ReadonlySet<string> = NONE): GameId[] =>
+  packGames(assigned, counts, off)
     .filter((g) => g.playable)
     .map((g) => g.id);
 

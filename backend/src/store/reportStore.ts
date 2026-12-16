@@ -10,6 +10,7 @@ import { prisma } from "../db/prisma";
 import { topicKeyOf } from "../games/levelPath";
 import { needsHelp, overallMastery, topicMastery, HELP_BELOW, type TopicMastery } from "../games/mastery";
 import { skillsByStudent, studentStanding, weakestSpot, type StudentSkill } from "../games/skills";
+import { offGames } from "../games/gameSwitches";
 import { cardCounts, doneOnTime, packDone, playableGames } from "../games/packs";
 import { bandCounts, dailyActivity, isAway, weakestCompetency, type ActivityDay, type BandCounts, type WeakestCompetency } from "../games/analytics";
 import { phDay, phWeekDays } from "../games/streak";
@@ -174,6 +175,7 @@ export interface ReportPack {
  * Student's games, src/games/packs.ts): due soonest first, no due date last, then newest.
  */
 export async function sectionPacks(sectionId: string): Promise<ReportPack[]> {
+  const off = await offGames();
   const rows = await prisma.assignment.findMany({
     where: { sectionId, lesson: { status: "approved", archivedAt: null } },
     select: {
@@ -193,7 +195,7 @@ export async function sectionPacks(sectionId: string): Promise<ReportPack[]> {
       assignmentId: a.id,
       name: a.name,
       lessonTitle: lessonTitle(a.lesson.topic, a.lesson.fileName),
-      games: playableGames(a.games, cardCounts(a.lesson.questions)),
+      games: playableGames(a.games, cardCounts(a.lesson.questions), off),
       dueDate: a.dueDate,
       createdAt: a.createdAt,
     }))

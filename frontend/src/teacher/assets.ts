@@ -58,7 +58,7 @@ export const GAME_INFO: Record<GameId, { name: string; how: string; tag: string;
   'tumbang-lata': { name: 'Tirador', how: 'Knock down the tower with the right answer', tag: 'Tirador', tone: 'warn', unit: 'question', units: 'questions' },
   jeepney: { name: 'Jeepney', how: 'Drive through the right answer', tag: 'Jeep', tone: 'warn', unit: 'question', units: 'questions' },
   talon: { name: 'Talon', how: 'Jump to the right answer', tag: 'Talon', tone: 'ok', unit: 'question', units: 'questions' },
-  habulan: { name: 'Habulan', how: 'Bring home the right egg', tag: 'Habulan', tone: 'ok', unit: 'question', units: 'questions' },
+  habulan: { name: 'Eggscape!', how: 'Bring home the right egg', tag: 'Eggscape', tone: 'ok', unit: 'question', units: 'questions' },
   basaan: { name: 'Basaan', how: 'Wash the right mud blob', tag: 'Basaan', tone: 'info', unit: 'question', units: 'questions' },
   sipa: { name: 'Sipa', how: 'Bounce the sipa to break the right brick', tag: 'Sipa', tone: 'info', unit: 'question', units: 'questions' },
   flappy: { name: 'Flappy Buddy', how: 'Fly through the gap with the right answer', tag: 'Flappy', tone: 'info', unit: 'question', units: 'questions' },

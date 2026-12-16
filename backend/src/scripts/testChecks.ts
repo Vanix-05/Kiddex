@@ -5,7 +5,8 @@ import dotenv from "dotenv";
 import { gameRequestOrder, toRawCards } from "../ai/answerShape";
 import { noteTokenBudget, tokenWaitSeconds } from "../ai/providerHealth";
 import { createCardChecker, keepBest, type RejectReason } from "../lessons/checkCards";
-import { cardTypesFor, type QuestionCard, type CardGameId, type GameId } from "../content/questionCard";
+import { packDone, packGames, playableGames } from "../games/packs";
+import { cardTypesFor, cardsPerGame, type QuestionCard, type CardGameId, type GameId } from "../content/questionCard";
 
 const lesson = {
   id: "test-lesson",
@@ -189,6 +190,23 @@ try {
     types(["flappy"]) === "multiple_choice" && types(["quiz-show", "flappy"]) === "multiple_choice",
     types(["flappy"]),
   );
+  {
+    // Admin game switches: an off game leaves the pack, so the pack is done without it.
+    const counts = { ...cardsPerGame([]), "quiz-show": 9, basaan: 9, sipa: 9 };
+    const off = new Set(["basaan"]);
+    const games = playableGames(["quiz-show", "basaan", "sipa"], counts, off);
+    check("game switches: an off game leaves the pack", games.join(",") === "quiz-show,sipa", games.join(","));
+    check(
+      "game switches: the pack is done without the off game",
+      packDone(games, (g) => g !== "basaan"),
+      "not done",
+    );
+    check(
+      "game switches: nothing off = the pack as before",
+      packGames(["quiz-show", "basaan"], counts).length === 2,
+      String(packGames(["quiz-show", "basaan"], counts).length),
+    );
+  }
   check(
     "cardTypesFor: tumbang-lata + match-up -> both types, in order",
     types(["tumbang-lata", "match-up"]) === "multiple_choice,matching_pair",

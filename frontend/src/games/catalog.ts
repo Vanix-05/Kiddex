@@ -33,7 +33,7 @@ export const CATALOG: readonly CatalogGame[] = [
   { id: 'tumbang-lata', name: 'Tirador', line: 'Knock down the right tower', cardType: 'multiple_choice', thumb: lataThumb },
   { id: 'jeepney', name: 'Jeepney', line: 'Drive through the right answer', cardType: 'multiple_choice', thumb: jeepThumb },
   { id: 'talon', name: 'Talon', line: 'Jump to the right answer', cardType: 'multiple_choice', thumb: talonThumb },
-  { id: 'habulan', name: 'Habulan', line: 'Bring home the right egg', cardType: 'multiple_choice', thumb: habulanThumb },
+  { id: 'habulan', name: 'Eggscape!', line: 'Bring home the right egg', cardType: 'multiple_choice', thumb: habulanThumb },
   { id: 'basaan', name: 'Basaan', line: 'Wash the right mud blob', cardType: 'multiple_choice', thumb: basaanThumb },
   { id: 'sipa', name: 'Sipa', line: 'Bounce the sipa to break the right brick', cardType: 'multiple_choice', thumb: sipaThumb },
   { id: 'flappy', name: 'Flappy Buddy', line: 'Fly through the gap with the right answer', cardType: 'multiple_choice', thumb: flappyThumb },

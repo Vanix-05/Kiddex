@@ -42,6 +42,8 @@ const ICONS: Record<string, LucideIcon> = {
   account_reset: KeyRound,
   account_off: Power,
   account_on: Power,
+  game_off: Gamepad2,
+  game_on: Gamepad2,
 }
 
 type Filter = 'all' | AdminLogRow['kind']
@@ -50,6 +52,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'mode', label: 'Admin mode' },
   { value: 'account', label: 'Accounts' },
+  { value: 'games', label: 'Games' },
 ]
 
 type LogState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; rows: AdminLogRow[] }

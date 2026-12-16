@@ -67,6 +67,16 @@ model AdminLog {
   @@index([createdAt])
 }
 
+// A game the Admin turned off for the whole school (the Admin page's Games tab).
+// Only off games have a row; no row = on. An off game leaves the Teacher's game list
+// and every pack the Students see (a pack is done without it); turning it back on
+// brings it back. Rounds already played are kept.
+model GameSwitch {
+  gameId    String   @id // a GameId, like basaan
+  off       Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
 // ---------- Lessons and their questions ----------
 // The original uploaded file is never stored: only its text (units) and counts.
 

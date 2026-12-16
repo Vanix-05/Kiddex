@@ -5,6 +5,7 @@ import cors from "cors";
 import { env } from "./config/env";
 import { requireTeacher } from "./auth/requireTeacher";
 import { logAdminModeChanges } from "./admin/adminLog";
+import { gamesRouter } from "./routes/games";
 import { adminRouter } from "./routes/admin";
 import { adminModeRouter } from "./routes/adminMode";
 import { assignmentsRouter } from "./routes/assignments";
@@ -43,6 +44,7 @@ app.use(healthRouter);
 app.use(authRouter);
 // The Admin page (Teacher accounts). Everything but its login needs requireAdmin.
 app.use(adminRouter);
+app.use(gamesRouter);
 // Student login (open, with its own per-computer limit) and /api/student/... (requireStudent).
 app.use(studentRouter);
 // The Student's games and saved rounds (requireStudent on each address).
