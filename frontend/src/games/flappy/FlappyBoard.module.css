@@ -1,0 +1,481 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  /* Tapping to flap never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-input-bg) 60%, transparent), color-mix(in srgb, var(--color-input-bg) 35%, transparent));
+}
+
+/* ---------- Labels over the beach ---------- */
+
+.tag {
+  position: absolute;
+  translate: -50% 0;
+  padding: 6px 18px;
+  border: 3px solid var(--color-flappy-sign-edge);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-flappy-sign-edge) 40%, transparent);
+  font: 600 22px / 1.15 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tag[data-short] {
+  padding: 2px 9px;
+  border-width: 2px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.tag[data-tone='wrong'] {
+  background: var(--color-game-wrong);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='right'] {
+  background: var(--color-game-right-pill);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='gold'] {
+  background: var(--color-game-star);
+}
+
+.tag[data-tone='burst'] {
+  padding: 8px 28px;
+  border-radius: 26px;
+  font-size: 40px;
+  color: var(--color-game-flappy);
+  rotate: -4deg;
+}
+
+.tag[data-short][data-tone='burst'] {
+  padding: 2px 12px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.pop {
+  animation: pop 1.3s ease-out forwards;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation: none;
+  }
+}
+
+/* ---------- The question card + HUD, at the top (under the top bar) ---------- */
+
+.topCol {
+  position: absolute;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.topCol[data-short] {
+  top: 54px;
+  gap: 5px;
+}
+
+.card {
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+  pointer-events: auto;
+}
+
+.card[data-short] {
+  padding: 5px 12px 6px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-flappy);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+/* Short windows: one line (the question only), so the beach gets the room. */
+.card[data-short] .head {
+  display: none;
+}
+
+.card[data-short] .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: max(21px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(18px, calc(14px / var(--s)));
+}
+
+.shortNum {
+  display: none;
+}
+
+.card[data-short] .shortNum {
+  display: grid;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 19px;
+  background: var(--color-input-bg);
+  font: 600 max(18px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.hud[data-short] .chip {
+  height: 28px;
+  padding: 0 8px;
+  font-size: max(15px, calc(14px / var(--s)));
+}
+
+.hint {
+  position: absolute;
+  padding: 6px 16px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  box-shadow: 0 3px 0 var(--color-game-shadow);
+  font: 600 max(17px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint[data-short] {
+  padding: 2px 10px;
+  border-width: 2px;
+  font-size: max(12px, calc(12px / var(--s)));
+}
+
+
+.veil[data-side='right'] {
+  background: color-mix(in srgb, var(--color-input-bg) 45%, transparent);
+}
+
+.heartOn {
+  fill: var(--color-game-wrong);
+  color: var(--color-flappy-sign-edge);
+}
+
+.heartOff {
+  fill: none;
+  color: var(--color-game-shadow);
+}
+
+.star {
+  fill: var(--color-game-star);
+  color: var(--color-flappy-shell-edge);
+  margin-right: 4px;
+}
+
+/* ---------- The buddy (moved by the loop: its origin is the body's middle) ---------- */
+
+.buddy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.wingsAt {
+  position: absolute;
+  left: 0;
+}
+
+.wings {
+  position: absolute;
+  overflow: visible;
+}
+
+.rigBox {
+  position: absolute;
+}
+
+.rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.gullWing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gull 1.4s ease-in-out infinite;
+}
+
+@keyframes gull {
+  50% {
+    transform: scaleY(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gullWing {
+    animation: none;
+  }
+}
+
+/* ---------- The answer signs (the rail rides with the wall) ---------- */
+
+.signRail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* (left, top) = the sign's left middle. */
+.sign {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 6px 14px 6px 8px;
+  translate: 0 -50%;
+  border: 3px solid var(--color-flappy-sign-edge);
+  border-radius: 12px;
+  background: var(--color-flappy-sign);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-flappy-sign-edge) 45%, transparent);
+}
+
+.sign[data-short] {
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border-width: 2px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--color-flappy-sign-edge) 45%, transparent);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid var(--color-flappy-sign-edge);
+  border-radius: 50%;
+  background: var(--sign);
+  font: 600 17px / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.sign[data-short] .badge {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  font-size: 10px;
+}
+
+.label {
+  font: 600 22px / 1.05 var(--font-display);
+  color: var(--color-text);
+  overflow-wrap: break-word;
+}
+
+.sign[data-look='wrong'] {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.sign[data-look='ring'] {
+  outline: 4px dashed var(--color-game-right-pill);
+  outline-offset: 4px;
+}
+
+.sign[data-look='right'] {
+  outline: 4px solid var(--color-game-right-pill);
+  outline-offset: 3px;
+}
+
+.sign[data-short][data-look='ring'],
+.sign[data-short][data-look='right'] {
+  outline-width: 2.5px;
+  outline-offset: 2px;
+}
+
+.sign[data-look='stone'] {
+  background: var(--color-flappy-stone);
+}
+
+.sign[data-look='stone'] .badge {
+  background: var(--color-flappy-stone-badge);
+}
+
+.stoneTag {
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  translate: -50% 0;
+  border: 2px solid var(--color-flappy-sign-edge);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 14px / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.sign[data-short] .stoneTag {
+  top: -16px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+/* ---------- Ready (untimed: the wall comes only after it) ---------- */
+
+.ready {
+  position: absolute;
+  padding: 12px 28px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-game-flappy);
+  box-shadow: 0 5px 0 var(--color-flappy-ready-shadow);
+  font: 600 max(24px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+  cursor: pointer;
+}
+
+.ready:focus-visible {
+  outline: 4px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ready[data-short] {
+  padding: 6px 14px;
+  border-width: 2px;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--color-flappy-ready-shadow);
+  font-size: max(15px, calc(12px / var(--s)));
+}

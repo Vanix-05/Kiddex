@@ -106,9 +106,9 @@ export interface LobbyViewer {
  * The mini games the Lobby opens itself: only the mission's Start (the next
  * unfinished mission game). Everything else goes through All games.
  */
-export type LobbyGameId = 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan' | 'basaan' | 'sipa'
+export type LobbyGameId = 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan' | 'basaan' | 'sipa' | 'flappy'
 export type LobbyGameFrom = 'mission'
-const isLobbyGame = (g: string): g is LobbyGameId => g === 'quiz-show' || g === 'match-up' || g === 'fill-blank' || g === 'tumbang-lata' || g === 'jeepney' || g === 'talon' || g === 'habulan' || g === 'basaan' || g === 'sipa'
+const isLobbyGame = (g: string): g is LobbyGameId => g === 'quiz-show' || g === 'match-up' || g === 'fill-blank' || g === 'tumbang-lata' || g === 'jeepney' || g === 'talon' || g === 'habulan' || g === 'basaan' || g === 'sipa' || g === 'flappy'
 
 export function MainLobby({
   student,

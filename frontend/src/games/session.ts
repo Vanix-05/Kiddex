@@ -17,6 +17,7 @@ export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; r
   habulan: { name: 'Habulan', type: 'multiple_choice', roundSize: 8, built: true },
   basaan: { name: 'Basaan', type: 'multiple_choice', roundSize: 8, built: true },
   sipa: { name: 'Sipa', type: 'multiple_choice', roundSize: 8, built: true },
+  flappy: { name: 'Flappy Buddy', type: 'multiple_choice', roundSize: 8, built: true },
 }
 
 export { MISSION_GAMES } from './mission'

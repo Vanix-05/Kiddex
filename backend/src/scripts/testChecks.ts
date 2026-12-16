@@ -185,6 +185,11 @@ try {
     types(["sipa"]),
   );
   check(
+    "cardTypesFor: flappy -> multiple_choice (Flappy Buddy plays the Quiz Show cards)",
+    types(["flappy"]) === "multiple_choice" && types(["quiz-show", "flappy"]) === "multiple_choice",
+    types(["flappy"]),
+  );
+  check(
     "cardTypesFor: tumbang-lata + match-up -> both types, in order",
     types(["tumbang-lata", "match-up"]) === "multiple_choice,matching_pair",
     types(["tumbang-lata", "match-up"]),

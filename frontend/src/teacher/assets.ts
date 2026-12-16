@@ -7,6 +7,7 @@ import { TalonIcon } from '../games/TalonIcon'
 import { EggIcon } from '../games/EggIcon'
 import { DropIcon } from '../games/DropIcon'
 import { SipaIcon } from '../games/SipaIcon'
+import { FlappyIcon } from '../games/FlappyIcon'
 import type { BuddyHead, CardGameId, GameId } from './data/types'
 import gBlank from '../assets/teacher/g-blank.png'
 import gLata from '../assets/teacher/g-lata.webp'
@@ -15,6 +16,7 @@ import gTalon from '../assets/teacher/g-talon.webp'
 import gHabulan from '../assets/teacher/g-habulan.webp'
 import gBasaan from '../assets/teacher/g-basaan.webp'
 import gSipa from '../assets/teacher/g-sipa.webp'
+import gFlappy from '../assets/teacher/g-flappy.webp'
 import gFish from '../assets/teacher/g-fish.webp'
 import gQuiz from '../assets/teacher/g-quiz.png'
 import hAxolotl from '../assets/teacher/h_axolotl.png'
@@ -39,7 +41,7 @@ export const buddyHeads: Record<BuddyHead, string> = {
 }
 
 /** Mini game thumbnails. */
-export const gameThumbs: Record<GameId, string> = { 'quiz-show': gQuiz, 'match-up': gFish, 'fill-blank': gBlank, 'tumbang-lata': gLata, jeepney: gJeep, talon: gTalon, habulan: gHabulan, basaan: gBasaan, sipa: gSipa }
+export const gameThumbs: Record<GameId, string> = { 'quiz-show': gQuiz, 'match-up': gFish, 'fill-blank': gBlank, 'tumbang-lata': gLata, jeepney: gJeep, talon: gTalon, habulan: gHabulan, basaan: gBasaan, sipa: gSipa, flappy: gFlappy }
 
 /**
  * Every mini game. Quiz Show, Pamingwit and Fill the Blank are the templates the
@@ -59,16 +61,17 @@ export const GAME_INFO: Record<GameId, { name: string; how: string; tag: string;
   habulan: { name: 'Habulan', how: 'Bring home the right egg', tag: 'Habulan', tone: 'ok', unit: 'question', units: 'questions' },
   basaan: { name: 'Basaan', how: 'Wash the right mud blob', tag: 'Basaan', tone: 'info', unit: 'question', units: 'questions' },
   sipa: { name: 'Sipa', how: 'Bounce the sipa to break the right brick', tag: 'Sipa', tone: 'info', unit: 'question', units: 'questions' },
+  flappy: { name: 'Flappy Buddy', how: 'Fly through the gap with the right answer', tag: 'Flappy', tone: 'info', unit: 'question', units: 'questions' },
 }
 
 /** A game that makes no cards of its own: the game whose questions it plays (they share one set). */
-export const USES_CARDS_OF: Partial<Record<GameId, CardGameId>> = { 'tumbang-lata': 'quiz-show', jeepney: 'quiz-show', talon: 'quiz-show', habulan: 'quiz-show', basaan: 'quiz-show', sipa: 'quiz-show' }
+export const USES_CARDS_OF: Partial<Record<GameId, CardGameId>> = { 'tumbang-lata': 'quiz-show', jeepney: 'quiz-show', talon: 'quiz-show', habulan: 'quiz-show', basaan: 'quiz-show', sipa: 'quiz-show', flappy: 'quiz-show' }
 
 /** Every game, in the usual order: the upload picker, the Games page and every list of games. */
-export const GAME_ORDER: GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa']
+export const GAME_ORDER: GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa', 'flappy']
 
 /** An icon component (a Lucide icon or the tin can). */
 export type GameIconComponent = ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
 
 /** Each game's icon, for its tag and chips. */
-export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TiradorIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon }
+export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TiradorIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon, flappy: FlappyIcon }

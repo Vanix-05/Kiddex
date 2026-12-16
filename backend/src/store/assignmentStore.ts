@@ -30,6 +30,7 @@ const GAME_NAMES: Record<GameId, string> = {
   habulan: "Habulan",
   basaan: "Basaan",
   sipa: "Sipa",
+  flappy: "Flappy Buddy",
 };
 
 export const assignmentErrors = {

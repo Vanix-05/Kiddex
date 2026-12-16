@@ -13,6 +13,7 @@ import { JeepIcon } from './JeepIcon'
 import { TalonIcon } from './TalonIcon'
 import { DropIcon } from './DropIcon'
 import { SipaIcon } from './SipaIcon'
+import { FlappyIcon } from './FlappyIcon'
 import { EggIcon } from './EggIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
@@ -106,11 +107,11 @@ export interface GameFrameProps {
  * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
  * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red),
  * Talon a bamboo leaf (green), Habulan an egg (mustard), Basaan a water drop (fiesta pink),
- * Sipa a sipa (court indigo).
+ * Sipa a sipa (court indigo), Flappy Buddy a paper wing (sea teal).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : game === 'habulan' ? styles.iconHabulan : game === 'basaan' ? styles.iconBasaan : game === 'sipa' ? styles.iconSipa : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : game === 'habulan' ? styles.iconHabulan : game === 'basaan' ? styles.iconBasaan : game === 'sipa' ? styles.iconSipa : game === 'flappy' ? styles.iconFlappy : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
@@ -127,6 +128,8 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
         <DropIcon size={size} />
       ) : game === 'sipa' ? (
         <SipaIcon size={size} />
+      ) : game === 'flappy' ? (
+        <FlappyIcon size={size} />
       ) : game === 'tumbang-lata' ? (
         <TiradorIcon size={size} />
       ) : (

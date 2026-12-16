@@ -178,6 +178,7 @@ function levelPathChecks() {
   check("rewards: Habulan plays a round of 8 (the Quiz Show cards)", ROUND_SIZE.habulan === 8);
   check("rewards: Basaan plays a round of 8 (the Quiz Show cards)", ROUND_SIZE.basaan === 8);
   check("rewards: Sipa plays a round of 8 (the Quiz Show cards)", ROUND_SIZE.sipa === 8);
+  check("rewards: Flappy Buddy plays a round of 8 (the Quiz Show cards)", ROUND_SIZE.flappy === 8);
 
   const six = roundChecks("quiz-show", "easy", at([R, R, R, R, R, W]), "four");
   check(

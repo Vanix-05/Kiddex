@@ -204,6 +204,10 @@
   background: var(--color-game-sipa);
 }
 
+.iconFlappy {
+  background: var(--color-game-flappy);
+}
+
 .chipName {
   font: 600 max(22px, calc(15px / var(--s))) / 1 var(--font-display);
   color: var(--color-text);

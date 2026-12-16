@@ -9,6 +9,7 @@ import { Talon } from './talon/Talon'
 import { Habulan } from './habulan/Habulan'
 import { Basaan } from './basaan/Basaan'
 import { Sipa } from './sipa/Sipa'
+import { FlappyBuddy } from './flappy/FlappyBuddy'
 import { GAMES } from './session'
 import type { PlayLesson } from './studentData'
 import type { DemoState, GameFrom, GameId, GameLesson, Player } from './types'
@@ -118,6 +119,7 @@ export function GameScreen({
   if (gameId === 'habulan') return <Habulan key={key} {...props} />
   if (gameId === 'basaan') return <Basaan key={key} {...props} />
   if (gameId === 'sipa') return <Sipa key={key} {...props} />
+  if (gameId === 'flappy') return <FlappyBuddy key={key} {...props} />
   return <QuizShow key={key} {...props} />
 }
 
