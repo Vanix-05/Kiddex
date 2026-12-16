@@ -57,6 +57,33 @@
   background: var(--color-ok-fill);
 }
 
+/* The AI matched most questions to no competency of this subject: the subject may be wrong. */
+.subjectNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 460px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 2px solid #e6a04a;
+  border-radius: 12px;
+  background: #fff4e3;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #7a4a10;
+}
+
+.subjectNote svg {
+  flex: none;
+  margin-top: 1px;
+  color: #c97a1c;
+}
+
+.subjectNote strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
 .nothingMarked {
   margin: 10px 0 0;
   max-width: 420px;

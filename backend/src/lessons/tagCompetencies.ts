@@ -1,9 +1,10 @@
 // Suggests a DepEd MATATAG competency for each question, in ONE small extra AI request after the
 // questions are made (Revision step 2). Only the questions and the competency list are sent (no lesson
 // text, no names), so the lesson text sent for the questions is not cut shorter. The AI answers with
-// short keys (C1, C2, ...), and only keys from the list we sent are kept. The Teacher confirms or
-// changes every suggestion on the Check page; if this request fails, the questions simply have none yet.
-import { competenciesFor } from "../content/competencies";
+// short keys (C1, C2, ...), and only keys from the list we sent are kept. A question the AI could not
+// match gets "none" (No DepEd competency fits). The Teacher can change any of them on the Check page;
+// if this request fails, the questions simply have none yet (Approve all still works).
+import { competenciesFor, NO_COMPETENCY } from "../content/competencies";
 import type { QuestionCard } from "../content/questionCard";
 import { generateWithFallback, type FallbackOptions } from "../ai/generateWithFallback";
 
@@ -72,7 +73,7 @@ export async function tagCompetencies(
     const json = answer.json as Record<string, unknown>;
     const tagged = cards.map((card, index) => {
       const id = idOfKey.get(key(json[`Q${index + 1}`]));
-      if (!id) return card;
+      if (!id) return { ...card, competencyId: NO_COMPETENCY };
       info.tagged++;
       return { ...card, competencyId: id };
     });

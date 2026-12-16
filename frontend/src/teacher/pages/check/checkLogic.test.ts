@@ -13,6 +13,7 @@ import {
   insertAtGroupEnd,
   levelLine,
   markedList,
+  subjectLooksWrong,
   renumber,
   shorten,
 } from './checkLogic'
@@ -160,7 +161,7 @@ describe('groups by kind of question', () => {
 })
 
 describe('DepEd competencies', () => {
-  it('lists questions without a competency once, after their mark is checked', () => {
+  it('a question without a competency is never listed to look at', () => {
     const cards = [
       q('multiple_choice', 1, { competencyId: 'MATH4-Q2-11' }),
       q('multiple_choice', 2),
@@ -168,23 +169,31 @@ describe('DepEd competencies', () => {
       q('multiple_choice', 4, { flag: 'ai_unsure', flagChecked: true }),
       q('multiple_choice', 5, { flag: 'not_in_lesson', flagChecked: true, competencyId: 'none' }),
     ]
-    expect(markedList(cards, true).map((m) => [m.number, m.reason, m.checked])).toEqual([
-      [2, 'Pick a DepEd competency', false],
+    expect(markedList(cards).map((m) => [m.number, m.reason, m.checked])).toEqual([
       [3, 'AI was not sure', false],
-      [4, 'Pick a DepEd competency', false],
+      [4, 'AI was not sure', true],
       [5, 'Not found in your lesson', true],
     ])
-    expect(markedList(cards).map((m) => m.number)).toEqual([3, 4, 5])
   })
 
-  it('the bar asks for competencies after the marked questions, then is ready', () => {
+  it('the bar is ready once the marked questions are checked, competencies or not', () => {
     const cards = [q('multiple_choice', 1, { flag: 'ai_unsure' }), q('multiple_choice', 2), q('multiple_choice', 3)]
-    const input = { seenEnd: true, moreBelow: 0, lessonApproved: false, withCompetencies: true }
+    const input = { seenEnd: true, moreBelow: 0, lessonApproved: false }
     expect(barState({ ...input, cards })).toMatchObject({ kind: 'marked', left: 1 })
     const checked = cards.map((c) => ({ ...c, flagChecked: true }))
-    expect(barState({ ...input, cards: checked })).toMatchObject({ kind: 'competency', left: 3, firstNumber: 1 })
-    const picked = checked.map((c, i) => ({ ...c, competencyId: i === 0 ? 'none' : 'MATH4-Q2-11' }))
-    expect(barState({ ...input, cards: picked })).toEqual({ kind: 'ready', total: 3 })
-    expect(barState({ ...input, cards: checked, withCompetencies: false })).toEqual({ kind: 'ready', total: 3 })
+    expect(barState({ ...input, cards: checked })).toEqual({ kind: 'ready', total: 3 })
+  })
+
+  it('warns about the subject when the AI matched half or more of its questions to nothing', () => {
+    const ai = (n: number, competencyId?: string) =>
+      q('multiple_choice', n, { madeBy: 'ai', competencyId, competencyBy: competencyId ? 'ai' : undefined })
+    const fit = 'MATH4-Q2-11'
+    expect(subjectLooksWrong([ai(1, 'none'), ai(2, 'none'), ai(3, fit), ai(4, fit)])).toBe(true)
+    expect(subjectLooksWrong([ai(1, 'none'), ai(2, fit), ai(3, fit), ai(4, fit)])).toBe(false)
+    // The AI request failed (no picks at all): nothing to say about the subject.
+    expect(subjectLooksWrong([ai(1), ai(2), ai(3)])).toBe(false)
+    // The Teacher's own "None of these" doesn't count, and 2 AI questions are too few to tell.
+    expect(subjectLooksWrong([ai(1, fit), ai(2, fit), ai(3, fit), { ...ai(4, 'none'), competencyBy: 'teacher' as const }])).toBe(false)
+    expect(subjectLooksWrong([ai(1, 'none'), ai(2, 'none')])).toBe(false)
   })
 })

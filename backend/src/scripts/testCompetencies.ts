@@ -103,7 +103,7 @@ async function tagRequestChecks() {
     const got = await tagCompetencies(cards, { subject: "Math", grade: 4 }, { order: ["groq"] } as never);
     const ids = got.cards.map((c) => c.competencyId ?? "-");
     const first = competenciesFor("Math", 4);
-    check('AI keys become ids ("C1", "c2", 1); unknown or empty = none', ids.join(",") === [first[0].id, first[1].id, first[0].id, "-", "-"].join(","), ids.join(","));
+    check('AI keys become ids ("C1", "c2", 1); unknown or empty = "none" (no fit)', ids.join(",") === [first[0].id, first[1].id, first[0].id, "none", "none"].join(","), ids.join(","));
     check("only the questions are sent (no lesson text)", sent.text.includes("Q1: Which is improper? (answer: 7/5)") && sent.text.includes("Q5:"));
     check("info counts 3 of 5 tagged", got.info?.tagged === 3 && got.info?.questions === 5 && got.info.listSize === first.length);
 
@@ -161,7 +161,7 @@ async function databaseChecks() {
     });
     const ids = result.cards.map((c) => c.competencyId ?? "-");
     check("fake AI: questions first, then ONE competency request", requests.length === 2 && requests[1].includes("C1: illustrate different angles") && !requests[0].includes("C1: illustrate"), String(requests.length));
-    check("fake AI: cards get the matching ids, a made-up key gets none", ids.filter((id) => id.startsWith("MATH4-Q1-")).length === 3 && ids.includes("-"), ids.join(","));
+    check('fake AI: cards get the matching ids, a made-up key gets "none"', ids.filter((id) => id.startsWith("MATH4-Q1-")).length === 3 && ids.includes("none"), ids.join(","));
     check("fake AI: run info counts the competencies", result.run.competencies?.tagged === 3);
     requests.length = 0;
     await generateQuestions({
@@ -225,8 +225,13 @@ async function databaseChecks() {
     const [q1, q2] = detail.body.questions;
     check("lesson questions carry competencyId and competencyBy", q1?.competencyId === "MATH4-Q2-11" && q1?.competencyBy === "ai" && q2?.competencyId === undefined);
 
-    const blocked = await call("POST", `/api/lessons/${math.id}/approve-all`, token);
-    check("Approve all with a question missing a competency -> COMPETENCY_MISSING", codeOf(blocked) === "409 COMPETENCY_MISSING", codeOf(blocked));
+    // Approve all never needs a competency: one still empty is saved as "none".
+    const early = await makeLesson("Math", ["MATH4-Q2-11", null]);
+    const earlyApprove = await call("POST", `/api/lessons/${early.id}/approve-all`, token);
+    const earlyQs = (await call("GET", `/api/lessons/${early.id}`, token)).body.questions;
+    check('Approve all with a question missing a competency works and saves it as "none"',
+      earlyApprove.status === 200 && earlyApprove.body.status === "approved" &&
+      earlyQs[0]?.competencyId === "MATH4-Q2-11" && earlyQs[1]?.competencyId === "none", codeOf(earlyApprove));
 
     const wrong = await call("PATCH", `/api/questions/${q2.id}`, token, { competencyId: "MATH5-Q1-1" });
     check("picking another grade's competency -> 400", wrong.status === 400, codeOf(wrong));
@@ -243,7 +248,7 @@ async function databaseChecks() {
     check("editing the question text keeps its competency", edited.body.prompt === "Q1 edited?" && edited.body.competencyId === "MATH4-Q2-12");
 
     const approved = await call("POST", `/api/lessons/${math.id}/approve-all`, token);
-    check("Approve all works once every question has one", approved.status === 200 && approved.body.status === "approved", codeOf(approved));
+    check("Approve all works when every question has one", approved.status === 200 && approved.body.status === "approved", codeOf(approved));
 
     // Same-grade rule: a Grade 4 lesson only goes to a Grade 4 section.
     const section = (grade: number, name: string) =>

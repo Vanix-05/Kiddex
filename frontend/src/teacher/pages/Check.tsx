@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, Plus, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, Plus, TriangleAlert, X } from 'lucide-react'
 import { paths } from '../../routes/paths'
 import type { CardGameId } from '../../content/questionCard'
 import { ApiError, errorMessage } from '../api/client'
@@ -24,6 +24,7 @@ import {
   groupsFor,
   groupCountLabel,
   markedList,
+  subjectLooksWrong,
   type CardForm,
   type FormField,
 } from './check/checkLogic'
@@ -80,7 +81,8 @@ export function CheckLeft({ lessonId, live }: PageProps) {
     )
   }
 
-  const marked = markedList(cards, hasCompetencies(lesson.subject, lesson.grade))
+  const marked = markedList(cards)
+  const wrongSubject = hasCompetencies(lesson.subject, lesson.grade) && subjectLooksWrong(cards)
   const left = marked.filter((m) => !m.checked).length
   const byAi = cards.filter((c) => c.madeBy === 'ai').length
   /** Tells the right page to scroll to a card (a new `t` repeats the same card). On a phone the book turns to it (page 2). */
@@ -95,6 +97,18 @@ export function CheckLeft({ lessonId, live }: PageProps) {
         <Sub>
           {lesson.topic || lesson.title} · {byAi} question{byAi === 1 ? '' : 's'} drafted by AI
         </Sub>
+
+        {wrongSubject && (
+          <p className={styles.subjectNote} role="note">
+            <TriangleAlert size={20} aria-hidden="true" />
+            <span>
+              <strong>
+                Most questions don’t match a Grade {lesson.grade} {lesson.subject} competency.
+              </strong>{' '}
+              Is {lesson.subject} the right subject? If not, upload the lesson again and pick the right one.
+            </span>
+          </p>
+        )}
 
         <h3 className={styles.lookTitle}>
           Look closely at these
@@ -305,7 +319,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
   // A group shared by several games: just "New question" (the game names would make it too long).
   const newTitle = (g: CardGameId) => (groupGames(g, lesson.games).length > 1 ? 'New question' : `New ${groupName(g)} question`)
   const groupThumb = (g: CardGameId) => gameThumbs[groupGames(g, lesson.games)[0]!]
-  const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved, withCompetencies })
+  const bar = barState({ cards, seenEnd: seen, moreBelow, lessonApproved: approved })
 
   // ---------- Editing ----------
 
@@ -420,7 +434,7 @@ export function CheckRight({ lessonId, query, live }: PageProps) {
       leaveTimer.current = window.setTimeout(() => navigate(lessonStepPath(lesson.id, 'games')), 1100)
     } catch (err) {
       // A marked question is still open: after the refresh the bar shows it again.
-      // Same when a question still needs a DepEd competency (the bar then points at it).
+      // (COMPETENCY_MISSING only comes from a backend older than this page.)
       if (err instanceof ApiError && (err.code === 'MARKED_NOT_CHECKED' || err.code === 'COMPETENCY_MISSING')) refresh()
       else toast(errorMessage(err), true)
     }

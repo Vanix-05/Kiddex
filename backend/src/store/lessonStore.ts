@@ -3,6 +3,7 @@
 // Functions return plain objects with dates as ISO text, so the answers look exactly as before.
 // If the database can't be reached, functions throw 503 DB_UNAVAILABLE (lessonErrors.dbUnavailable).
 // Never log lesson or question text here, only counts.
+import { NO_COMPETENCY } from "../content/competencies";
 import { TEMPLATE_FOR_TYPE, type QuestionCard, type CardGameId, type GameId } from "../content/questionCard";
 import { dbProblem, isDbUnreachable } from "../db/dbProblem";
 import { prisma } from "../db/prisma";
@@ -614,12 +615,18 @@ export function deleteQuestion(ownerId: string, questionId: string): Promise<boo
   );
 }
 
-/** Every question of the lesson becomes "approved", and the lesson "approved" with approvedAt. One transaction. */
-export function approveAll(ownerId: string, lessonId: string): Promise<Lesson | undefined> {
+/**
+ * Every question of the lesson becomes "approved", and the lesson "approved" with approvedAt. One transaction.
+ * fillCompetencies (subjects with DepEd competencies): a question still without one gets "none".
+ */
+export function approveAll(ownerId: string, lessonId: string, fillCompetencies = false): Promise<Lesson | undefined> {
   return db(() =>
     prisma.$transaction(async (tx) => {
       const lesson = await tx.lesson.findFirst({ where: ownLessonWhere(ownerId, lessonId), select: { id: true } });
       if (!lesson) return undefined;
+      if (fillCompetencies) {
+        await tx.question.updateMany({ where: { lessonId, competencyId: null }, data: { competencyId: NO_COMPETENCY } });
+      }
       await tx.question.updateMany({ where: { lessonId }, data: { status: "approved" } });
       const row = await tx.lesson.update({ where: { id: lessonId }, data: { status: "approved", approvedAt: new Date() } });
       return toLesson(row);

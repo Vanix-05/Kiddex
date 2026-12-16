@@ -200,12 +200,9 @@ questionsRouter.post("/api/lessons/:lessonId/approve-all", async (req, res) => {
   const questions = await listQuestions(ownerId, lesson.id);
   if (!questions.length) throw lessonErrors.noQuestions();
   if (questions.some((q) => q.flag && !q.flagChecked)) throw lessonErrors.markedNotChecked();
-  // Math, Science, English and Filipino: every question needs a DepEd competency (or "None of these").
-  if (hasCompetencies(lesson.subject, lesson.grade) && questions.some((q) => !q.competencyId)) {
-    throw lessonErrors.competencyMissing();
-  }
-
-  const approved = (await approveAll(ownerId, lesson.id))!;
+  // Math, Science, English and Filipino: a question still without a DepEd competency is saved as
+  // "none" (No DepEd competency fits). Picking one is never required to approve.
+  const approved = (await approveAll(ownerId, lesson.id, hasCompetencies(lesson.subject, lesson.grade)))!;
   console.log(`[questions] approved all ${questions.length} questions of a lesson`);
   res.json(lessonDetail(approved, await listQuestions(ownerId, lesson.id), false));
 });
