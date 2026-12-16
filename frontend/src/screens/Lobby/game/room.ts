@@ -76,11 +76,16 @@ export const PLANTS: readonly { x: number; y: number; big: boolean }[] = [
   { x: 23.3, y: 0.3, big: false },
   { x: 0.3, y: 14.2, big: true },
   { x: 23.2, y: 14.2, big: true },
-  { x: 13.6, y: 0.25, big: false },
   { x: 12.3, y: 14.25, big: false },
   { x: 23.25, y: 5.5, big: false },
 ]
 export const PLANT_SIZE = 0.5
+
+/**
+ * The Christmas tree against the back wall, under the window left of the Quiz Stage
+ * (where a small plant stood). Decoration only: not tappable. x, y = its trunk.
+ */
+export const XMAS_TREE = { x: 13.85, y: 0.55, solid: rect(13.4, 0.15, 14.3, 0.95) }
 
 /**
  * A plain cork board with class notes on the left wall (decoration only): it hangs
@@ -97,6 +102,7 @@ export const SOLIDS: readonly Rect[] = [
   CUBBIES,
   STAR_STAND.solid,
   BALL_BASKET.solid,
+  XMAS_TREE.solid,
   ...DESK_GROUPS.map((g) => rect(g.x - 0.05, g.y - 0.6, g.x + 2.1, g.y + 2.0)),
   ...PLANTS.map((p) => rect(p.x, p.y, p.x + PLANT_SIZE, p.y + PLANT_SIZE)),
 ]

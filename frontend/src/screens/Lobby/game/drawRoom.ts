@@ -24,6 +24,7 @@ import {
   CORK_BOARD,
   STAR_SHOP,
   TEACHER_DESK,
+  XMAS_TREE,
 } from './room'
 import { box, cylinder, flat, floorCircle, OUTLINE, shade, type Scene } from './scene'
 
@@ -439,13 +440,199 @@ export function drawFurniture(scene: Scene): Furniture {
   for (const p of PLANTS) {
     prop(p.x, p.y, p.x + PLANT_SIZE, p.y + PLANT_SIZE, (g) => drawPlant(g, proj, p.x, p.y, p.big))
   }
-  return { starStand }
+
+  // The Christmas tree under the back window (decoration only, not tappable).
+  const tree = drawXmasTree(proj)
+  const ts = XMAS_TREE.solid
+  scene.add(tree.view, ts.x0, ts.y0, ts.x1, ts.y1)
+
+  return { starStand, treeLights: tree.lights }
 }
 
-/** The room's tappable furniture. */
+/** The room's tappable furniture, and the parts that move. */
 export interface Furniture {
   /** The Star Students board on the Quiz Stage. */
   starStand: Container
+  /** The Christmas tree's light bulbs, each with its own twinkle (see twinkleTreeLights). */
+  treeLights: TreeLight[]
+}
+
+// ---------- Christmas tree ----------
+
+/** One bulb on the tree: the bulb and its glow twinkle at their own speed. */
+export interface TreeLight {
+  view: Container
+  glow: Graphics
+  speed: number
+  phase: number
+}
+
+const LIGHT_COLORS = [0xff5d5d, 0xffd84d, 0x6ec6ff, 0x8fe07a, 0xff9ad5] as const
+/** How much bigger than drawn: about as tall as the window top. */
+const TREE_SCALE = 1.2
+const NEEDLES = 0x4fa65c
+const NEEDLES_DARK = 0x3d8a4b
+const NEEDLES_LIGHT = 0x74c477
+
+/**
+ * A round, friendly Christmas tree: a red pot with a gold band, 4 scalloped tiers of
+ * green, baubles, a gold parol-style star on top, 2 small gifts at the base, and
+ * strings of colored lights draped across each tier. Drawn facing the camera, so it
+ * reads the same in the diagonal and straight views. Not tappable (eventMode none).
+ */
+function drawXmasTree({ P }: Projection): { view: Container; lights: TreeLight[] } {
+  const view = new Container()
+  view.eventMode = 'none'
+  const g = new Graphics()
+  view.addChild(g)
+  // Drawn around (0, 0) at its trunk, then placed and scaled up a little.
+  const [px, py] = P(XMAS_TREE.x, XMAS_TREE.y)
+  view.position.set(px, py)
+  view.scale.set(TREE_SCALE)
+  const X = 0
+  const Y = 0
+  const line = (width: number) => ({ width: width / TREE_SCALE, color: OUTLINE, join: 'round' as const })
+
+  // Shadow, then the pot.
+  g.ellipse(X, Y + 3, 34, 11).fill({ color: 0x5b3a22, alpha: 0.16 })
+  g.poly([X - 17, Y - 24, X + 17, Y - 24, X + 13, Y, X - 13, Y]).fill(0xd8504a).stroke(line(2.2))
+  g.poly([X + 4, Y - 24, X + 17, Y - 24, X + 13, Y, X + 4, Y]).fill({ color: 0x000000, alpha: 0.1 })
+  g.rect(X - 19, Y - 30, 38, 8).fill(0xffc94d).stroke(line(2.2))
+  g.rect(X - 4, Y - 38, 8, 9).fill(0x8a5a35).stroke(line(1.8))
+
+  // Tiers, bottom to top: [half width, bottom (px above floor), height].
+  const tiers: [number, number, number][] = [
+    [44, 34, 46],
+    [36, 64, 42],
+    [28, 92, 38],
+    [19, 118, 34],
+  ]
+  const tierTop = (i: number) => tiers[i][1] + tiers[i][2]
+  tiers.forEach(([w, z, h]) => {
+    const by = Y - z
+    const ty = by - h
+    const bumps = w > 40 ? 5 : w > 30 ? 4 : 3
+    const tier = new Graphics()
+    const bottom = () => {
+      tier.moveTo(X, ty).lineTo(X + w, by - 4)
+      for (let k = 0; k < bumps; k++) {
+        const x0 = X + w - (2 * w * k) / bumps
+        const x1 = X + w - (2 * w * (k + 1)) / bumps
+        tier.quadraticCurveTo((x0 + x1) / 2, by + 9, x1, by - 4)
+      }
+      tier.lineTo(X, ty)
+    }
+    bottom()
+    tier.fill(NEEDLES).stroke(line(2.2))
+    view.addChild(tier)
+    // Shade on the right, a highlight on the left: a little roundness.
+    const shadeSide = new Graphics()
+    shadeSide.moveTo(X + 2, ty + 4).lineTo(X + w - 3, by - 5).quadraticCurveTo(X + w * 0.6, by + 5, X + w * 0.25, by - 2).lineTo(X + 2, ty + 4)
+    shadeSide.fill({ color: NEEDLES_DARK, alpha: 0.55 })
+    shadeSide.moveTo(X - w * 0.45, by - 10).quadraticCurveTo(X - w * 0.35, ty + h * 0.45, X - 5, ty + 9)
+    shadeSide.stroke({ width: 3, color: NEEDLES_LIGHT, cap: 'round' })
+    view.addChild(shadeSide)
+  })
+
+  // Baubles (still), tucked between the lights.
+  const baubles = new Graphics()
+  for (const [dx, z, color] of [
+    [-22, 46, 0xef6f5e],
+    [18, 74, 0xffc94d],
+    [-14, 100, 0xc9b6f0],
+    [8, 126, 0xef6f5e],
+  ] as const) {
+    baubles.rect(X + dx - 2, Y - z - 8, 4, 3).fill(0xffc94d).stroke(line(1.2))
+    baubles.circle(X + dx, Y - z, 5.5).fill(color).stroke(line(1.5))
+    baubles.circle(X + dx - 1.8, Y - z - 1.8, 1.5).fill({ color: 0xffffff, alpha: 0.85 })
+  }
+  view.addChild(baubles)
+
+  // Strings of lights: a drooping wire across each tier, bulbs along it.
+  const lights: TreeLight[] = []
+  const wire = new Graphics()
+  view.addChild(wire)
+  let n = 0
+  tiers.forEach(([w, z, h], i) => {
+    const left = { x: X - w * 0.82, y: Y - z - h * 0.22 }
+    const right = { x: X + w * 0.82, y: Y - z - h * 0.42 }
+    const sag = 10
+    const at = (t: number) => ({
+      x: left.x + (right.x - left.x) * t,
+      y: left.y + (right.y - left.y) * t + Math.sin(Math.PI * t) * sag,
+    })
+    wire.moveTo(left.x, left.y)
+    for (let t = 0.05; t <= 1.001; t += 0.05) {
+      const p = at(t)
+      wire.lineTo(p.x, p.y)
+    }
+    wire.stroke({ width: 1.4, color: 0x2f5a33, alpha: 0.9 })
+    const count = i === 3 ? 3 : i === 2 ? 4 : 5
+    for (let k = 0; k < count; k++) {
+      const p = at((k + 0.5) / count)
+      const bulb = new Container()
+      bulb.position.set(p.x, p.y)
+      const color = LIGHT_COLORS[n % LIGHT_COLORS.length]
+      const glow = new Graphics().circle(0, 1.5, 8).fill({ color, alpha: 0.28 }).circle(0, 1.5, 5).fill({ color, alpha: 0.35 })
+      const b = new Graphics()
+      b.rect(-1.3, -2.2, 2.6, 1.6).fill(0x2f5a33)
+      b.ellipse(0, 1.5, 2.4, 3.2).fill(color).stroke({ width: 1, color: OUTLINE })
+      b.circle(-0.7, 0.6, 0.9).fill({ color: 0xffffff, alpha: 0.95 })
+      bulb.addChild(glow, b)
+      view.addChild(bulb)
+      lights.push({ view: bulb, glow, speed: 1.6 + ((n * 37) % 11) / 6, phase: n * 2.39 })
+      n++
+    }
+  })
+
+  // The gold star on top, parol-style with 2 little tassels, and its own glow.
+  const top = Y - tierTop(3) - 3
+  const starGlow = new Graphics().circle(X, top, 17).fill({ color: 0xfff1a8, alpha: 0.45 })
+  const star = new Graphics()
+  const pts: number[] = []
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5
+    const r = k % 2 === 0 ? 12 : 5.2
+    pts.push(X + Math.cos(a) * r, top + Math.sin(a) * r)
+  }
+  star.moveTo(X - 3, top + 4).quadraticCurveTo(X - 6, top + 14, X - 4, top + 19).stroke({ width: 2, color: 0xef6f5e, cap: 'round' })
+  star.moveTo(X + 3, top + 4).quadraticCurveTo(X + 6, top + 14, X + 4, top + 19).stroke({ width: 2, color: 0xef6f5e, cap: 'round' })
+  star.poly(pts).fill(0xffd23f).stroke(line(1.8))
+  star.circle(X, top, 2.4).fill(0xfff6c9)
+  const starLight = new Container()
+  starLight.addChild(starGlow)
+  view.addChild(starLight, star)
+  lights.push({ view: starLight, glow: starGlow, speed: 0.9, phase: 0 })
+
+  // 2 small gifts at the base.
+  const gift = (x: number, w: number, h: number, color: number, ribbon: number) => {
+    g.rect(x, Y - h + 6, w, h).fill(color).stroke(line(1.8))
+    g.rect(x + w / 2 - 2, Y - h + 6, 4, h).fill(ribbon)
+    g.rect(x, Y - h / 2 + 4, w, 3.5).fill(ribbon)
+    g.ellipse(x + w / 2 - 4, Y - h + 4, 4, 2.6).stroke({ width: 2, color: ribbon })
+    g.ellipse(x + w / 2 + 4, Y - h + 4, 4, 2.6).stroke({ width: 2, color: ribbon })
+  }
+  gift(X - 40, 18, 16, 0x7fc4ea, 0xffffff)
+  gift(X + 22, 16, 13, 0xffc94d, 0xef6f5e)
+
+  return { view, lights }
+}
+
+/**
+ * Twinkles the tree's lights: each bulb fades softly at its own speed. With Less motion
+ * (or the OS asking for reduced motion) they just stay on.
+ */
+export function twinkleTreeLights(lights: TreeLight[], time: number, still: boolean) {
+  for (const l of lights) {
+    if (still) {
+      l.view.alpha = 1
+      l.glow.alpha = 1
+      continue
+    }
+    const t = 0.5 + 0.5 * Math.sin(time * l.speed + l.phase)
+    l.view.alpha = 0.45 + 0.55 * t
+    l.glow.alpha = 0.3 + 0.7 * t * t
+  }
 }
 
 const CORK = 0xe8c08a

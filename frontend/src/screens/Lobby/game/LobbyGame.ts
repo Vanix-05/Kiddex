@@ -22,7 +22,7 @@ import { BALL_R, bump, fastForward, kick, putAwayBall, restingBall, step as step
 import { sortDepth, type DepthItem } from './depth'
 import { BALL_PX, drawBall, type BallView } from './drawBall'
 import { drawOutside, type Outside } from './drawOutside'
-import { drawFloor, drawFurniture, drawRailing, drawWalls, type Furniture, type RoomText } from './drawRoom'
+import { drawFloor, drawFurniture, drawRailing, drawWalls, twinkleTreeLights, type Furniture, type RoomText } from './drawRoom'
 import { EMOTES } from './emotes'
 import { drawParallax, type Parallax } from './parallax'
 import type { Point } from './pathfind'
@@ -1339,6 +1339,7 @@ export class LobbyGame {
     this.camera.update(dt, me.x, me.y, this.snapCamera || still)
     this.snapCamera = false
     this.parallax?.update(this.camera.x, this.camera.y, dt, still)
+    if (this.furniture) twinkleTreeLights(this.furniture.treeLights, this.time, still)
 
     if (!still) {
       this.outside?.animate(this.time, dt)
