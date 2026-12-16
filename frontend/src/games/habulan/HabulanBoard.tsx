@@ -170,6 +170,7 @@ export function HabulanBoard(props: HabulanBoardProps) {
   const look = useMemo(() => kidLook(player.look, player.avatar), [player.look, player.avatar])
   const extras = useMemo(() => lookYouExtras(player.look), [player.look])
 
+  const [touch] = useState(() => short || (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches))
   const playRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const kidRef = useRef<HTMLDivElement>(null)
@@ -461,6 +462,7 @@ export function HabulanBoard(props: HabulanBoardProps) {
   const emotion: Emotion = answered ? (pickedRight ? 'happy' : 'sad') : view.stunned ? 'surprised' : view.carrying !== null ? 'surprised' : 'calm'
   const waking = view.modes.some((m) => m === 'shoo')
   // The hint on top of the yard (shorter on phones, in the top right corner).
+  // The hint on top of the yard (shorter on phones, in the top right corner): what to do next.
   const pill = answered
     ? null
     : burst?.tone === 'bok'
@@ -468,16 +470,25 @@ export function HabulanBoard(props: HabulanBoardProps) {
         ? 'Caught! Try again!'
         : 'Caught! The egg went back. Try again!'
       : view.carrying !== null
-        ? 'Run home to the pen!'
+        ? short
+          ? 'Run home to the pen!'
+          : 'Got it! Run home to the pen!'
         : waking
           ? short
             ? 'She woke up!'
             : 'She woke up! Back off a little.'
           : !view.moved
             ? short
-              ? 'Drag to walk!'
-              : 'Arrow keys to walk. Bring home the right egg!'
-            : null
+              ? 'Drag to walk to an egg!'
+              : 'Arrow keys to walk. Walk onto an egg to grab it!'
+            : number <= 2
+              ? short
+                ? 'Walk onto an egg!'
+                : 'Walk onto the right egg to grab it!'
+              : null
+  /** Arrows: over the eggs on the first two questions (until one is picked up), over the pen while carrying one. */
+  const eggArrows = !answered && view.carrying === null && number <= 2
+  const penArrow = !answered && view.carrying !== null
 
   const penChicks = hatched ? chicks.slice(0, -1) : chicks
 
@@ -666,6 +677,14 @@ export function HabulanBoard(props: HabulanBoardProps) {
                   )}
                 </g>
               )}
+              {eggArrows &&
+                nests.map((nest, i) => (view.eggs[i] ? <Arrow key={`a${i}`} x={nest.x} y={nest.y - 34} calm={calm} /> : null))}
+              {penArrow && (
+                <>
+                  <Arrow x={PEN.x} y={PEN.y - PEN.hh - 18} calm={calm} big />
+                  <Tag x={PEN.x} y={PEN.y - PEN.hh - 96} text="Home!" tone="gold" size={tagSize} maxX={worldW} />
+                </>
+              )}
               {burst && (
                 <g key={burst.n} className={calm ? undefined : styles.pop}>
                   {burst.tone === 'bok' ? (
@@ -740,6 +759,12 @@ export function HabulanBoard(props: HabulanBoardProps) {
             })}
           </div>
 
+          {/* Phones and tablets: a joystick always shows (press it, or anywhere, and drag). */}
+          {touch && !answered && (
+            <div className={styles.stickRest} aria-hidden="true">
+              <span className={styles.knob} />
+            </div>
+          )}
           <div ref={stickRef} className={styles.stick} hidden aria-hidden="true">
             <span ref={knobRef} className={styles.knob} />
           </div>
@@ -993,6 +1018,18 @@ function Burst({ x, y, text, color = c('lata-burst') }: Point & { text: string; 
       <text x={x} y={y + 9} textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="25" fill={c('text')}>
         {text}
       </text>
+    </g>
+  )
+}
+
+/** A bouncing arrow pointing down at (x, y): where to go. */
+function Arrow({ x, y, calm, big }: Point & { calm: boolean; big?: boolean }) {
+  const s = big ? 1.4 : 1
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g className={calm ? undefined : styles.bob}>
+        <path d="M-9 -34 h18 v16 h11 L0 0 L-20 -18 h11 Z" fill={c('farm-warn')} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      </g>
     </g>
   )
 }

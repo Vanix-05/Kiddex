@@ -70,7 +70,7 @@ const SHOO_GIVE_UP = 180
 const STUN_S = 0.7
 const BUMP = 46
 /** A hen whose egg was just taken flaps for this long (s) before she runs: the kid's head start. */
-export const STARTLE_S = 1
+export const STARTLE_S = 1.2
 
 export type HenMode = 'sleep' | 'shoo' | 'chase' | 'back' | 'guard'
 
@@ -154,11 +154,11 @@ export function newYard(choices: number, closed: readonly number[] = [], questio
 }
 
 /**
- * A chasing hen's speed (share of the kid's base speed): 1.3 on question 1, up to 1.55.
+ * A chasing hen's speed (share of the kid's base speed): 0.8 on question 1, up to 1.05.
  * Faster than the kid, so late in the round a long way home (or a bale in the way) can get the kid caught unless they bought Fast tsinelas;
  * her startle (STARTLE_S) is the kid's head start.
  */
-export const henPaceFor = (question: number) => Math.min(1.55, 1.3 + 0.035 * Math.max(0, question - 1))
+export const henPaceFor = (question: number) => Math.min(1.05, 0.8 + 0.035 * Math.max(0, question - 1))
 
 /** Buddy Help mid-question: that nest is guarded now (its egg drops back if carried). */
 export function closeNest(y: Yard, index: number): Yard {

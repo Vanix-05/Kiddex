@@ -299,15 +299,15 @@ export function Habulan({ player, lesson, cards, lessonCanPlay, demo, preview, l
     : wrong
       ? 'Oh, an empty shell. Now we know!'
       : moment === 'caught'
-        ? 'Bok bok! The egg went back. Your answer is safe, try again!'
+        ? 'Bok bok! The hen took the egg back. Your answer is safe. Grab it again!'
         : moment === 'chase'
-          ? 'Run! Bring it home to the pen!'
+          ? 'You got the egg! Now run to the pen at the bottom left before the hen catches you!'
           : moment === 'woke'
-            ? 'Shh… tiptoe! Walk slowly near the hens.'
+            ? 'Shh! You woke a hen. Walk around her, not too close.'
             : q.removed
               ? `Psst… it is not ${LETTERS[q.choices.indexOf(q.removed)]}! I woke that hen up.`
-              : asked === 1
-                ? 'Sneak to the egg with the right answer, then bring it home!'
+              : asked <= 2
+                ? 'Walk onto the egg with the right answer to pick it up. Tiptoe past the sleeping hens!'
                 : round.help.helps > 0
                   ? 'Take your time. Tap Buddy Help if you get stuck!'
                   : 'Take your time. There is no timer.'

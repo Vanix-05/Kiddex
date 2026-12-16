@@ -100,7 +100,7 @@ describe('Habulan yard', () => {
 
   it('hens get a little faster through the round, never as fast as the kid', () => {
     expect(henPaceFor(8)).toBeGreaterThan(henPaceFor(1))
-    expect(henPaceFor(99)).toBeLessThanOrEqual(1.55)
+    expect(henPaceFor(99)).toBeLessThanOrEqual(1.05)
   })
 
   it('a longer streak hatches a rarer chick', () => {
