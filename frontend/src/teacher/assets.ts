@@ -5,12 +5,14 @@ import { TinCanIcon } from '../games/TinCanIcon'
 import { JeepIcon } from '../games/JeepIcon'
 import { TalonIcon } from '../games/TalonIcon'
 import { EggIcon } from '../games/EggIcon'
+import { DropIcon } from '../games/DropIcon'
 import type { BuddyHead, CardGameId, GameId } from './data/types'
 import gBlank from '../assets/teacher/g-blank.png'
 import gLata from '../assets/teacher/g-lata.webp'
 import gJeep from '../assets/teacher/g-jeep.webp'
 import gTalon from '../assets/teacher/g-talon.webp'
 import gHabulan from '../assets/teacher/g-habulan.webp'
+import gBasaan from '../assets/teacher/g-basaan.webp'
 import gFish from '../assets/teacher/g-fish.webp'
 import gQuiz from '../assets/teacher/g-quiz.png'
 import hAxolotl from '../assets/teacher/h_axolotl.png'
@@ -35,11 +37,11 @@ export const buddyHeads: Record<BuddyHead, string> = {
 }
 
 /** Mini game thumbnails. */
-export const gameThumbs: Record<GameId, string> = { 'quiz-show': gQuiz, 'match-up': gFish, 'fill-blank': gBlank, 'tumbang-lata': gLata, jeepney: gJeep, talon: gTalon, habulan: gHabulan }
+export const gameThumbs: Record<GameId, string> = { 'quiz-show': gQuiz, 'match-up': gFish, 'fill-blank': gBlank, 'tumbang-lata': gLata, jeepney: gJeep, talon: gTalon, habulan: gHabulan, basaan: gBasaan }
 
 /**
  * Every mini game. Quiz Show, Pamingwit and Fill the Blank are the templates the
- * questions go into; Tumbang Lata, Jeepney, Talon and Habulan play the Quiz Show questions (`uses`).
+ * questions go into; Tumbang Lata, Jeepney, Talon, Habulan and Basaan play the Quiz Show questions (`uses`).
  * 'match-up' is Pamingwit's id: it replaced the Match Up screen (Dec 2026) and makes the
  * same pair cards, so lessons, assignments and saved rounds keep working.
  * tone: each game's color (Quiz orange, Match blue, Blank green, Lata orange).
@@ -53,16 +55,17 @@ export const GAME_INFO: Record<GameId, { name: string; how: string; tag: string;
   jeepney: { name: 'Jeepney', how: 'Drive through the right answer', tag: 'Jeep', tone: 'warn', unit: 'question', units: 'questions' },
   talon: { name: 'Talon', how: 'Jump to the right answer', tag: 'Talon', tone: 'ok', unit: 'question', units: 'questions' },
   habulan: { name: 'Habulan', how: 'Bring home the right egg', tag: 'Habulan', tone: 'ok', unit: 'question', units: 'questions' },
+  basaan: { name: 'Basaan', how: 'Wash the right mud blob', tag: 'Basaan', tone: 'info', unit: 'question', units: 'questions' },
 }
 
 /** A game that makes no cards of its own: the game whose questions it plays (they share one set). */
-export const USES_CARDS_OF: Partial<Record<GameId, CardGameId>> = { 'tumbang-lata': 'quiz-show', jeepney: 'quiz-show', talon: 'quiz-show', habulan: 'quiz-show' }
+export const USES_CARDS_OF: Partial<Record<GameId, CardGameId>> = { 'tumbang-lata': 'quiz-show', jeepney: 'quiz-show', talon: 'quiz-show', habulan: 'quiz-show', basaan: 'quiz-show' }
 
 /** Every game, in the usual order: the upload picker, the Games page and every list of games. */
-export const GAME_ORDER: GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan']
+export const GAME_ORDER: GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan']
 
 /** An icon component (a Lucide icon or the tin can). */
 export type GameIconComponent = ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
 
 /** Each game's icon, for its tag and chips. */
-export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon }
+export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon }

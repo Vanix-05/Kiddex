@@ -29,7 +29,7 @@ export interface QuizQuestion {
 }
 
 /** The games that play this kind of round. */
-export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata' | 'match-up' | 'jeepney' | 'talon' | 'habulan'
+export type QuizGame = 'quiz-show' | 'fill-blank' | 'tumbang-lata' | 'match-up' | 'jeepney' | 'talon' | 'habulan' | 'basaan'
 
 export interface QuizRound {
   /** The round's id (clientRoundId), made when it starts. */

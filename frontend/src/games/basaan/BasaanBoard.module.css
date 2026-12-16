@@ -1,0 +1,448 @@
+/* Basaan: the whole screen is the plaza (GameFrame fullBoard). */
+
+.board {
+  position: relative;
+  overflow: hidden;
+  /* Aiming never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flow {
+  animation: flow 300ms linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.warnPulse {
+  animation: pulse 500ms ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    transform: scale(1.2);
+  }
+}
+
+.veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-input-bg) 62%, transparent), color-mix(in srgb, var(--color-input-bg) 38%, transparent));
+}
+
+.veil[data-side='right'] {
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-input-bg) 62%, transparent), color-mix(in srgb, var(--color-input-bg) 38%, transparent));
+}
+
+/* The question card + HUD, at the top of the window (under the top bar). */
+.topCol {
+  position: absolute;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.topCol[data-short] {
+  top: 54px;
+  gap: 5px;
+}
+
+.card {
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+  pointer-events: auto;
+}
+
+.card[data-short] {
+  padding: 5px 12px 6px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-basaan);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+/* Short windows: one line (the question only), so the plaza gets the room. */
+.card[data-short] .head {
+  display: none;
+}
+
+.card[data-short] .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: max(21px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(18px, calc(14px / var(--s)));
+}
+
+.shortNum {
+  display: none;
+}
+
+.card[data-short] .shortNum {
+  display: grid;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.chip,
+.tank {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 19px;
+  background: var(--color-input-bg);
+  font: 600 max(18px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.hud[data-short] .chip,
+.hud[data-short] .tank {
+  height: 28px;
+  padding: 0 8px;
+  font-size: max(15px, calc(14px / var(--s)));
+}
+
+.heartOn {
+  fill: var(--color-game-wrong);
+  color: var(--color-plaza-warn);
+}
+
+.heartOff {
+  fill: none;
+  color: var(--color-plaza-tile);
+}
+
+/* Compass: the whole circle around the Student; the middle window is the view. */
+.compass {
+  position: relative;
+  flex: 1;
+  max-width: 360px;
+  height: 38px;
+  margin: 0 auto;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 19px;
+  background: var(--color-input-bg);
+  overflow: hidden;
+}
+
+.hud[data-short] .compass {
+  height: 28px;
+}
+
+.window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 35%;
+  width: 30%;
+  background: var(--color-plaza-ground);
+  border-left: 2px dashed var(--color-plaza-crate-line);
+  border-right: 2px dashed var(--color-plaza-crate-line);
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-input-bg);
+  border-radius: 50%;
+  font: 700 13px/1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.dot[data-off] {
+  opacity: 0.4;
+}
+
+.hud[data-short] .dot {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+.tank {
+  position: relative;
+  width: 150px;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hud[data-short] .tank {
+  width: 96px;
+}
+
+.tankFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: var(--color-plaza-water);
+}
+
+.tankText {
+  position: relative;
+}
+
+/* Blobs off to one side. */
+.edge {
+  position: absolute;
+  top: 48%;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 3px 0 var(--color-game-shadow);
+  pointer-events: none;
+}
+
+.board[data-short] .edge {
+  top: 40%;
+  padding: 3px 6px;
+}
+
+.edgeDot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 700 15px/1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.board[data-short] .edgeDot {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.chev {
+  font: 700 30px/0.8 var(--font-display);
+  color: var(--color-text);
+}
+
+.hint {
+  position: absolute;
+  bottom: 20px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 20px;
+  background: var(--color-input-bg);
+  box-shadow: 0 3px 0 var(--color-game-shadow);
+  font: 600 max(19px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.topCol[data-short] .hint {
+  position: static;
+  align-self: center;
+  transform: none;
+  padding: 3px 12px;
+  font-size: max(14px, calc(14px / var(--s)));
+}
+
+.hint[data-tone='warn'] {
+  background: var(--color-game-wrong-bg);
+  border-color: var(--color-plaza-warn);
+}
+
+.hint[data-tone='ok'] {
+  background: var(--color-game-right-bg);
+  border-color: var(--color-game-right);
+}
+
+.splats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: wipe 1600ms ease-in forwards;
+}
+
+.splats[data-still] {
+  animation: none;
+}
+
+.splats svg {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes wipe {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Phone controls ---------- */
+
+.buttons {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* Phones: a column between the plaza and the buddy. */
+.buttons[data-short] {
+  top: 168px;
+  bottom: auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.buttons[data-short] .btn,
+.buttons[data-short] .btn[data-kind='spray'] {
+  width: max(64px, calc(48px / var(--s)));
+  height: max(64px, calc(48px / var(--s)));
+}
+
+.btn {
+  display: grid;
+  place-items: center;
+  width: max(66px, calc(48px / var(--s)));
+  height: max(66px, calc(48px / var(--s)));
+  border: 3px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-input-bg);
+  box-shadow: 0 4px 0 var(--color-game-shadow);
+  font: 700 max(15px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+  touch-action: none;
+}
+
+.btn[data-kind='spray'] {
+  width: max(82px, calc(56px / var(--s)));
+  height: max(82px, calc(56px / var(--s)));
+  background: var(--color-plaza-water-deep);
+  color: var(--color-text-on-dark);
+  font-size: max(17px, calc(14px / var(--s)));
+}
+
+.btn[data-on] {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-game-shadow);
+  outline: 4px solid var(--color-input-bg);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow,
+  .warnPulse,
+  .splats {
+    animation: none;
+  }
+}

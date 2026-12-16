@@ -196,6 +196,10 @@
   background: var(--color-game-habulan);
 }
 
+.iconBasaan {
+  background: var(--color-game-basaan);
+}
+
 .chipName {
   font: 600 max(22px, calc(15px / var(--s))) / 1 var(--font-display);
   color: var(--color-text);
@@ -263,6 +267,11 @@
 .strip {
   position: absolute;
   z-index: 1;
+}
+
+.board[data-full] {
+  /* Under the top bar, the buddy and Buddy Help (they come later in the page). */
+  z-index: 0;
 }
 
 .strip:empty {

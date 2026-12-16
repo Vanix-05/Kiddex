@@ -11,6 +11,7 @@ import { FishIcon } from './FishIcon'
 import { TinCanIcon } from './TinCanIcon'
 import { JeepIcon } from './JeepIcon'
 import { TalonIcon } from './TalonIcon'
+import { DropIcon } from './DropIcon'
 import { EggIcon } from './EggIcon'
 import type { GameId, Player } from './types'
 import { slotsFor, type StageFit } from './useStage'
@@ -92,16 +93,22 @@ export interface GameFrameProps {
    * column in place of the speech bubble.
    */
   fillBoard?: boolean
+  /**
+   * Play: the game is the whole screen (Basaan, first person). The board is
+   * drawn under everything else; the top bar, the buddy, Buddy Help and the
+   * feedback card float on it (the card where fillBoard puts it). The kid leaves its spot.
+   */
+  fullBoard?: boolean
 }
 
 /**
  * The game's icon square: Quiz Show a mic (purple), Pamingwit ('match-up') a fish (lagoon blue),
  * Fill the Blank a pencil (green), Tumbang Lata a tin can (orange), Jeepney a jeepney (red),
- * Talon a bamboo leaf (green), Habulan an egg (mustard).
+ * Talon a bamboo leaf (green), Habulan an egg (mustard), Basaan a water drop (fiesta pink).
  */
 export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
   const look =
-    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : game === 'habulan' ? styles.iconHabulan : styles.iconQuiz
+    game === 'match-up' ? styles.iconFish : game === 'fill-blank' ? styles.iconBlank : game === 'tumbang-lata' ? styles.iconLata : game === 'jeepney' ? styles.iconJeep : game === 'talon' ? styles.iconTalon : game === 'habulan' ? styles.iconHabulan : game === 'basaan' ? styles.iconBasaan : styles.iconQuiz
   return (
     <span className={`${styles.icon} ${look}`} aria-hidden="true">
       {game === 'match-up' ? (
@@ -114,6 +121,8 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
         <TalonIcon size={size} />
       ) : game === 'habulan' ? (
         <EggIcon size={size} />
+      ) : game === 'basaan' ? (
+        <DropIcon size={size} />
       ) : game === 'tumbang-lata' ? (
         <TinCanIcon size={size} />
       ) : (
@@ -149,8 +158,9 @@ export function GameFrame(props: GameFrameProps) {
   const surpriseTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(surpriseTimer.current), [])
   const slots = slotsFor(stage)
-  const fill = mode === 'play' && !!props.fillBoard
-  const boardSlot = fill ? slots.fill : tallBoard ? slots.tall : slots.board
+  const full = mode === 'play' && !!props.fullBoard
+  const fill = (mode === 'play' && !!props.fillBoard) || full
+  const boardSlot = full ? { x: 0, y: 0, w: stage.w, h: stage.h } : fill ? slots.fill : tallBoard ? slots.tall : slots.board
   const stripSlot = fill ? slots.fillStrip : slots.strip
 
   // A game that moves on its own stops while Pause is open.
@@ -215,6 +225,11 @@ export function GameFrame(props: GameFrameProps) {
       {confetti != null && !calm && <Confetti key={confetti} />}
 
       <div className={styles.stage} style={stageStyle} inert={paused || undefined}>
+        {full && (
+          <main className={styles.board} data-full style={slot(boardSlot)}>
+            {board}
+          </main>
+        )}
         {spotlight && <div className={styles.spotlight} aria-hidden="true" />}
 
         <header className={styles.top}>
@@ -246,9 +261,11 @@ export function GameFrame(props: GameFrameProps) {
           <div className={styles.progress}>{progress}</div>
         </header>
 
-        <main className={styles.board} style={slot(boardSlot)}>
-          {board}
-        </main>
+        {!full && (
+          <main className={styles.board} style={slot(boardSlot)}>
+            {board}
+          </main>
+        )}
 
         <div className={styles.strip} style={slot(stripSlot)} data-compact={fill || undefined} role="status" aria-live="polite">
           {strip}
@@ -273,7 +290,7 @@ export function GameFrame(props: GameFrameProps) {
           lean={calm ? 0 : lean}
           kidLine={stage.short ? undefined : kidLine}
           buddyAway={mode === 'play' && !!props.buddyInBoard}
-          kidAway={mode === 'play' && (!!props.kidInBoard || (fill && !stage.short))}
+          kidAway={mode === 'play' && (!!props.kidInBoard || full || (fill && !stage.short))}
           onBuddy={help && !help.disabled ? triggerHelp : undefined}
         />
 

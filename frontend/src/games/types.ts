@@ -5,7 +5,7 @@ import type { Avatar } from '../setup/avatar'
 import type { Look } from '../setup/customizeData'
 import type { BuddyId } from '../setup/quizData'
 
-/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan'. */
+/** The mini games, named like the Teacher side: 'quiz-show' | 'match-up' | 'fill-blank' | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan' | 'basaan'. */
 export type { GameId }
 
 export type Level = QuestionCard['level']
@@ -84,6 +84,9 @@ export type DemoState =
   | 'charge'
   // Tumbang Lata: the tsinelas missed every can.
   | 'whiff'
+  // Basaan: ducked behind the cart; a mud splat on the screen.
+  | 'duck'
+  | 'splat'
   // Buddy Help: Quiz Show with a help ready, just used, just earned, or none left; Match Up with a help used.
   | 'help-ready'
   | 'help-used'
@@ -100,6 +103,8 @@ export const DEMO_STATES: readonly DemoState[] = [
   'miss',
   'charge',
   'whiff',
+  'duck',
+  'splat',
   'help-ready',
   'help-used',
   'help-earned',

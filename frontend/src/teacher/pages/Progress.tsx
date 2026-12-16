@@ -6,6 +6,7 @@ import { TinCanIcon } from '../../games/TinCanIcon'
 import { JeepIcon } from '../../games/JeepIcon'
 import { TalonIcon } from '../../games/TalonIcon'
 import { EggIcon } from '../../games/EggIcon'
+import { DropIcon } from '../../games/DropIcon'
 import { paths } from '../../routes/paths'
 import { errorMessage } from '../api/client'
 import type { BandCounts, ProgressPack, SectionProgress } from '../api/sectionsApi'
@@ -38,7 +39,7 @@ import { StarBoardLeft, StarBoardRight } from './StarBoard'
 /** School ID chips shown on a pack before "+N more". */
 const CHIPS_SHOWN = 8
 
-const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon }
+const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon }
 
 const NOTHING_YET = 'Nothing here yet. It fills in as your students play.'
 
