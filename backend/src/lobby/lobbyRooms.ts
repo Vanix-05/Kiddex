@@ -12,7 +12,7 @@ export const ROOM_D = 15;
 /** The chairs a kid can sit on (frontend room.ts SEATS: 6 desk groups x 2 chairs). */
 export const SEAT_COUNT = 12;
 /** The 5 emote buttons (frontend/src/screens/Lobby/game/emotes.ts). Kids can't type: only these. */
-export const EMOTE_COUNT = 5;
+export const EMOTE_COUNT = 19;
 /** At most this many position updates a second per Student (the page sends about 6). */
 export const MAX_MOVES_PER_SECOND = 15;
 /** At least this long between two emotes from the same Student. */

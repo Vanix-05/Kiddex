@@ -19,7 +19,7 @@ check("spot: a chair number is kept", readSpot({ x: 5, y: 6, seat: 11 })?.seat =
 check("spot: chair 12 does not exist", readSpot({ x: 5, y: 6, seat: 12 }) === null);
 check("spot: outside the room is refused", readSpot({ x: -1, y: 6 }) === null && readSpot({ x: ROOM_W + 1, y: 6 }) === null && readSpot({ x: 3, y: ROOM_D }) === null);
 check("spot: text or NaN is refused", readSpot({ x: "5", y: 6 }) === null && readSpot({ x: NaN, y: 6 }) === null && readSpot("hi") === null && readSpot(null) === null);
-check("emote: 0..4 only", readEmote(0) === 0 && readEmote(4) === 4 && readEmote(5) === null && readEmote(1.5) === null && readEmote("Good job!") === null);
+check("emote: 0..18 only", readEmote(0) === 0 && readEmote(18) === 18 && readEmote(19) === null && readEmote(1.5) === null && readEmote("Good job!") === null);
 
 // ---------- Rooms are per section ----------
 {

@@ -1220,3 +1220,59 @@
     height: 46px;
   }
 }
+
+/* ---------- The emote bar's words (💬): a row of chips just above the bar ---------- */
+.trayLine {
+  width: 3px;
+  height: 28px;
+  margin: 0 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-card-border) 30%, transparent);
+}
+
+.wordsBtn {
+  background: var(--color-tint-peach);
+}
+
+.wordsBtnOn {
+  background: var(--color-button-bg);
+}
+
+.wordsX {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.words {
+  position: absolute;
+  right: -3px;
+  bottom: calc(100% + 12px);
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--color-card-bg);
+  border: 3px solid var(--color-card-border);
+  border-radius: 30px;
+  box-shadow: 0 5px 0 var(--color-lobby-shadow);
+  animation: pop 0.2s ease-out;
+}
+
+/* The little tail pointing down at 💬. */
+.words::after {
+  content: '';
+  position: absolute;
+  right: 22px;
+  bottom: -11px;
+  width: 16px;
+  height: 16px;
+  background: var(--color-card-bg);
+  border-right: 3px solid var(--color-card-border);
+  border-bottom: 3px solid var(--color-card-border);
+  rotate: 45deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .words {
+    animation: none;
+  }
+}

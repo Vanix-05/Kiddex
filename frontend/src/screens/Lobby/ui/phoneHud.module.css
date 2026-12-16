@@ -378,22 +378,38 @@
   color: var(--color-text);
 }
 
-/* The 5 emotes slide out to the left of the 😊 button. */
+/* The 😊 button opens the emojis (6 + 5) and the words to its left. */
 .tray {
   position: absolute;
   right: calc(100% + 8px);
-  top: 50%;
-  translate: 0 -50%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
+  /* Its bottom lines up with All games, so it fits the short sideways screen. */
+  bottom: -64px;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  width: 316px;
+  padding: 8px;
   background: var(--color-card-bg);
   border: 3px solid var(--color-card-border);
-  border-radius: 28px;
+  border-radius: 22px;
   box-shadow: 0 4px 0 var(--color-lobby-shadow);
-  transform-origin: 100% 50%;
-  animation: slide 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+  animation: drop 0.18s ease-out;
+  transform-origin: right bottom;
+}
+
+.emoGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  justify-content: space-between;
+  row-gap: 6px;
+}
+
+.wordList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px dashed color-mix(in srgb, var(--color-card-border) 35%, transparent);
 }
 
 .emo,

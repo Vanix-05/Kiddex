@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMOTES } from '../game/emotes'
+import { EMOJI_EMOTES, EMOTE_KEYS, EMOTES, WORD_EMOTES } from '../game/emotes'
 import { SEATS } from '../game/room'
 import { ballOf, ballSwitchProblem, classmateOf, cleanMessage, MESSAGE_MAX, messageLength, messageOk, noteOf, sendProblem, spotOf, teacherOf, type LivePlayer } from './liveLobby'
 
@@ -57,9 +57,17 @@ describe('live Lobby', () => {
   })
 
   // backend/src/lobby/lobbyRooms.ts keeps copies of these numbers: change both together.
-  it('matches the backend copies (SEAT_COUNT 12, EMOTE_COUNT 5)', () => {
+  it('matches the backend copies (SEAT_COUNT 12, EMOTE_COUNT 19)', () => {
     expect(SEATS.length).toBe(12)
-    expect(EMOTES.length).toBe(5)
+    expect(EMOTES.length).toBe(19)
+  })
+
+  it('has 11 emoji buttons (keys 1-0 for the first 10), 7 words, and the Wave that classmates still see', () => {
+    expect(EMOJI_EMOTES).toHaveLength(11)
+    expect(WORD_EMOTES).toHaveLength(7)
+    expect(EMOTE_KEYS).toHaveLength(10)
+    expect(EMOTES.findIndex((e) => e.text === '👋')).toBeGreaterThanOrEqual(0)
+    expect(new Set(EMOTES.map((e) => e.text)).size).toBe(EMOTES.length)
   })
 })
 

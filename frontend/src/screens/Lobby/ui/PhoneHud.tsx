@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { FluentEmoji } from '../../../components/FluentEmoji/FluentEmoji'
 import type { Mission, StudentProgress } from '../lobbyData'
-import { EMOTES } from '../game/emotes'
+import { EMOJI_EMOTES, WORD_EMOTES } from '../game/emotes'
 import { LobbyIcon } from './icons'
 import styles from './phoneHud.module.css'
 
@@ -121,20 +121,37 @@ export function PhoneHud({
         <div className={styles.row} ref={emoteRef}>
           {emotesOpen && (
             <div className={styles.tray} role="toolbar" aria-label="Emotes">
-              {EMOTES.map((emote) => (
-                <button
-                  key={emote.text}
-                  type="button"
-                  className={emote.emoji ? styles.emo : styles.phrase}
-                  aria-label={emote.emoji ? emote.label : undefined}
-                  onClick={() => {
-                    onEmote(emote.text, emote.emoji)
-                    setEmotesOpen(false)
-                  }}
-                >
-                  {emote.emoji ? <FluentEmoji emoji={emote.text} size="1.15em" /> : emote.text}
-                </button>
-              ))}
+              <div className={styles.emoGrid}>
+                {EMOJI_EMOTES.map((emote) => (
+                  <button
+                    key={emote.text}
+                    type="button"
+                    className={styles.emo}
+                    aria-label={emote.label}
+                    onClick={() => {
+                      onEmote(emote.text, true)
+                      setEmotesOpen(false)
+                    }}
+                  >
+                    <FluentEmoji emoji={emote.text} size="1.15em" />
+                  </button>
+                ))}
+              </div>
+              <div className={styles.wordList}>
+                {WORD_EMOTES.map((word) => (
+                  <button
+                    key={word.text}
+                    type="button"
+                    className={styles.phrase}
+                    onClick={() => {
+                      onEmote(word.text, false)
+                      setEmotesOpen(false)
+                    }}
+                  >
+                    {word.text}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <button

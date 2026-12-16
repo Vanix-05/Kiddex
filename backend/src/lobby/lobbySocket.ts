@@ -12,7 +12,7 @@
 //     Students still can't type: they only have the 5 emote buttons.
 //
 // Page -> server:  "move"  { x, y, seat }   (floor units; seat = chair number or null)
-//                  "emote" n                (one of the 5 emote buttons, 0..4; never typed text)
+//                  "emote" n                (one of the 19 emotes, 0..18: 11 emojis, 7 words, the Wave; never typed text)
 //                  "ollie" { x, y, desk }   (the Teacher only: where Ollie is; desk = sitting on it)
 //                  "say" text, ack          (the Teacher only: Ollie's speech bubble, 1..80 characters)
 //                  "pin" text, ack          (the Teacher only: pin a note, replacing the old one)

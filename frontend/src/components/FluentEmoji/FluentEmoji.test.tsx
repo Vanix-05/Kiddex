@@ -12,9 +12,9 @@ import { ITEMS, TABS } from '../../setup/customizeData'
 import { skillRows } from '../../setup/petData'
 
 describe('FluentEmoji registry & rendering', () => {
-  it('binds all 35 Fluent Emoji assets cleanly', () => {
+  it('binds all 47 Fluent Emoji assets cleanly', () => {
     const names = Object.keys(FLUENT_EMOJI_ART) as FluentEmojiName[]
-    expect(names).toHaveLength(35)
+    expect(names).toHaveLength(47)
     for (const name of names) {
       const entry = FLUENT_EMOJI_ART[name]
       expect(entry.url).toMatch(/(?:\.(?:png|webp)(\?.*)?$|^data:image\/(?:png|webp))/)

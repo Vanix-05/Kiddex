@@ -1092,7 +1092,8 @@ export class LobbyGame {
       this.runAction()
       return
     }
-    const emote = EMOTES['12345'.indexOf(key)]
+    // Keys 1-9 and 0: the first 10 emoji buttons (EMOJI_EMOTES, EMOTE_KEYS in emotes.ts).
+    const emote = EMOTES.filter((e) => e.emoji && e.inBar !== false)['1234567890'.indexOf(key)]
     if (key.length === 1 && emote && !this.viewer) this.emote(emote.text, emote.emoji)
   }
 

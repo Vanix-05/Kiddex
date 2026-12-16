@@ -49,7 +49,7 @@ export function HowToPlayCard({ buddyName, island, onClose }: { buddyName: strin
         ],
         ['Click a classmate', 'See their Buddy card, wave, walk together'],
         [`Click ${buddyName}`, 'Give your buddy some love'],
-        [<Keys keys="1 2 3 4 5" />, 'Send an emote'],
+        [<><Keys keys="1" /> to <Keys keys="0" /></>, 'Send an emote'],
         [<Keys keys="C" />, 'Turn the camera. More in Settings (the gear)'],
       ]
   return (

@@ -33,6 +33,18 @@ import tShirt from '../../assets/fluent-emoji/t-shirt.png'
 import ticket from '../../assets/fluent-emoji/ticket.png'
 import warning from '../../assets/fluent-emoji/warning.png'
 import wavingHand from '../../assets/fluent-emoji/waving_hand.png'
+import foldedHands from '../../assets/fluent-emoji/folded_hands.png'
+import loudlyCrying from '../../assets/fluent-emoji/loudly_crying_face.png'
+import flexedBiceps from '../../assets/fluent-emoji/flexed_biceps.png'
+import dottedLineFace from '../../assets/fluent-emoji/dotted_line_face.png'
+import zanyFace from '../../assets/fluent-emoji/zany_face.png'
+import screamingFace from '../../assets/fluent-emoji/face_screaming_in_fear.png'
+import meltingFace from '../../assets/fluent-emoji/melting_face.png'
+import heartHands from '../../assets/fluent-emoji/heart_hands.png'
+import middleFinger from '../../assets/fluent-emoji/middle_finger.png'
+import speakingHead from '../../assets/fluent-emoji/speaking_head.png'
+import ninja from '../../assets/fluent-emoji/ninja.png'
+import speechBalloon from '../../assets/fluent-emoji/speech_balloon.png'
 
 export type FluentEmojiName =
   | 'artistPalette'
@@ -70,6 +82,18 @@ export type FluentEmojiName =
   | 'ticket'
   | 'warning'
   | 'wavingHand'
+  | 'foldedHands'
+  | 'loudlyCrying'
+  | 'flexedBiceps'
+  | 'dottedLineFace'
+  | 'zanyFace'
+  | 'screamingFace'
+  | 'meltingFace'
+  | 'heartHands'
+  | 'middleFinger'
+  | 'speakingHead'
+  | 'ninja'
+  | 'speechBalloon'
 
 export interface FluentEmojiEntry {
   url: string
@@ -113,6 +137,18 @@ export const FLUENT_EMOJI_ART: Record<FluentEmojiName, FluentEmojiEntry> = {
   ticket: { url: ticket, label: 'Ticket' },
   warning: { url: warning, label: 'Warning' },
   wavingHand: { url: wavingHand, label: 'Wave' },
+  foldedHands: { url: foldedHands, label: 'Please' },
+  loudlyCrying: { url: loudlyCrying, label: 'Huhu' },
+  flexedBiceps: { url: flexedBiceps, label: 'Strong' },
+  dottedLineFace: { url: dottedLineFace, label: 'Invisible' },
+  zanyFace: { url: zanyFace, label: 'Silly' },
+  screamingFace: { url: screamingFace, label: 'Scared' },
+  meltingFace: { url: meltingFace, label: 'Melting' },
+  heartHands: { url: heartHands, label: 'Heart hands' },
+  middleFinger: { url: middleFinger, label: 'Middle finger' },
+  speakingHead: { url: speakingHead, label: 'Shout' },
+  ninja: { url: ninja, label: 'Ninja' },
+  speechBalloon: { url: speechBalloon, label: 'Words' },
 }
 
 /** Maps standard Unicode emoji tokens (including live-lobby wire payloads) to Fluent Emoji names. */
@@ -155,6 +191,19 @@ export const EMOJI_CHAR_TO_NAME: Record<string, FluentEmojiName> = {
   '⚠️': 'warning',
   '⚠': 'warning',
   '👋': 'wavingHand',
+  '🙏': 'foldedHands',
+  '😭': 'loudlyCrying',
+  '💪': 'flexedBiceps',
+  '🫥': 'dottedLineFace',
+  '🤪': 'zanyFace',
+  '😱': 'screamingFace',
+  '🫠': 'meltingFace',
+  '🫶': 'heartHands',
+  '🖕': 'middleFinger',
+  '🗣️': 'speakingHead',
+  '🗣': 'speakingHead',
+  '🥷': 'ninja',
+  '💬': 'speechBalloon',
 }
 
 export type FluentEmojiKey = FluentEmojiName | string
