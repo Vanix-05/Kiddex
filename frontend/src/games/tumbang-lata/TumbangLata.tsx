@@ -296,6 +296,7 @@ export function TumbangLata({ player, lesson, cards, lessonCanPlay, demo, previe
       mode="play"
       onPause={setPaused}
       fullBoard
+      shortGameCorner
       progress={<ProgressPill label={`Question ${asked} of ${round.total}`} dots={dots} />}
       spotlight={false}
       confetti={right ? confetti : null}

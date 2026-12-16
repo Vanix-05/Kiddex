@@ -585,6 +585,10 @@
   border-radius: 15px;
 }
 
+.root[data-short] .help.helpUp {
+  top: 62px;
+}
+
 .root[data-short] .helpPaw {
   width: 36px;
   height: 36px;

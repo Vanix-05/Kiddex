@@ -96,14 +96,21 @@ interface Camera {
   oy: number
 }
 
+/** Phone: the slingshot sits this far in from the left edge (its pull needs room). */
+const SHORT_LEFT = 120
+/** Phone: the feedback card's left edge (it shows over the right end of the range). */
+const SHORT_CARD_X = 628
+
 function cameraOf(w: number, h: number, short: boolean): Camera {
-  // World x 20..1540 (slingshot to the last tower), zoomed out to fit.
+  // World x 20..1540 (slingshot to the last tower), zoomed out to fit. On a
+  // phone the range runs to the right edge (the buddy's corner) and starts
+  // well in from the left, so a finger on the slingshot has room to pull back.
   const x0 = short ? 20 : 40
-  const x1 = short ? 1540 : 1530
-  const left = short ? 10 : 340
-  const right = short ? 618 : w - 30
-  const ground = short ? h - 26 : h - 46
-  const s = Math.min(short ? 1 : 0.8, (right - left) / (x1 - x0))
+  const x1 = short ? 1580 : 1530
+  const left = short ? SHORT_LEFT : 340
+  const right = short ? w - 12 : w - 30
+  const ground = short ? h - 16 : h - 46
+  const s = Math.min(short ? 0.44 : 0.8, (right - left) / (x1 - x0))
   const ox = left + (right - left - (x1 - x0) * s) / 2 - x0 * s
   return { s, ox, oy: ground - GROUND_Y * s }
 }
@@ -689,7 +696,12 @@ export function TiradorBoard({
   const s = cam.s
   const towerTopScreen = (t: number) => toScreen(cam, { x: TOWER_X[t], y: range.signRest[t].y })
   const edge = short ? 60 : 130
-  const tagX = (x: number) => Math.max((short ? 10 : 340) + edge, Math.min((short ? 618 : w - 30) - edge, x))
+  const tagX = (x: number) => Math.max((short ? 10 : 340) + edge, Math.min((short ? w - 12 : w - 30) - edge, x))
+  // A tag over a sign, or (phone, towers under the feedback card) under it.
+  const tagY = (t: number, above: number, under: number) => {
+    const at = towerTopScreen(t)
+    return short && at.x > SHORT_CARD_X - 40 ? at.y + under : at.y - above
+  }
   const nextKinds = [0, 1, 2].map((k) => BIRD_ORDER[(birdIndex + k) % BIRD_ORDER.length])
   const hint = answered
     ? null
@@ -802,11 +814,11 @@ export function TiradorBoard({
       {/* labels over the range */}
       {answered && pickedIndex >= 0 && pickedIndex === rightIndex && (
         <>
-          <span className={styles.tag} data-tone="burst" data-short={short || undefined} style={{ left: tagX(towerTopScreen(pickedIndex).x), top: towerTopScreen(pickedIndex).y - (short ? 70 : 130) }}>
+          <span className={styles.tag} data-tone="burst" data-short={short || undefined} style={{ left: tagX(towerTopScreen(pickedIndex).x), top: short ? tagY(pickedIndex, 70, 30) : towerTopScreen(pickedIndex).y - 130 }}>
             Tumba!
           </span>
           {gained > 0 && (
-            <span className={styles.tag} data-tone="gold" data-short={short || undefined} style={{ left: tagX(towerTopScreen(pickedIndex).x), top: towerTopScreen(pickedIndex).y - (short ? 34 : 60) }}>
+            <span className={styles.tag} data-tone="gold" data-short={short || undefined} style={{ left: tagX(towerTopScreen(pickedIndex).x), top: short ? tagY(pickedIndex, 34, 58) : towerTopScreen(pickedIndex).y - 60 }}>
               +{gained} points
             </span>
           )}
@@ -818,7 +830,7 @@ export function TiradorBoard({
             Not this one
           </span>
           {rightIndex >= 0 && (
-            <span className={styles.tag} data-tone="right" data-short={short || undefined} style={{ left: tagX(towerTopScreen(rightIndex).x), top: towerTopScreen(rightIndex).y - (short ? 72 : 122) }}>
+            <span className={styles.tag} data-tone="right" data-short={short || undefined} style={{ left: tagX(towerTopScreen(rightIndex).x), top: short ? tagY(rightIndex, 72, 30) : towerTopScreen(rightIndex).y - 122 }}>
               Right answer
             </span>
           )}

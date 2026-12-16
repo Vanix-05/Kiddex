@@ -101,6 +101,12 @@ export interface GameFrameProps {
    * feedback card float on it (the card where fillBoard puts it). The kid leaves its spot.
    */
   fullBoard?: boolean
+  /**
+   * Short windows: the game also takes the buddy's corner (Tirador). The buddy
+   * figure leaves, Buddy Help moves up under the progress pill, and it steps
+   * aside while the feedback card shows there.
+   */
+  shortGameCorner?: boolean
 }
 
 /**
@@ -169,6 +175,7 @@ export function GameFrame(props: GameFrameProps) {
   const fill = (mode === 'play' && !!props.fillBoard) || full
   const boardSlot = full ? { x: 0, y: 0, w: stage.w, h: stage.h } : fill ? slots.fill : tallBoard ? slots.tall : slots.board
   const stripSlot = fill ? slots.fillStrip : slots.strip
+  const corner = mode === 'play' && stage.short && !!props.shortGameCorner
 
   // A game that moves on its own stops while Pause is open.
   const onPauseRef = useRef(props.onPause)
@@ -296,12 +303,12 @@ export function GameFrame(props: GameFrameProps) {
           jump={calm ? undefined : jump}
           lean={calm ? 0 : lean}
           kidLine={stage.short ? undefined : kidLine}
-          buddyAway={mode === 'play' && !!props.buddyInBoard}
+          buddyAway={mode === 'play' && (!!props.buddyInBoard || corner)}
           kidAway={mode === 'play' && (!!props.kidInBoard || full || (fill && !stage.short))}
           onBuddy={help && !help.disabled ? triggerHelp : undefined}
         />
 
-        {help && <BuddyHelpButton help={help} buddyName={player.buddyName} calm={calm} onUse={triggerHelp} />}
+        {help && !(corner && strip) && <BuddyHelpButton help={help} buddyName={player.buddyName} calm={calm} up={corner} onUse={triggerHelp} />}
       </div>
 
       {paused && (
@@ -388,12 +395,12 @@ function Characters({
 }
 
 /** Bottom left: Buddy Help, with the helps held and the streak toward the next one. */
-function BuddyHelpButton({ help, buddyName, calm, onUse }: { help: BuddyHelpProps; buddyName: string; calm: boolean; onUse: () => void }) {
+function BuddyHelpButton({ help, buddyName, calm, up, onUse }: { help: BuddyHelpProps; buddyName: string; calm: boolean; up?: boolean; onUse: () => void }) {
   const glowClass = help.glow && !calm ? (help.glow % 2 ? styles.helpGlowA : styles.helpGlowB) : ''
   return (
     <button
       type="button"
-      className={`${styles.help} ${help.disabled ? styles.helpOff : ''} ${glowClass}`}
+      className={`${styles.help} ${up ? styles.helpUp : ''} ${help.disabled ? styles.helpOff : ''} ${glowClass}`}
       disabled={help.disabled}
       onClick={onUse}
       aria-label={`Buddy Help: ${buddyName} gives a hint. ${help.count} ${help.count === 1 ? 'help' : 'helps'} left. ${help.line.replace(/[.!]$/, '')}. Key H.`}
