@@ -30,7 +30,7 @@ import { StarShopCard } from './ui/StarShopCard'
 import { Toast } from './ui/Toast'
 import { useLobbyCast, type LobbyStudent } from './useLobbyCast'
 import type { LiveWho } from './live/liveLobby'
-import { useLiveClassmates } from './live/useLiveClassmates'
+import { useLiveClassmates, type LiveClassmate } from './live/useLiveClassmates'
 import { useLobbySettings } from './useLobbySettings'
 import { ViewerHud } from './ui/ViewerHud'
 import { PinnedNote, SayBubble, TalkButton, TalkPanel } from './ui/Announce'
@@ -130,6 +130,7 @@ export function MainLobby({
   sampleStats,
   sampleBoard,
   sampleBallOn,
+  sampleMate,
 }: {
   /** The logged-in Student and their buddy (not in the Teacher's view). */
   student?: LobbyStudent
@@ -174,6 +175,8 @@ export function MainLobby({
   sampleBoard?: StarBoard
   /** The dev Lobby's Teacher switch for the sipa ball (a section's comes from the live Lobby). */
   sampleBallOn?: boolean
+  /** The dev Lobby's sample classmate: their Buddy card opens by itself ('loading' while their pictures draw). */
+  sampleMate?: LiveClassmate | 'loading'
 }) {
   const { mission, ollieLines } = data
   const initialBallOn = sampleBallOn ?? true
@@ -188,6 +191,7 @@ export function MainLobby({
     if (startIn === 'stars') return { type: 'stars' }
     if (startIn === 'dressUp' && student && !viewer) return { type: 'myRoom', dressUp: true }
     if (startIn === 'sparky' && student && !viewer) return { type: 'myRoom', sparky: true }
+    if (sampleMate) return { type: 'buddy', id: 'sample-mate' }
     return viewer || howToSeen() ? null : { type: 'howto' }
   })
   // While My Room is open, the classroom keeps the look it was drawn with: a new
@@ -244,7 +248,7 @@ export function MainLobby({
   }, [game])
 
   // Their Buddy card closes when the classmate leaves.
-  if (card?.type === 'buddy' && !classmates.some((c) => c.id === card.id)) setCard(null)
+  if (card?.type === 'buddy' && !sampleMate && !classmates.some((c) => c.id === card.id)) setCard(null)
 
   // The same Student opened the Lobby in another tab: classmates show there now.
   const [shownStatus, setShownStatus] = useState(liveStatus)
@@ -431,7 +435,10 @@ export function MainLobby({
   const nextMissionGame = missionGames.find((g) => !mission.done.includes(g)) ?? missionGames[0]
   const startMission = () =>
     mission.state === 'none' || !nextMissionGame ? allGames(null) : onPlay ? onPlay(nextMissionGame, 'mission') : soon('mission')
-  const buddyCardOf = card?.type === 'buddy' ? classmates.find((c) => c.id === card.id) : undefined
+  const buddyCardOf =
+    card?.type === 'buddy'
+      ? (classmates.find((c) => c.id === card.id) ?? (typeof sampleMate === 'object' && sampleMate.id === card.id ? sampleMate : undefined))
+      : undefined
   const failed = castFailed || gameFailed
 
   // Tell whoever is covering the Lobby (the loading video) that it can go.

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { followerPicture, kidPicture } from '../Lobby/useLobbyCast'
+import type { LiveClassmate } from '../Lobby/live/useLiveClassmates'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MainLobby } from '../Lobby/MainLobby'
 import { SAMPLE_PROGRESS, sampleMission } from '../../games/dev/sampleCards'
@@ -40,8 +42,44 @@ const PRESETS: Record<string, LobbyStudent> = {
  * sticker in My Room's Stats. &hc: the Health Center is finished (its Dress Up items unlock). &shown: the Student shows their name in the Lobby (My Room's
  * switch changes it on this page only). ?teacher shows the Teacher's view-only visit.
  */
+/** &mate=full|few|none: a sample classmate's Buddy card opens by itself (what they earned). */
+const MATE_EARNED: Record<string, { badges: string[]; stickers: string[] }> = {
+  full: {
+    badges: ['health', 'space'],
+    stickers: ['first-game', 'tried-them-all', 'games-25', 'streak-3', 'streak-7', 'right-50', 'right-250', 'first-3-stars', 'on-my-own', 'perfect-round', 'topic-master'],
+  },
+  few: { badges: [], stickers: ['first-game', 'streak-3'] },
+  badge: { badges: ['health'], stickers: ['first-game', 'tried-them-all', 'streak-3', 'right-50', 'on-my-own'] },
+  none: { badges: [], stickers: [] },
+}
+
+function useSampleMate(kind: string | null): LiveClassmate | 'loading' | undefined {
+  const [mate, setMate] = useState<LiveClassmate | undefined>()
+  useEffect(() => {
+    if (!kind || !MATE_EARNED[kind]) return
+    const look: Look = { skin: 'skin3', hair: 'brown', shirt: 'red', hairStyle: 'spiky', buddyColor: 'original' }
+    Promise.all([kidPicture('boy', look), followerPicture('otter', look)]).then(([kid, buddy]) =>
+      setMate({
+        id: 'sample-mate',
+        name: 'Miguel',
+        avatar: 'boy',
+        look,
+        buddy: 'otter',
+        buddyName: 'Otter',
+        level: 4,
+        ...MATE_EARNED[kind],
+        kidUrl: kid.url,
+        buddyUrl: buddy.url,
+      }),
+    )
+  }, [kind])
+  if (!kind || !MATE_EARNED[kind]) return undefined
+  return mate ?? 'loading'
+}
+
 export function DevLobbyScreen() {
   const [params] = useSearchParams()
+  const sampleMate = useSampleMate(params.get('mate'))
   // &done (old link): the same as ?mission=done. &ballOff: the Teacher put the sipa ball away.
   const sample = lobbyDataFrom(
     lobbyProgress(SAMPLE_PROGRESS),
@@ -98,6 +136,7 @@ export function DevLobbyScreen() {
       sampleStats={sampleStats(params.has('allStickers'))}
       sampleBoard={sampleBoard(board ?? 'week')}
       sampleBallOn={!params.has('ballOff')}
+      sampleMate={sampleMate}
     />
   )
 }

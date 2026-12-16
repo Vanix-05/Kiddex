@@ -30,6 +30,10 @@ export interface Classmate {
   buddyName: string
   /** Their real level (from their XP). */
   level: number
+  /** Island building badges they earned (Student.badges, e.g. 'health'), in the order they got them. */
+  badges: string[]
+  /** My Room Stats stickers they earned (Student.stickers ids), in Stats page order. */
+  stickers: string[]
 }
 
 /** Today's mission: the assignment the Lobby puts first (from GET /api/student/games). */

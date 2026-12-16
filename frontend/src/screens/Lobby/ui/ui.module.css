@@ -1039,3 +1039,184 @@
     background: var(--color-input-bg);
   }
 }
+
+/* ---------- A classmate's Buddy card with what they earned ----------
+   Two columns: the kid + buddy, name and Wave on the left; their island
+   badges and stickers on the right (only earned ones, no empty rows). */
+.card:has(.mateWide) {
+  width: min(760px, 100%);
+  padding: 22px 26px;
+}
+
+.mateWide {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  align-items: center;
+  gap: 22px;
+}
+
+.mateWide .duo {
+  margin: 4px 0 6px;
+}
+
+.mateWide .cardTitle {
+  padding: 0;
+}
+
+.mateEarned {
+  display: grid;
+  gap: 12px;
+  /* Clear of the close button. */
+  padding-top: 26px;
+}
+
+.shelf {
+  padding: 10px 14px 12px;
+  text-align: left;
+  border: 3px solid var(--color-card-border);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-card-border) 22%, transparent);
+}
+
+.shelfBadges {
+  background: linear-gradient(180deg, #fff3d4, #ffe9b8);
+}
+
+.shelfStickers {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--color-card-border) 12%, transparent) 1.2px, transparent 1.6px) 0 0 / 14px 14px,
+    var(--color-tint-peach);
+}
+
+.shelfTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.shelfTitle span {
+  padding: 3px 9px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  background: var(--color-input-bg);
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+}
+
+.shelfRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.card .medalBtn,
+.card .stickerBtn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 14px;
+  transition: transform 0.15s;
+}
+
+.medalBtn {
+  width: 52px;
+  height: 58px;
+  font-size: 44px;
+}
+
+.stickerBtn {
+  width: 54px;
+  height: 54px;
+  filter: drop-shadow(0 3px 0 rgba(107, 74, 51, 0.28));
+}
+
+.stickerBtn svg {
+  width: 100%;
+  height: 100%;
+}
+
+.medalBtn:hover,
+.stickerBtn:hover,
+.medalBtn[aria-pressed='true'],
+.stickerBtn[aria-pressed='true'] {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.medalBtn:focus-visible,
+.stickerBtn:focus-visible {
+  outline: 3px solid var(--color-input-border-focus);
+  outline-offset: 2px;
+}
+
+.shelfName {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--color-input-bg);
+  border: 2px solid var(--color-card-border);
+  border-radius: 999px;
+  animation: pop 0.2s ease-out;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .card:has(.mateWide) {
+    width: min(780px, 100%);
+    padding: 12px 18px;
+  }
+
+  .mateWide {
+    grid-template-columns: 250px 1fr;
+    gap: 16px;
+  }
+
+  .mateWide .duo {
+    height: min(150px, 38dvh);
+  }
+
+  .mateWide .cardTitle {
+    font-size: 24px;
+  }
+
+  /* Two columns fit the phone: Wave sits under the name, no pinned bar. */
+  .card .mateWide .acts {
+    position: static;
+    margin: 10px 0 0;
+    padding: 0;
+    border-top: none;
+    background: none;
+  }
+
+  .mateEarned {
+    gap: 8px;
+    padding-top: 22px;
+  }
+
+  .shelf {
+    padding: 8px 12px 10px;
+  }
+
+  .shelfRow {
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  /* Still 44px tap targets. */
+  .medalBtn {
+    width: 46px;
+    height: 50px;
+    font-size: 38px;
+  }
+
+  .stickerBtn {
+    width: 46px;
+    height: 46px;
+  }
+}

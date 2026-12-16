@@ -43,6 +43,9 @@ export interface LobbyPlayer {
   name: string;
   look: unknown;
   level: number;
+  /** Island building badges and My Room stickers they earned (shown on their Buddy card). */
+  badges: string[];
+  stickers: string[];
   x: number;
   y: number;
   /** The chair they sit on (0..11, frontend SEATS order), or null. */

@@ -10,7 +10,7 @@ function check(name: string, ok: boolean) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
 }
 
-const look = { avatar: "girl", buddy: "fox", buddyName: "Mochi", name: "", look: {}, level: 2 };
+const look = { avatar: "girl", buddy: "fox", buddyName: "Mochi", name: "", look: {}, level: 2, badges: [] as string[], stickers: [] as string[] };
 
 // ---------- Spots and emotes from the page ----------
 check("spot: a normal spot is kept (2 decimals)", JSON.stringify(readSpot({ x: 5.123, y: 6.789, seat: null })) === JSON.stringify({ x: 5.12, y: 6.79, seat: null }));
@@ -33,6 +33,9 @@ check("emote: 0..4 only", readEmote(0) === 0 && readEmote(4) === 4 && readEmote(
   const c = rooms.join("sec-2", "stu-c", "conn-c", look);
   check("join: another section sees nobody from sec-1", c.others.length === 0);
   check("players: per section", rooms.players("sec-1").length === 2 && rooms.players("sec-2").length === 1);
+  const d = rooms.join("sec-3", "stu-d", "conn-d", { ...look, badges: ["health"], stickers: ["first-game", "streak-3"] });
+  const seen = rooms.join("sec-3", "stu-e", "conn-e", look).others[0];
+  check("join: classmates see earned badges and stickers", seen?.pid === d.player.pid && seen.badges.join() === "health" && seen.stickers.join() === "first-game,streak-3");
 
   // A shown name changes (typed, Show on/off, Teacher reset).
   const renamed = rooms.rename("stu-b", "Bea Santos");

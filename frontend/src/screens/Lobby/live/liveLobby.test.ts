@@ -27,7 +27,16 @@ describe('live Lobby', () => {
       buddy: 'kitty',
       buddyName: 'Kitty',
       level: 3,
+      badges: [],
+      stickers: [],
     })
+  })
+
+  it('keeps earned badges and stickers; drops anything that is not a short id', () => {
+    const mate = classmateOf(player({ badges: ['health', 5, 'space'], stickers: ['first-game', { x: 1 }] }))
+    expect(mate?.badges).toEqual(['health', 'space'])
+    expect(mate?.stickers).toEqual(['first-game'])
+    expect(classmateOf(player({ badges: 'health' }))?.badges).toEqual([])
   })
 
   it('keeps a hidden name hidden (also from an older server with no name)', () => {

@@ -89,4 +89,7 @@ studentGamesRouter.post("/api/student/rounds", requireStudent, roundLimit, async
   sectionOfStudent(currentStudentId(req))
     .then((sectionId) => sectionId && boardInLobby(sectionId))
     .catch(() => console.warn("[board] could not tell the Lobby (database?)"));
+  // Save newly earned stickers now (not only when Stats opens), so classmates see them
+  // on the Buddy card. Never fails the round.
+  studentStats(currentStudentId(req)).catch(() => console.warn("[stats] could not save stickers (database?)"));
 });

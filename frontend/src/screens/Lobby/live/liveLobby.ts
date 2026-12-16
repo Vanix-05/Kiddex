@@ -24,6 +24,9 @@ export interface LivePlayer {
   name?: string
   look: unknown
   level: number
+  /** Island building badges and My Room stickers they earned (ids). */
+  badges?: unknown
+  stickers?: unknown
   x: number
   y: number
   seat: number | null
@@ -71,8 +74,13 @@ export function classmateOf(p: LivePlayer): Classmate | null {
     // Sparky, when he is the one following them (the server only saves him once earned).
     buddyName: followerOf(p.buddy, buddyKindName(p.buddy), look).name,
     level: Number.isInteger(p.level) && p.level > 0 ? p.level : 1,
+    badges: textList(p.badges),
+    stickers: textList(p.stickers),
   }
 }
+
+/** A list of short ids from the server (badges, stickers); anything else is dropped. */
+const textList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length <= 40).slice(0, 40) : [])
 
 /** A classmate's shown name from the server ("name" event or player): '' = hidden. */
 export const shownName = (name: unknown) => (typeof name === 'string' ? name.trim().slice(0, MAX_NAME) : '')

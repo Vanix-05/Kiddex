@@ -74,7 +74,7 @@ async function whoIs(auth: unknown): Promise<Who> {
     const row = await prisma.student.findUnique({
       where: { id: student.accountId, removedAt: null },
       select: {
-        id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, name: true, nameShown: true, look: true, xp: true,
+        id: true, tokenVersion: true, sectionId: true, avatar: true, buddy: true, buddyName: true, name: true, nameShown: true, look: true, xp: true, badges: true, stickers: true,
         section: { select: { lobbyNote: true, ballOff: true, teacher: { select: { name: true } } } },
       },
     });
@@ -92,6 +92,9 @@ async function whoIs(auth: unknown): Promise<Who> {
         name: row.nameShown && row.name ? row.name : "",
         look: row.look ?? {},
         level: levelFromXp(row.xp).level,
+        // Earned only (never removed): classmates see them on the Buddy card.
+        badges: row.badges,
+        stickers: row.stickers,
       },
       note: noteOf(row.section.lobbyNote, row.section.teacher.name),
       ballOn: !row.section.ballOff,

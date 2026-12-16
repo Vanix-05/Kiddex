@@ -637,6 +637,13 @@ async function databaseWalkthrough() {
       s1.body.round?.countsForMission === true && same(s1.body.round?.missionDone, ["quiz-show"]),
     );
     check("round: the streak becomes 1", s1.body.progress?.streakDays === 1 && s1.body.progress?.xp === 30);
+    // Stickers are saved after the round (classmates see them), without opening Stats.
+    let stickers: string[] = [];
+    for (let i = 0; i < 20 && !stickers.includes("first-game"); i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      stickers = (await prisma.student.findUnique({ where: { id: student.id }, select: { stickers: true } }))?.stickers ?? [];
+    }
+    check("round: newly earned stickers are saved", stickers.includes("first-game") && stickers.includes("first-3-stars"), stickers.join());
 
     // The same round again (lost connection).
     const s2 = await call("POST", "/api/student/rounds", token, first);
