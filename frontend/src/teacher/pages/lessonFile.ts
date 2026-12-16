@@ -9,10 +9,8 @@ import type { GameId } from '../data/types'
 
 // ---------- The lesson file window ----------
 
-export type FileTab = 'file' | 'text'
-
 /**
- * What the "Original file" tab shows:
+ * What the lesson file window shows:
  * - pdf: the PDF viewer · word: the Word file as a page · ppt: download only
  * - old: uploaded before KIDDEX kept files · notKept: it couldn't be kept at upload
  */
@@ -23,9 +21,6 @@ export function originalView(fileType: ServerFileType, state: LessonFileState): 
   if (state === 'notKept') return 'notKept'
   return fileType === 'pdf' ? 'pdf' : fileType === 'docx' ? 'word' : 'ppt'
 }
-
-/** A kept file opens on "Original file"; otherwise on "Text we read", so it never opens on an empty box. */
-export const startTab = (state: LessonFileState): FileTab => (state === 'kept' ? 'file' : 'text')
 
 /** "water-cycle.pdf · 3 pages · uploaded Nov 26" ("12 slides" for PowerPoint, "about 3 pages" for Word, as at upload). */
 export function fileFacts(

@@ -30,45 +30,7 @@
   margin-left: 2px;
 }
 
-/* ---------- The tab switch: a pill with two tabs, the open one orange ---------- */
-
-.tabs {
-  flex: none;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 2.5px solid var(--color-neutral-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-input-bg);
-}
-
-.tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 14px;
-  border: 2.5px solid transparent;
-  border-radius: var(--radius-pill);
-  background: none;
-  font: 600 16px / 1 var(--font-display);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.tab:hover:not(.tabOn) {
-  background: var(--color-neutral-bg);
-}
-
-.tabOn {
-  border-color: var(--color-button-border);
-  background: var(--color-button-bg);
-  box-shadow: 0 3px 0 var(--color-button-border);
-  color: var(--color-button-text);
-}
-
-/* ---------- The open tab ---------- */
+/* ---------- The file ---------- */
 
 .panel {
   flex: 1;
@@ -76,10 +38,6 @@
   display: flex;
   flex-direction: column;
   margin-top: 14px;
-}
-
-.textPaper {
-  margin-top: 0;
 }
 
 .status {
@@ -427,7 +385,6 @@
   flex: none;
 }
 
-.tab:focus-visible,
 .zoomButton:focus-visible,
 .download:focus-visible,
 .sheets:focus-visible {
@@ -466,17 +423,6 @@
   .facts {
     margin-top: 2px;
     font-size: 14px;
-  }
-
-  .tab {
-    height: 44px;
-    padding: 0 14px;
-    font-size: 15px;
-  }
-
-  .tab svg {
-    width: 18px;
-    height: 18px;
   }
 
   .close {

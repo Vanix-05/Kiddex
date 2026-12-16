@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import DOMPurify from 'dompurify'
-import { AlignLeft, Download, FileText, FileX, Lock, RotateCcw, X } from 'lucide-react'
+import { Download, FileX, Lock, RotateCcw, X } from 'lucide-react'
 import { errorMessage } from '../api/client'
 import { lessonKeys, lessonsApi, type ServerLesson } from '../api/lessonsApi'
 import { lessonTitle } from '../data/lessonMapping'
 import { Btn, FileBadge } from '../planner/ui'
-import { fileFacts, originalView, startTab, type FileTab, type OriginalView } from './lessonFile'
-import { LessonTextBody } from './LessonTextBody'
-import { PdfViewer } from './PdfViewer'
-import { useWindowFocus } from './useWindowFocus'
+import { fileFacts, originalView, type OriginalView } from './lessonFile'
+// The shared window look first, so this window's own rules (and its phone rules) win.
 import text from './LessonTextWindow.module.css'
 import styles from './LessonFileWindow.module.css'
+import { PdfViewer } from './PdfViewer'
+import { useWindowFocus } from './useWindowFocus'
 
 // A Word file's links open in a new tab, never in place of KIDDEX.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -25,56 +25,23 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 /** The file's bytes and the Word page live only in memory, and only while the window is open. */
 const MEMORY_ONLY = { gcTime: 0, staleTime: Infinity, retry: false, refetchOnWindowFocus: false } as const
 
-const FOOT: Record<FileTab, string> = {
-  file: 'Only you can see this file. Students never see it.',
-  text: 'This is the text the AI made questions from. Pictures can’t be read yet.',
-}
 
 /**
  * "Open lesson file": the lesson's original file (PDF viewer, Word page, or a
- * PowerPoint download) and the Text we read, in two tabs. Opens on Original file
- * when the file was kept, else on Text we read. Works like the other windows: focus
- * starts on the active tab, Esc and ✕ close it, Tab stays inside, and focus goes
- * back to the button that opened it. Only the owner Teacher can get the file.
+ * PowerPoint download). Works like the other windows: focus starts on ✕, Esc and ✕
+ * close it, Tab stays inside, and focus goes back to the button that opened it.
+ * Only the owner Teacher can get the file.
  */
 export function LessonFileWindow({ lessonId, title, onClose }: { lessonId: string; title?: string; onClose: () => void }) {
   const ids = useId()
   const cardRef = useRef<HTMLDivElement>(null)
-  const tabRefs = useRef<Record<FileTab, HTMLButtonElement | null>>({ file: null, text: null })
+  const closeRef = useRef<HTMLButtonElement>(null)
   const query = useQuery({ queryKey: lessonKeys.text(lessonId), queryFn: () => lessonsApi.get(lessonId, true) })
   const lesson = query.data
   const state = lesson?.file?.state ?? 'old'
-
-  const [chosen, setChosen] = useState<FileTab | null>(null)
-  const tab: FileTab = chosen ?? (lesson ? startTab(state) : 'file')
-  useWindowFocus(cardRef, onClose, () => tabRefs.current[tab])
-
-  // When the lesson arrives and it opens on Text we read, focus follows the active tab.
-  const opensOn = lesson ? startTab(state) : null
-  useEffect(() => {
-    if (!opensOn) return
-    const active = document.activeElement
-    if (active === tabRefs.current.file || active === tabRefs.current.text || active === cardRef.current) {
-      tabRefs.current[opensOn]?.focus({ preventScroll: true })
-    }
-  }, [opensOn])
-
-  const pick = (next: FileTab, focus = false) => {
-    setChosen(next)
-    if (focus) tabRefs.current[next]?.focus()
-  }
-
-  // Arrow keys, Home and End move between the two tabs.
-  const onTabKey = (e: KeyboardEvent) => {
-    const next: FileTab | null =
-      e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? (tab === 'file' ? 'text' : 'file') : e.key === 'Home' ? 'file' : e.key === 'End' ? 'text' : null
-    if (!next) return
-    e.preventDefault()
-    pick(next, true)
-  }
+  useWindowFocus(cardRef, onClose, () => closeRef.current)
 
   const shownTitle = lesson ? lessonTitle(lesson.topic, lesson.fileName) : (title ?? 'Lesson file')
-  const tabId = (t: FileTab) => `${ids}-tab-${t}`
 
   return createPortal(
     <div
@@ -98,34 +65,13 @@ export function LessonFileWindow({ lessonId, title, onClose }: { lessonId: strin
             </h2>
             <p className={`${text.facts} ${styles.facts}`}>{lesson ? fileFacts(lesson) : ' '}</p>
           </div>
-          <div className={styles.tabs} role="tablist" aria-label="Show" onKeyDown={onTabKey}>
-            {(['file', 'text'] as const).map((t) => (
-              <button
-                key={t}
-                ref={(el) => {
-                  tabRefs.current[t] = el
-                }}
-                type="button"
-                role="tab"
-                id={tabId(t)}
-                aria-selected={tab === t}
-                aria-controls={`${ids}-panel`}
-                tabIndex={tab === t ? 0 : -1}
-                className={tab === t ? `${styles.tab} ${styles.tabOn}` : styles.tab}
-                onClick={() => pick(t)}
-              >
-                {t === 'file' ? <FileText size={20} aria-hidden="true" /> : <AlignLeft size={20} aria-hidden="true" />}
-                {t === 'file' ? 'Original file' : 'Text we read'}
-              </button>
-            ))}
-          </div>
-          <button type="button" className={`${text.close} ${styles.close}`} onClick={onClose}>
+          <button ref={closeRef} type="button" className={`${text.close} ${styles.close}`} onClick={onClose}>
             <X size={24} strokeWidth={2.6} aria-hidden="true" />
             <span className="visually-hidden">Close</span>
           </button>
         </div>
 
-        <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={tabId(tab)} className={styles.panel}>
+        <div className={styles.panel}>
           {!lesson ? (
             <div className={styles.empty}>
               {query.isError ? (
@@ -134,19 +80,15 @@ export function LessonFileWindow({ lessonId, title, onClose }: { lessonId: strin
                 <p className={styles.status}>Loading the lesson…</p>
               )}
             </div>
-          ) : tab === 'text' ? (
-            <div className={`${text.paper} ${styles.textPaper}`} tabIndex={0} aria-label="Lesson text">
-              {lesson.units ? <LessonTextBody units={lesson.units} label={lesson.unitLabel} /> : <p className={text.status}>No text was read.</p>}
-            </div>
           ) : (
-            <OriginalFile lesson={lesson} view={originalView(lesson.fileType, state)} onShowText={() => pick('text', true)} />
+            <OriginalFile lesson={lesson} view={originalView(lesson.fileType, state)} />
           )}
         </div>
 
         <div className={`${text.foot} ${styles.foot}`}>
           <p className={`${text.footText} ${styles.footText}`}>
             <Lock size={18} aria-hidden="true" />
-            {FOOT[tab]}
+            Only you can see this file. Students never see it.
           </p>
           <button type="button" className={text.good} onClick={onClose}>
             Close
@@ -170,8 +112,8 @@ function Problem({ message, onRetry }: { message: string; onRetry: () => void })
   )
 }
 
-/** The "Original file" tab, by file type and whether the file was kept. */
-function OriginalFile({ lesson, view, onShowText }: { lesson: ServerLesson; view: OriginalView; onShowText: () => void }) {
+/** The original file, by file type and whether the file was kept. */
+function OriginalFile({ lesson, view }: { lesson: ServerLesson; view: OriginalView }) {
   const download = useDownload(lesson.id, lesson.fileName)
   const downloadPill = (
     <button type="button" className={styles.download} disabled={download.busy} onClick={download.start}>
@@ -190,7 +132,7 @@ function OriginalFile({ lesson, view, onShowText }: { lesson: ServerLesson; view
         <FileBadge type="PPT" className={styles.bigBadge} />
         <h3 className={styles.emptyTitle}>PowerPoint can’t be shown inside KIDDEX</h3>
         <p className={styles.emptyText}>
-          Download it to open it in PowerPoint or Google Slides. The Text we read shows every slide’s words.
+          Download it to open it in PowerPoint or Google Slides.
         </p>
         <div className={styles.emptyButtons}>
           <Btn
@@ -201,9 +143,6 @@ function OriginalFile({ lesson, view, onShowText }: { lesson: ServerLesson; view
             onClick={download.start}
           >
             {download.busy ? 'Downloading…' : 'Download'}
-          </Btn>
-          <Btn className={styles.emptyButton} icon={<AlignLeft size={20} aria-hidden="true" />} onClick={onShowText}>
-            Text we read
           </Btn>
         </div>
         {downloadProblem}
@@ -219,14 +158,9 @@ function OriginalFile({ lesson, view, onShowText }: { lesson: ServerLesson; view
       <h3 className={styles.emptyTitle}>The original file wasn’t saved</h3>
       <p className={styles.emptyText}>
         {view === 'old'
-          ? 'This lesson was uploaded before KIDDEX kept lesson files. You can still see the Text we read, or upload the file again to keep it here.'
-          : 'KIDDEX couldn’t keep this file when you uploaded it, because its file space was full or busy. You can still see the Text we read, or upload the file again later.'}
+          ? 'This lesson was uploaded before KIDDEX kept lesson files. Upload the file again to keep it here.'
+          : 'KIDDEX couldn’t keep this file when you uploaded it, because its file space was full or busy. Upload the file again later to keep it here.'}
       </p>
-      <div className={styles.emptyButtons}>
-        <Btn className={styles.emptyButton} icon={<AlignLeft size={20} aria-hidden="true" />} onClick={onShowText}>
-          See the Text we read
-        </Btn>
-      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonFileState, ServerFileType } from '../api/lessonsApi'
 import { lessonLink } from './lessonLink'
-import { assignedLine, fileFacts, fitsGrade, originalView, packChanged, packSection, startTab, zoomIn, zoomOut, type PackForm } from './lessonFile'
+import { assignedLine, fileFacts, fitsGrade, originalView, packChanged, packSection, zoomIn, zoomOut, type PackForm } from './lessonFile'
 
 describe('a lesson row in My lessons', () => {
   it('assigned opens the Games page, like ready', () => {
@@ -33,15 +33,6 @@ describe('which Original file screen shows', () => {
   })
 })
 
-describe('the tab the window opens on', () => {
-  it('a kept file opens on Original file', () => {
-    expect(startTab('kept')).toBe('file')
-  })
-  it('a file that was not kept, or an old lesson, opens on Text we read', () => {
-    expect(startTab('notKept')).toBe('text')
-    expect(startTab('old')).toBe('text')
-  })
-})
 
 describe('the facts line', () => {
   const now = Date.parse('2026-11-29T10:00:00')
