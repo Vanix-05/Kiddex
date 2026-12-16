@@ -99,8 +99,9 @@
   outline-offset: 3px;
 }
 
-/* Short windows: a card beside the board (icon and title, the text, the button at the bottom). */
-:global([data-short]) .strip {
+/* Short windows, and the fill layout's card in the buddy column: a card beside the board (icon and title, the text, the button at the bottom). */
+:global([data-short]) .strip,
+:global([data-compact]) .strip {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
@@ -108,22 +109,26 @@
   border-radius: 18px;
 }
 
-:global([data-short]) .icon {
+:global([data-short]) .icon,
+:global([data-compact]) .icon {
   position: absolute;
   width: 40px;
   height: 40px;
 }
 
-:global([data-short]) .icon svg {
+:global([data-short]) .icon svg,
+:global([data-compact]) .icon svg {
   width: 22px;
   height: 22px;
 }
 
-:global([data-short]) .text {
+:global([data-short]) .text,
+:global([data-compact]) .text {
   overflow: hidden;
 }
 
-:global([data-short]) .title {
+:global([data-short]) .title,
+:global([data-compact]) .title {
   min-height: 40px;
   padding-left: 50px;
   font-size: max(19px, calc(15px / var(--s)));
@@ -132,13 +137,15 @@
   align-items: center;
 }
 
-:global([data-short]) .body {
+:global([data-short]) .body,
+:global([data-compact]) .body {
   margin-top: 4px;
   font-size: max(15px, calc(15px / var(--s)));
   line-height: 1.3;
 }
 
-:global([data-short]) .button {
+:global([data-short]) .button,
+:global([data-compact]) .button {
   justify-content: center;
   height: max(48px, calc(44px / var(--s)));
   margin-top: auto;

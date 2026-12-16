@@ -244,6 +244,7 @@ export function FillBlank({ player, lesson, cards, lessonCanPlay, demo, preview,
     <GameFrame
       {...common}
       mode="play"
+      fillBoard
       progress={<ProgressPill label={`Sentence ${asked} of ${round.total}`} dots={dots} />}
       spotlight={!!right}
       confetti={right ? confetti : null}
@@ -268,7 +269,7 @@ export function FillBlank({ player, lesson, cards, lessonCanPlay, demo, preview,
         ) : null
       }
       board={
-        <ChalkBoard w={slots.board.w} h={slots.board.h}>
+        <ChalkBoard w={slots.fill.w} h={slots.fill.h}>
           <Sentence
             q={q}
             number={asked}

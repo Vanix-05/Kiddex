@@ -244,6 +244,7 @@ export function Talon({ player, lesson, cards, lessonCanPlay, demo, preview, lea
     <GameFrame
       {...common}
       mode="play"
+      fillBoard
       onPause={setPaused}
       buddyInBoard
       progress={<ProgressPill label={`Question ${asked} of ${round.total}`} dots={dots} />}
@@ -278,8 +279,8 @@ export function Talon({ player, lesson, cards, lessonCanPlay, demo, preview, lea
           teacher={lesson.teacher}
           subject={q.card.subject}
           player={player}
-          w={slots.board.w}
-          h={slots.board.h}
+          w={slots.fill.w}
+          h={slots.fill.h}
           short={stage.short}
           calm={calm}
           scale={stage.scale}

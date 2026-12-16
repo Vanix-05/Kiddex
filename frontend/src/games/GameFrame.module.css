@@ -271,7 +271,7 @@
 
 .spotlight {
   position: absolute;
-  left: 360px;
+  left: calc(var(--stage-w, 1440px) / 2 - 360px);
   top: -20px;
   width: 720px;
   height: 900px;
@@ -370,14 +370,14 @@
 
 .kidSpot {
   position: absolute;
-  left: 1072px;
+  left: calc(var(--stage-w, 1440px) - 368px);
   top: 448px;
   width: 400px;
   height: 400px;
 }
 
 .kidBubble {
-  left: 1272px;
+  left: calc(var(--stage-w, 1440px) - 168px);
   top: 390px;
   transform: translateX(-50%);
   white-space: nowrap;

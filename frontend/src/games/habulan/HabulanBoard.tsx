@@ -18,12 +18,14 @@ import { estimate, fitLabels, LINE_H, type Measure } from '../tumbang-lata/canLa
 import type { Player } from '../types'
 import {
   BALE_R,
-  BALES,
+  balesFor,
   closeNest,
   HATCH_CORN,
   KID_START,
+  MAX_YARD_W,
   newYard,
   PEN,
+  resizeYard,
   SHOP,
   tick,
   WAKE_R,
@@ -191,7 +193,9 @@ export function HabulanBoard(props: HabulanBoardProps) {
     return () => ro.disconnect()
   }, [])
   // As big as the slot allows (the whole yard always shows: every answer is in view).
-  const k = Math.max(0.1, Math.min(area.w / YARD_W, area.h / YARD_H))
+  // Wide play areas get a wider yard (everything right of the pen spreads out), so the yard fills the area.
+  const worldW = Math.round(Math.max(YARD_W, Math.min(MAX_YARD_W, (area.w * YARD_H) / Math.max(1, area.h))))
+  const k = Math.max(0.1, Math.min(area.w / worldW, area.h / YARD_H))
   const minText = MIN_SCREEN_PX / (k * scale)
 
   const [fontsReady, setFontsReady] = useState(() => typeof document === 'undefined' || document.fonts?.status !== 'loading')
@@ -221,13 +225,13 @@ export function HabulanBoard(props: HabulanBoardProps) {
     return { signW: width, fit: f }
   }, [q.choices, n, minText, measure])
   /** A sign's middle: under its nest, kept inside the yard. */
-  const signX = (x: number) => Math.max(signW / 2 + 6, Math.min(YARD_W - signW / 2 - 6, x + 4))
+  const signX = (x: number) => Math.max(signW / 2 + 6, Math.min(worldW - signW / 2 - 6, x + 4))
   const closedIndex = q.removed ? q.choices.indexOf(q.removed) : -1
 
   // ---------- The yard (one loop, a ref-held state) ----------
   const yard = useRef<Yard | null>(null)
   const makeYard = () => {
-    const y = newYard(n, closedIndex >= 0 ? [closedIndex] : [], number)
+    const y = newYard(n, closedIndex >= 0 ? [closedIndex] : [], number, worldW)
     // A question already answered (dev states): its egg is in the pen.
     return pickedIndex >= 0 ? { ...y, nests: y.nests.map((nest) => (nest.index === pickedIndex ? { ...nest, egg: false } : nest)) } : y
   }
@@ -238,6 +242,11 @@ export function HabulanBoard(props: HabulanBoardProps) {
   useLayoutEffect(() => {
     env.current = { k, paused, answered, perks, calm, onDeliver, onMoment, scale }
   })
+
+  // The play area was resized: the yard stretches with it.
+  useEffect(() => {
+    if (yard.current && yard.current.w !== worldW) yard.current = resizeYard(yard.current, worldW)
+  }, [worldW])
 
   // Buddy Help mid-question: that nest is guarded now.
   useEffect(() => {
@@ -331,7 +340,7 @@ export function HabulanBoard(props: HabulanBoardProps) {
           else if (ev.kind === 'caught') {
             auto.current = null
             e.onMoment('caught')
-            setBurst({ n: now, text: 'BOK!', at: { x: y.kid.x + (y.kid.x > YARD_W - 200 ? -110 : 110), y: y.kid.y - 70 }, tone: 'bok' })
+            setBurst({ n: now, text: 'BOK!', at: { x: y.kid.x + (y.kid.x > y.w - 200 ? -110 : 110), y: y.kid.y - 70 }, tone: 'bok' })
           } else if (ev.kind === 'woke') {
             e.onMoment('woke')
             const hen = y.hens[ev.index]
@@ -439,7 +448,8 @@ export function HabulanBoard(props: HabulanBoardProps) {
     if (stickRef.current) stickRef.current.hidden = true
   }
 
-  const nests = useMemo(() => newYard(n).nests, [n])
+  const nests = useMemo(() => newYard(n, [], 1, worldW).nests, [n, worldW])
+  const bales = useMemo(() => balesFor(worldW), [worldW])
   const tagSize = Math.max(18, Math.min(minText, 22))
   const lineH = fit.size * LINE_H
   const signH = (i: number) => Math.max(42, fit.lines[i].length * lineH + 16)
@@ -506,12 +516,12 @@ export function HabulanBoard(props: HabulanBoardProps) {
         onLostPointerCapture={onPointerEnd}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div ref={boxRef} className={styles.box} style={{ width: YARD_W * k, height: YARD_H * k }}>
-          <div className={styles.world} style={{ width: YARD_W * k, height: YARD_H * k }}>
-            <svg viewBox={`0 0 ${YARD_W} ${YARD_H}`} className={styles.svg} aria-hidden="true">
-              <Ground />
+        <div ref={boxRef} className={styles.box} style={{ width: worldW * k, height: YARD_H * k }}>
+          <div className={styles.world} style={{ width: worldW * k, height: YARD_H * k }}>
+            <svg viewBox={`0 0 ${worldW} ${YARD_H}`} className={styles.svg} aria-hidden="true">
+              <Ground w={worldW} />
               <Pen chicks={penChicks} calm={calm} />
-              {BALES.map((b, i) => (
+              {bales.map((b, i) => (
                 <Bale key={i} x={b.x} y={b.y} />
               ))}
               {nests.map((nest, i) => (
@@ -606,9 +616,9 @@ export function HabulanBoard(props: HabulanBoardProps) {
               ))}
               {nests.map((nest, i) =>
                 i === closedIndex ? (
-                  <Tag key={`t${i}`} x={signX(nest.x)} y={tagY(i)} text="Not this one" tone="help" size={tagSize} />
+                  <Tag key={`t${i}`} x={signX(nest.x)} y={tagY(i)} text="Not this one" tone="help" size={tagSize} maxX={worldW} />
                 ) : showRight && i === rightIndex ? (
-                  <Tag key={`t${i}`} x={signX(nest.x)} y={tagY(i)} text="Right answer" tone="right" size={tagSize} />
+                  <Tag key={`t${i}`} x={signX(nest.x)} y={tagY(i)} text="Right answer" tone="right" size={tagSize} maxX={worldW} />
                 ) : null,
               )}
             </svg>
@@ -636,7 +646,7 @@ export function HabulanBoard(props: HabulanBoardProps) {
             </div>
 
             {/* Over the kid: the hatch in the pen and the bursts. */}
-            <svg viewBox={`0 0 ${YARD_W} ${YARD_H}`} className={styles.layer} style={{ zIndex: 2 }} aria-hidden="true">
+            <svg viewBox={`0 0 ${worldW} ${YARD_H}`} className={styles.layer} style={{ zIndex: 2 }} aria-hidden="true">
               {/* The egg hatches in the pen. */}
               {answered && pickedIndex >= 0 && (
                 <g className={calm ? undefined : styles.pop}>
@@ -659,7 +669,7 @@ export function HabulanBoard(props: HabulanBoardProps) {
               {burst && (
                 <g key={burst.n} className={calm ? undefined : styles.pop}>
                   {burst.tone === 'bok' ? (
-                    <Burst x={Math.max(110, Math.min(YARD_W - 110, burst.at.x))} y={Math.max(60, burst.at.y)} text="BOK!" color={c('farm-bok')} />
+                    <Burst x={Math.max(110, Math.min(worldW - 110, burst.at.x))} y={Math.max(60, burst.at.y)} text="BOK!" color={c('farm-bok')} />
                   ) : (
                     <Bang x={burst.at.x} y={burst.at.y} />
                   )}
@@ -745,15 +755,15 @@ export function HabulanBoard(props: HabulanBoardProps) {
 // ---------- Drawing pieces ----------
 
 /** The grass, the yard (a big diamond seen at a slant) and its faint tiles. */
-function Ground() {
-  const top = { x: 398, y: 30 }
-  const right = { x: 790, y: 252 }
-  const bottom = { x: 398, y: 474 }
+function Ground({ w }: { w: number }) {
+  const top = { x: w / 2, y: 30 }
+  const right = { x: w - 6, y: 252 }
+  const bottom = { x: w / 2, y: 474 }
   const left = { x: 6, y: 252 }
   const lerp = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
   return (
     <g>
-      <rect width={YARD_W} height={YARD_H} fill={c('farm-grass')} />
+      <rect width={w} height={YARD_H} fill={c('farm-grass')} />
       <polygon points={[top, right, bottom, left].map((p) => `${p.x},${p.y}`).join(' ')} fill={c('farm-yard')} stroke={c('farm-yard-edge')} strokeWidth="4" />
       <g stroke={c('farm-tile')} strokeWidth="1.5">
         {Array.from({ length: 9 }, (_, i) => {
@@ -771,7 +781,7 @@ function Ground() {
         })}
       </g>
       {/* tufts of grass */}
-      {[[60, 120], [740, 110], [720, 430], [250, 450], [580, 470], [40, 440]].map(([x, y], i) => (
+      {[[60, 120], [w - 56, 110], [w - 76, 430], [250, 450], [w * 0.73, 470], [40, 440]].map(([x, y], i) => (
         <path key={i} d={`M${x - 8} ${y} q4 -14 8 -2 q2 -14 6 0 q4 -12 8 2`} stroke={c('farm-yard-edge')} strokeWidth="3" fill="none" strokeLinecap="round" />
       ))}
     </g>
@@ -999,10 +1009,10 @@ function Bang({ x, y }: Point) {
   )
 }
 
-function Tag({ x, y, text, tone, size }: Point & { text: string; tone: 'help' | 'right' | 'wrong' | 'gold'; size: number }) {
+function Tag({ x, y, text, tone, size, maxX = YARD_W }: Point & { text: string; tone: 'help' | 'right' | 'wrong' | 'gold'; size: number; maxX?: number }) {
   const w = text.length * size * 0.55 + (tone === 'help' ? 50 : 28)
   const hh = size + 16
-  const cx = Math.max(w / 2 + 6, Math.min(YARD_W - w / 2 - 6, x))
+  const cx = Math.max(w / 2 + 6, Math.min(maxX - w / 2 - 6, x))
   const cy = Math.max(hh / 2 + 4, y)
   const fill = tone === 'right' ? 'game-right-pill' : tone === 'wrong' ? 'game-wrong-bg' : tone === 'gold' ? 'warn-bg' : 'warn-bg'
   const stroke = tone === 'right' ? 'game-right-pill' : tone === 'wrong' ? 'game-wrong' : tone === 'gold' ? 'farm-warn' : 'button-border'

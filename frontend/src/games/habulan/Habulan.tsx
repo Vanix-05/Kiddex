@@ -328,7 +328,7 @@ export function Habulan({ player, lesson, cards, lessonCanPlay, demo, preview, l
       mode="play"
       onPause={setPaused}
       kidInBoard
-      tallBoard
+      fillBoard
       progress={<ProgressPill label={`Question ${asked} of ${round.total}`} dots={dots} />}
       spotlight={!!right}
       confetti={right ? confetti : null}
@@ -360,8 +360,8 @@ export function Habulan({ player, lesson, cards, lessonCanPlay, demo, preview, l
           teacher={lesson.teacher}
           subject={q.card.subject}
           player={player}
-          w={slots.tall.w}
-          h={slots.tall.h}
+          w={slots.fill.w}
+          h={slots.fill.h}
           short={stage.short}
           calm={calm}
           scale={stage.scale}

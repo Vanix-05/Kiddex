@@ -86,6 +86,12 @@ export interface GameFrameProps {
   buddyInBoard?: boolean
   /** The Student's kid plays inside the board (Habulan: it runs): its figure leaves the right spot. */
   kidInBoard?: boolean
+  /**
+   * Play: the game fills the stage right of the buddy column (slots.fill), the
+   * kid leaves its spot, and the feedback card shows at the top of the buddy
+   * column in place of the speech bubble.
+   */
+  fillBoard?: boolean
 }
 
 /**
@@ -143,7 +149,9 @@ export function GameFrame(props: GameFrameProps) {
   const surpriseTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(surpriseTimer.current), [])
   const slots = slotsFor(stage)
-  const boardSlot = tallBoard ? slots.tall : slots.board
+  const fill = mode === 'play' && !!props.fillBoard
+  const boardSlot = fill ? slots.fill : tallBoard ? slots.tall : slots.board
+  const stripSlot = fill ? slots.fillStrip : slots.strip
 
   // A game that moves on its own stops while Pause is open.
   const onPauseRef = useRef(props.onPause)
@@ -196,6 +204,8 @@ export function GameFrame(props: GameFrameProps) {
     '--s': stage.scale,
     // The design height (taller than 420 on some sideways phones): the buddy and the kid stand on its bottom.
     '--stage-h': `${stage.h}px`,
+    // The design width (wider than 1440 in wide laptop windows): the kid stands at its right end.
+    '--stage-w': `${stage.w}px`,
   } as CSSProperties
   const slot = (s: { x: number; y: number; w: number; h: number }) => ({ left: s.x, top: s.y, width: s.w, height: s.h })
 
@@ -240,11 +250,11 @@ export function GameFrame(props: GameFrameProps) {
           {board}
         </main>
 
-        <div className={styles.strip} style={slot(slots.strip)} role="status" aria-live="polite">
+        <div className={styles.strip} style={slot(stripSlot)} data-compact={fill || undefined} role="status" aria-live="polite">
           {strip}
         </div>
 
-        {!stage.short && (
+        {!stage.short && !(fill && strip) && (
           <p className={`${styles.bubble} ${styles.buddyBubble}`} aria-hidden="true">
             <span className={styles.buddyName}>{player.buddyName}</span>
             {buddyLine}
@@ -263,7 +273,7 @@ export function GameFrame(props: GameFrameProps) {
           lean={calm ? 0 : lean}
           kidLine={stage.short ? undefined : kidLine}
           buddyAway={mode === 'play' && !!props.buddyInBoard}
-          kidAway={mode === 'play' && !!props.kidInBoard}
+          kidAway={mode === 'play' && (!!props.kidInBoard || (fill && !stage.short))}
           onBuddy={help && !help.disabled ? triggerHelp : undefined}
         />
 

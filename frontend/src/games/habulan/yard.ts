@@ -16,6 +16,13 @@
 
 export const YARD_W = 796
 export const YARD_H = 480
+/** The widest the yard gets (wide play areas stretch it sideways; the pen stays at the left). */
+export const MAX_YARD_W = 1360
+
+/** Wider yards stretch everything right of the pen (x > STRETCH_FROM) sideways. */
+const STRETCH_FROM = 220
+export const stretchX = (x: number, w: number) => (x <= STRETCH_FROM ? x : STRETCH_FROM + ((x - STRETCH_FROM) * (w - STRETCH_FROM - 26)) / (YARD_W - STRETCH_FROM - 26))
+const unstretchX = (x: number, w: number) => (x <= STRETCH_FROM ? x : STRETCH_FROM + ((x - STRETCH_FROM) * (YARD_W - STRETCH_FROM - 26)) / (w - STRETCH_FROM - 26))
 
 export interface Point {
   x: number
@@ -35,10 +42,11 @@ const NEST_SPOTS: Record<number, Point[]> = {
   3: [{ x: 340, y: 140 }, { x: 650, y: 190 }, { x: 520, y: 376 }],
   4: [{ x: 300, y: 146 }, { x: 540, y: 118 }, { x: 688, y: 268 }, { x: 470, y: 368 }],
 }
-export const nestSpots = (n: number): Point[] => NEST_SPOTS[Math.max(2, Math.min(4, n))]
+export const nestSpots = (n: number, w = YARD_W): Point[] => NEST_SPOTS[Math.max(2, Math.min(4, n))].map((p) => ({ x: stretchX(p.x, w), y: p.y }))
 
 /** Hay bales: they block the way (round colliders). */
 export const BALES: Point[] = [{ x: 296, y: 290 }, { x: 580, y: 250 }]
+export const balesFor = (w = YARD_W): Point[] => BALES.map((b) => ({ x: stretchX(b.x, w), y: b.y }))
 export const BALE_R = 34
 const KID_R = 12
 
@@ -85,6 +93,9 @@ export interface Nest extends Point {
 }
 
 export interface Yard {
+  /** The yard's width (YARD_W to MAX_YARD_W). */
+  w: number
+  bales: Point[]
   kid: Point
   /** Facing left. */
   kidLeft: boolean
@@ -122,9 +133,11 @@ export interface Perks {
 const henHome = (n: Point): Point => ({ x: n.x - 42, y: n.y + 6 })
 
 /** A new yard for one question. `question` = 1..8 (hens get a little faster later in the round). */
-export function newYard(choices: number, closed: readonly number[] = [], question = 1): Yard {
-  const nests = nestSpots(choices).map((p, index) => ({ ...p, index, egg: !closed.includes(index), closed: closed.includes(index) }))
+export function newYard(choices: number, closed: readonly number[] = [], question = 1, w = YARD_W): Yard {
+  const nests = nestSpots(choices, w).map((p, index) => ({ ...p, index, egg: !closed.includes(index), closed: closed.includes(index) }))
   return {
+    w,
+    bales: balesFor(w),
     kid: { ...KID_START },
     kidLeft: false,
     moving: false,
@@ -154,18 +167,33 @@ export function closeNest(y: Yard, index: number): Yard {
   return { ...y, nests, hens, carrying: y.carrying === index ? null : y.carrying }
 }
 
+/** The same yard at another width (the play area was resized): everything right of the pen slides. */
+export function resizeYard(y: Yard, w: number): Yard {
+  if (w === y.w) return y
+  const mx = (x: number) => stretchX(unstretchX(x, y.w), w)
+  const mp = (p: Point): Point => ({ x: mx(p.x), y: p.y })
+  return {
+    ...y,
+    w,
+    bales: balesFor(w),
+    kid: mp(y.kid),
+    nests: y.nests.map((n) => ({ ...n, x: mx(n.x) })),
+    hens: y.hens.map((h) => ({ ...h, home: mp(h.home), at: mp(h.at) })),
+  }
+}
+
 /** Is the point inside the pen? */
 export const inPen = (p: Point) => Math.abs(p.x - PEN.x) / PEN.hw + Math.abs(p.y - PEN.y) / PEN.hh <= 1
 
 /** Ground distance (the ground is seen at a slant, so up-down counts double). */
 export const groundDist = (a: Point, b: Point) => Math.hypot(a.x - b.x, (a.y - b.y) * 2)
 
-function clampKid(p: Point, through = false): Point {
+function clampKid(p: Point, yard: Yard, through = false): Point {
   let { x, y } = p
-  x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, x))
+  x = Math.max(BOUNDS.x0, Math.min(yard.w - (YARD_W - BOUNDS.x1), x))
   y = Math.max(BOUNDS.y0, Math.min(BOUNDS.y1, y))
   if (through) return { x, y }
-  for (const b of BALES) {
+  for (const b of yard.bales) {
     const dx = x - b.x
     const dy = (y - b.y) * 2
     const d = Math.hypot(dx, dy)
@@ -212,7 +240,7 @@ export function tick(y: Yard, input: Input, dt: number, perks: Perks, frozen = f
     if (len > 0.08) {
       const speed = perks.fast ? FAST_SPEED : KID_SPEED
       // Up-down is slower on screen (the ground is at a slant), so it feels even.
-      kid = clampKid({ x: kid.x + dx * speed * step, y: kid.y + dy * speed * step * 0.62 }, perks.auto)
+      kid = clampKid({ x: kid.x + dx * speed * step, y: kid.y + dy * speed * step * 0.62 }, y, perks.auto)
       moving = true
       if (Math.abs(dx) > 0.15) kidLeft = dx < 0
     }
@@ -277,7 +305,7 @@ export function tick(y: Yard, input: Input, dt: number, perks: Perks, frozen = f
           events.push({ kind: 'caught', index: lost })
           stun = STUN_S
           const away = moveToward(kid, KID_START, BUMP)
-          kid = clampKid(away)
+          kid = clampKid(away, y)
           mode = 'back'
           t = 0
         } else if (mode === 'chase' && carrying !== i) {

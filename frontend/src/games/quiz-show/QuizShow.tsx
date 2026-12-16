@@ -226,6 +226,7 @@ export function QuizShow({ player, lesson, cards, lessonCanPlay, demo, preview, 
     <GameFrame
       {...common}
       mode="play"
+      fillBoard
       progress={<ProgressPill label={`Question ${asked} of ${round.total}`} dots={dots} />}
       spotlight={!!right}
       confetti={right ? confetti : null}
@@ -250,7 +251,7 @@ export function QuizShow({ player, lesson, cards, lessonCanPlay, demo, preview, 
         ) : null
       }
       board={
-        <MarqueeBoard w={slots.board.w} h={slots.board.h} band={stage.short ? 14 : 24}>
+        <MarqueeBoard w={slots.fill.w} h={slots.fill.h} band={stage.short ? 14 : 24}>
           <Question
             q={q}
             number={asked}

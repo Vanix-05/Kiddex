@@ -267,6 +267,7 @@ export function TumbangLata({ player, lesson, cards, lessonCanPlay, demo, previe
     <GameFrame
       {...common}
       mode="play"
+      fillBoard
       progress={<ProgressPill label={`Question ${asked} of ${round.total}`} dots={dots} />}
       spotlight={!!right}
       confetti={right ? confetti : null}
@@ -299,8 +300,8 @@ export function TumbangLata({ player, lesson, cards, lessonCanPlay, demo, previe
           teacher={lesson.teacher}
           subject={q.card.subject}
           buddyName={player.buddyName}
-          w={slots.board.w}
-          h={slots.board.h}
+          w={slots.fill.w}
+          h={slots.fill.h}
           short={stage.short}
           calm={calm}
           scale={stage.scale}

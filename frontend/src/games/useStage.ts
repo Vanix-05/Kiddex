@@ -44,17 +44,46 @@ export interface Slot {
   h: number
 }
 
+/** The widest the normal design gets (wide laptop windows), so things never spread too far apart. */
+export const MAX_DESIGN_W = 2100
+
+export interface Slots {
+  board: Slot
+  tall: Slot
+  strip: Slot
+  /**
+   * Fill: the game takes the whole stage right of the buddy column (the kid
+   * leaves its spot), and the feedback card moves to the top of the buddy
+   * column. On short windows it is the tall board (already most of the screen).
+   */
+  fill: Slot
+  fillStrip: Slot
+}
+
 /**
- * The slots for this stage. A sideways phone narrower than the short design
- * (e.g. 667x375) gets a taller design (see fit): the board grows down by the
- * extra height, so its cards can stay 44px on screen.
+ * The slots for this stage. A wide window makes the normal design wider (see
+ * fit): the board and the strip stay centered, the fill slot takes the extra
+ * width. A sideways phone narrower than the short design (e.g. 667x375) gets a
+ * taller design: the board grows down by the extra height, so its cards can
+ * stay 44px on screen.
  */
-export function slotsFor(stage: StageFit): { board: Slot; tall: Slot; strip: Slot } {
-  if (!stage.short) return SLOTS.normal
-  const extra = stage.h - DESIGN.short.h
-  if (extra <= 0) return SLOTS.short
+export function slotsFor(stage: StageFit): Slots {
+  if (!stage.short) {
+    const shift = Math.round((stage.w - DESIGN.normal.w) / 2)
+    const move = (s: Slot) => ({ ...s, x: s.x + shift })
+    const { board, tall, strip } = SLOTS.normal
+    return {
+      board: move(board),
+      tall: move(tall),
+      strip: move(strip),
+      fill: { x: 322, y: 100, w: stage.w - 322 - 24, h: DESIGN.normal.h - 100 - 20 },
+      fillStrip: { x: 18, y: 100, w: 290, h: 300 },
+    }
+  }
+  const extra = Math.max(0, stage.h - DESIGN.short.h)
   const { board, tall, strip } = SLOTS.short
-  return { board: { ...board, h: board.h + extra }, tall: { ...tall, h: tall.h + extra }, strip }
+  const grown = { board: { ...board, h: board.h + extra }, tall: { ...tall, h: tall.h + extra }, strip }
+  return { ...grown, fill: grown.tall, fillStrip: strip }
 }
 
 export interface StageFit {
@@ -76,8 +105,11 @@ function fit(): StageFit {
   // screen's shape instead, and the board takes the extra height (slotsFor).
   const tall = short && window.matchMedia(PHONE_SIDEWAYS_QUERY).matches
   const designH = tall ? Math.max(design.h, Math.round((design.w * h) / w)) : design.h
-  const scale = Math.min(w / design.w, h / designH)
-  return { short, scale, left: (w - design.w * scale) / 2, top: (h - designH * scale) / 2, w: design.w, h: designH }
+  // A laptop window wider than the design's shape (a browser with its toolbars) would leave empty
+  // bands left and right: the design gets as wide as the window's shape instead (up to MAX_DESIGN_W).
+  const designW = short ? design.w : Math.min(MAX_DESIGN_W, Math.max(design.w, Math.round((design.h * w) / h)))
+  const scale = Math.min(w / designW, h / designH)
+  return { short, scale, left: (w - designW * scale) / 2, top: (h - designH * scale) / 2, w: designW, h: designH }
 }
 
 export function useStageFit() {

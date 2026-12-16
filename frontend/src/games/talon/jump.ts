@@ -39,7 +39,7 @@ export interface Pad extends Point {
 
 /** First and last platform tops (A low and near, the last one high and far, `LAST_IN` from the right edge). */
 const FIRST = { x: 236, y: 296 }
-const LAST_IN = 84
+const LAST_IN = 110
 const LAST_Y = 172
 
 /** How far apart the platforms are, for `n` answers in a play area `width` wide. */

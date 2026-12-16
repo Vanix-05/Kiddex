@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BALES, chickFor, closeNest, groundDist, henPaceFor, inPen, KID_START, newYard, PEN, tick, type Yard, type YardEvent } from './yard'
+import { BALES, chickFor, closeNest, groundDist, henPaceFor, inPen, KID_START, newYard, PEN, resizeYard, tick, type Yard, type YardEvent } from './yard'
 
 const NONE = { fast: false, quiet: false }
 const run = (y: Yard, to: { x: number; y: number }, s: number, perks = NONE, until?: YardEvent['kind']) => {
@@ -107,5 +107,20 @@ describe('Habulan yard', () => {
     expect(chickFor(0)).toBe('yellow')
     expect(chickFor(2)).toBe('blue')
     expect(chickFor(5)).toBe('gold')
+  })
+})
+
+describe('wider yards', () => {
+  it('stretch everything right of the pen, and the pen stays', () => {
+    const narrow = newYard(4)
+    const wide = newYard(4, [], 1, 1200)
+    expect(wide.kid).toEqual(narrow.kid)
+    narrow.nests.forEach((n, i) => expect(wide.nests[i].x).toBeGreaterThan(n.x))
+    expect(Math.max(...wide.nests.map((n) => n.x))).toBeLessThan(1200 - 40)
+  })
+  it('resizing keeps the same yard, just wider', () => {
+    const y = resizeYard(newYard(3), 1100)
+    expect(y.w).toBe(1100)
+    expect(resizeYard(y, 796).nests.map((n) => Math.round(n.x))).toEqual(newYard(3).nests.map((n) => n.x))
   })
 })
