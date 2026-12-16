@@ -1,0 +1,473 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  /* Pulling the bird back never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.board:active {
+  cursor: grabbing;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-input-bg) 60%, transparent), color-mix(in srgb, var(--color-input-bg) 35%, transparent));
+}
+
+/* ---------- Answer signs ---------- */
+
+/* A point at the sign body's centre: the loop moves and turns it. */
+.signAt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* The sign stands on a post above its wooden base. */
+.sign {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--rise) + 14px);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 150px;
+  min-height: 48px;
+  padding: 4px 8px 4px 20px;
+  translate: -50% 0;
+  border: 3px solid var(--color-range-sign-edge);
+  border-radius: 12px;
+  background: var(--color-range-sign);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-range-sign-edge) 45%, transparent);
+}
+
+.sign[data-short] {
+  width: 92px;
+  min-height: 28px;
+  bottom: calc(var(--rise) + 8px);
+  padding: 2px 3px 2px 11px;
+  border-width: 2px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--color-range-sign-edge) 45%, transparent);
+}
+
+.label {
+  font: 600 23px / 1.05 var(--font-display);
+  color: var(--color-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-range-sign-edge);
+  border-radius: 50%;
+  background: var(--sign);
+  font: 600 18px / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.sign[data-short] .badge {
+  left: -8px;
+  top: -8px;
+  width: 19px;
+  height: 19px;
+  border-width: 2px;
+  font-size: 11px;
+}
+
+.post {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 14px;
+  translate: -50% 0;
+  background: var(--color-range-sign-post);
+}
+
+.sign[data-short] .post {
+  height: 8px;
+}
+
+.sign[data-look='wrong'] {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.sign[data-look='ring'] {
+  outline: 5px dashed var(--color-game-right);
+  outline-offset: 5px;
+}
+
+.sign[data-look='right'] {
+  outline: 5px solid var(--color-game-right);
+  outline-offset: 4px;
+}
+
+.sign[data-short][data-look='ring'],
+.sign[data-short][data-look='right'] {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+.sign[data-look='stone'] {
+  background: var(--color-range-stone);
+}
+
+.sign[data-look='stone'] .badge {
+  background: var(--color-text-subtle);
+}
+
+.sign[data-look='stone'] .label {
+  color: var(--color-text-subtle);
+}
+
+.stoneTag {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  translate: -50% 0;
+  border: 2.5px solid var(--color-range-sign-edge);
+  border-radius: 12px;
+  background: var(--color-warn-bg);
+  font: 600 16px / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.sign[data-short] .stoneTag {
+  top: -19px;
+  padding: 0 6px;
+  border-width: 2px;
+  font-size: 11px;
+}
+
+/* ---------- Labels over the range ---------- */
+
+.tag {
+  position: absolute;
+  translate: -50% 0;
+  padding: 6px 18px;
+  border: 3px solid var(--color-range-sign-edge);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-range-sign-edge) 40%, transparent);
+  font: 600 22px / 1.15 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tag[data-short] {
+  padding: 2px 9px;
+  border-width: 2px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.tag[data-tone='wrong'] {
+  background: var(--color-game-wrong);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='right'] {
+  background: var(--color-game-right-pill);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='gold'] {
+  background: var(--color-game-star);
+}
+
+.tag[data-tone='burst'] {
+  padding: 8px 28px;
+  border-radius: 26px;
+  font-size: 40px;
+  color: var(--color-game-lata);
+  rotate: -4deg;
+}
+
+.tag[data-short][data-tone='burst'] {
+  padding: 2px 12px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.pop {
+  animation: pop 1.3s ease-out forwards;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation: none;
+  }
+}
+
+/* ---------- The question card + HUD, at the top (under the top bar) ---------- */
+
+.topCol {
+  position: absolute;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.topCol[data-short] {
+  top: 54px;
+  gap: 5px;
+}
+
+.card {
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+  pointer-events: auto;
+}
+
+.card[data-short] {
+  padding: 5px 12px 6px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-lata);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+/* Short windows: one line (the question only), so the range gets the room. */
+.card[data-short] .head {
+  display: none;
+}
+
+.card[data-short] .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: max(21px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(18px, calc(14px / var(--s)));
+}
+
+.shortNum {
+  display: none;
+}
+
+.card[data-short] .shortNum {
+  display: grid;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 19px;
+  background: var(--color-input-bg);
+  font: 600 max(18px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.hud[data-short] .chip {
+  height: 28px;
+  padding: 0 8px;
+  font-size: max(15px, calc(14px / var(--s)));
+}
+
+.power {
+  margin-left: auto;
+  border-color: var(--color-range-split-cap);
+  background: var(--color-range-split);
+  color: var(--color-text-on-dark);
+}
+
+.hint {
+  position: absolute;
+  padding: 6px 16px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  box-shadow: 0 3px 0 var(--color-game-shadow);
+  font: 600 max(17px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint[data-short] {
+  padding: 2px 10px;
+  border-width: 2px;
+  font-size: max(12px, calc(12px / var(--s)));
+}
+
+/* Results: the round's points (and a new best, kept in this browser). */
+.resultsFrame {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 14px;
+  border: 3px solid var(--color-card-border);
+  border-top: 18px solid var(--color-game-lata);
+  border-radius: 26px;
+  background: var(--color-input-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+}
+
+.resultsFrame[data-short] {
+  padding-top: 6px;
+  border-top-width: 16px;
+  border-radius: 18px;
+}
+
+.best {
+  position: absolute;
+  z-index: 1;
+  top: 72px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px 4px 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-warn-bg);
+  font: 600 16px / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.best[data-short] {
+  top: 8px;
+  right: auto;
+  left: 18px;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  font-size: 13px;
+}
+
+.bestNew {
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--color-game-right-pill);
+  font-weight: 700;
+  color: var(--color-text-on-dark);
+}

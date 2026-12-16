@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { FishIcon } from '../../games/FishIcon'
-import { TinCanIcon } from '../../games/TinCanIcon'
+import { TiradorIcon } from '../../games/TiradorIcon'
 import { JeepIcon } from '../../games/JeepIcon'
 import { TalonIcon } from '../../games/TalonIcon'
 import { EggIcon } from '../../games/EggIcon'
@@ -45,7 +45,7 @@ import { PrintReportButton } from './StudentReport'
 import { StudentTrend } from './StudentTrend'
 
 /** The game icons on the path dots and in the key. */
-const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon }
+const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Mic, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TiradorIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon }
 const gameIcon = (g: string) => GAME_ICON[g as GameId] ?? Mic
 const gameName = (g: string) => GAME_INFO[g as GameId]?.name ?? 'Game'
 

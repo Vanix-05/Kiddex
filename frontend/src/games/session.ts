@@ -11,7 +11,7 @@ export const GAMES: Record<GameId, { name: string; type: QuestionCard['type']; r
   // so lessons, assignments and saved rounds keep working.
   'match-up': { name: 'Pamingwit', type: 'matching_pair', roundSize: 8, built: true },
   'fill-blank': { name: 'Fill the Blank', type: 'fill_blank', roundSize: 8, built: true },
-  'tumbang-lata': { name: 'Tumbang Lata', type: 'multiple_choice', roundSize: 8, built: true },
+  'tumbang-lata': { name: 'Tirador', type: 'multiple_choice', roundSize: 8, built: true },
   jeepney: { name: 'Jeepney', type: 'multiple_choice', roundSize: 8, built: true },
   talon: { name: 'Talon', type: 'multiple_choice', roundSize: 8, built: true },
   habulan: { name: 'Habulan', type: 'multiple_choice', roundSize: 8, built: true },

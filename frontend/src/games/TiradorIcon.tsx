@@ -1,8 +1,9 @@
 /**
- * Tumbang Lata's icon: a small tin can (lid, body, label bands) in currentColor.
- * Its own tiny file, so the Teacher pages can use it without loading the games.
+ * Tirador's icon (game id 'tumbang-lata'): a bamboo slingshot with a stone in
+ * its band, in currentColor. Its own tiny file, so the Teacher pages can use it
+ * without loading the games.
  */
-export function TinCanIcon({
+export function TiradorIcon({
   size = 24,
   strokeWidth = 2.4,
   className,
@@ -26,9 +27,9 @@ export function TinCanIcon({
       className={className}
       aria-hidden="true"
     >
-      <ellipse cx="12" cy="5" rx="6" ry="2" />
-      <path d="M6 5v14c0 1.1 2.7 2 6 2s6-.9 6-2V5" />
-      <path d="M6 9.5c0 1.1 2.7 2 6 2s6-.9 6-2M6 14.5c0 1.1 2.7 2 6 2s6-.9 6-2" />
+      <path d="M12 22v-8M12 14 6 4M12 14l6-10" />
+      <path d="M6 4q6 9 12 0" strokeWidth={strokeWidth * 0.7} />
+      <circle cx="12" cy="8.6" r="2" fill="currentColor" />
     </svg>
   )
 }

@@ -29,7 +29,7 @@ export const CATALOG: readonly CatalogGame[] = [
   // 'match-up' is Pamingwit (it replaced Match Up and plays the same pair cards).
   { id: 'match-up', name: 'Pamingwit', line: 'Catch the right fish', cardType: 'matching_pair', thumb: fishThumb },
   { id: 'fill-blank', name: 'Fill the Blank', line: 'Tap the word that fits', cardType: 'fill_blank', thumb: blankThumb },
-  { id: 'tumbang-lata', name: 'Tumbang Lata', line: 'Knock down the right can', cardType: 'multiple_choice', thumb: lataThumb },
+  { id: 'tumbang-lata', name: 'Tirador', line: 'Knock down the right tower', cardType: 'multiple_choice', thumb: lataThumb },
   { id: 'jeepney', name: 'Jeepney', line: 'Drive through the right answer', cardType: 'multiple_choice', thumb: jeepThumb },
   { id: 'talon', name: 'Talon', line: 'Jump to the right answer', cardType: 'multiple_choice', thumb: talonThumb },
   { id: 'habulan', name: 'Habulan', line: 'Bring home the right egg', cardType: 'multiple_choice', thumb: habulanThumb },

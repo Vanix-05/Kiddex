@@ -24,7 +24,7 @@ const GAME_NAMES: Record<GameId, string> = {
   "quiz-show": "Quiz Show",
   "match-up": "Pamingwit",
   "fill-blank": "Fill the Blank",
-  "tumbang-lata": "Tumbang Lata",
+  "tumbang-lata": "Tirador",
   jeepney: "Jeepney",
   talon: "Talon",
   habulan: "Habulan",

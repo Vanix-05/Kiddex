@@ -8,7 +8,7 @@ import { Confetti } from './Confetti'
 import { PauseCard } from './PauseCard'
 import { GAMES } from './session'
 import { FishIcon } from './FishIcon'
-import { TinCanIcon } from './TinCanIcon'
+import { TiradorIcon } from './TiradorIcon'
 import { JeepIcon } from './JeepIcon'
 import { TalonIcon } from './TalonIcon'
 import { DropIcon } from './DropIcon'
@@ -128,7 +128,7 @@ export function GameIcon({ game, size = 22 }: { game: GameId; size?: number }) {
       ) : game === 'sipa' ? (
         <SipaIcon size={size} />
       ) : game === 'tumbang-lata' ? (
-        <TinCanIcon size={size} />
+        <TiradorIcon size={size} />
       ) : (
         <Mic size={size} strokeWidth={2.4} />
       )}

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { Gamepad2, Pencil } from 'lucide-react'
 import { FishIcon } from '../games/FishIcon'
-import { TinCanIcon } from '../games/TinCanIcon'
+import { TiradorIcon } from '../games/TiradorIcon'
 import { JeepIcon } from '../games/JeepIcon'
 import { TalonIcon } from '../games/TalonIcon'
 import { EggIcon } from '../games/EggIcon'
@@ -53,7 +53,7 @@ export const GAME_INFO: Record<GameId, { name: string; how: string; tag: string;
   'quiz-show': { name: 'Quiz Show', how: 'Pick the right answer', tag: 'Quiz', tone: 'warn', unit: 'question', units: 'questions' },
   'match-up': { name: 'Pamingwit', how: 'Catch the right fish', tag: 'Fish', tone: 'info', unit: 'pair', units: 'pairs' },
   'fill-blank': { name: 'Fill the Blank', how: 'Word bank', tag: 'Blank', tone: 'ok', unit: 'question', units: 'questions' },
-  'tumbang-lata': { name: 'Tumbang Lata', how: 'Knock down the right can', tag: 'Lata', tone: 'warn', unit: 'question', units: 'questions' },
+  'tumbang-lata': { name: 'Tirador', how: 'Knock down the tower with the right answer', tag: 'Tirador', tone: 'warn', unit: 'question', units: 'questions' },
   jeepney: { name: 'Jeepney', how: 'Drive through the right answer', tag: 'Jeep', tone: 'warn', unit: 'question', units: 'questions' },
   talon: { name: 'Talon', how: 'Jump to the right answer', tag: 'Talon', tone: 'ok', unit: 'question', units: 'questions' },
   habulan: { name: 'Habulan', how: 'Bring home the right egg', tag: 'Habulan', tone: 'ok', unit: 'question', units: 'questions' },
@@ -71,4 +71,4 @@ export const GAME_ORDER: GameId[] = ['quiz-show', 'match-up', 'fill-blank', 'tum
 export type GameIconComponent = ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
 
 /** Each game's icon, for its tag and chips. */
-export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TinCanIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon }
+export const GAME_ICON: Record<GameId, GameIconComponent> = { 'quiz-show': Gamepad2, 'match-up': FishIcon, 'fill-blank': Pencil, 'tumbang-lata': TiradorIcon, jeepney: JeepIcon, talon: TalonIcon, habulan: EggIcon, basaan: DropIcon, sipa: SipaIcon }

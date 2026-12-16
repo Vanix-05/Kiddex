@@ -34,7 +34,7 @@ export function ResultsBoard({
 }) {
   const { right, total, helped, xpGained, xpBefore, streakDays, nextGame } = summary
   const stars = starsFor(right, total)
-  const title = stars === 0 ? 'Nice try!' : game === 'match-up' ? 'Full bucket!' : game === 'fill-blank' ? 'All filled in!' : game === 'tumbang-lata' ? 'All cans down!' : game === 'jeepney' ? 'Full jeep!' : game === 'talon' ? 'Top of the bamboo!' : game === 'habulan' ? 'Full pen!' : game === 'basaan' ? 'Plaza clean!' : game === 'sipa' ? 'Court clear!' : 'Great show!'
+  const title = stars === 0 ? 'Nice try!' : game === 'match-up' ? 'Full bucket!' : game === 'fill-blank' ? 'All filled in!' : game === 'tumbang-lata' ? 'All towers down!' : game === 'jeepney' ? 'Full jeep!' : game === 'talon' ? 'Top of the bamboo!' : game === 'habulan' ? 'Full pen!' : game === 'basaan' ? 'Plaza clean!' : game === 'sipa' ? 'Court clear!' : 'Great show!'
   const after = xpBefore.xp + xpGained
   const next = xpBefore.level + 1
   const xpLine = after >= xpBefore.goal ? `Level ${next} reached!` : `${xpBefore.goal - after} more to Level ${next}`

@@ -16,7 +16,7 @@ export interface AnswerRecord {
   level: Level
   /** Quiz Show: the first pick was right. Match Up: tied on the first try. */
   right: boolean
-  /** Picks until it was right (Quiz Show is always 1: one pick per question). Tumbang Lata: throws, whiffs included. */
+  /** Picks until it was right (Quiz Show is always 1: one pick per question). Tirador (tumbang-lata): birds flung. */
   tries: number
   /** From when the card could be answered to the (first) answer. */
   ms: number
@@ -82,7 +82,7 @@ export type DemoState =
   | 'miss'
   // Talon: holding, the landing dot on its way.
   | 'charge'
-  // Tumbang Lata: the tsinelas missed every can.
+  // Pamingwit: the hook missed every fish.
   | 'whiff'
   // Basaan: ducked behind the cart; a mud splat on the screen.
   | 'duck'
@@ -90,6 +90,9 @@ export type DemoState =
   // Sipa: the sipa resting on the bilao; an answer brick cracked once.
   | 'serve'
   | 'crack'
+  // Tirador (Tumbang Lata): pulling the bird back; a bird in the air.
+  | 'aim'
+  | 'fly'
   // Buddy Help: Quiz Show with a help ready, just used, just earned, or none left; Match Up with a help used.
   | 'help-ready'
   | 'help-used'
@@ -110,6 +113,8 @@ export const DEMO_STATES: readonly DemoState[] = [
   'splat',
   'serve',
   'crack',
+  'aim',
+  'fly',
   'help-ready',
   'help-used',
   'help-earned',

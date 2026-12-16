@@ -37,7 +37,7 @@ describe('canPlay', () => {
   })
 
   it('Tumbang Lata is in the catalog with the multiple-choice cards and its own picture', () => {
-    expect(lata).toMatchObject({ name: 'Tumbang Lata', line: 'Knock down the right can', cardType: 'multiple_choice' })
+    expect(lata).toMatchObject({ name: 'Tirador', line: 'Knock down the right tower', cardType: 'multiple_choice' })
     expect(lata.thumb).toBeTruthy()
   })
 
