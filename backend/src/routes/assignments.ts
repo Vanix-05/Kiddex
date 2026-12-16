@@ -23,7 +23,7 @@ const AssignBody = z.object({
     .min(1, "Please type a pack name.")
     .max(60, "The pack name can be at most 60 characters."),
   games: z
-    .array(z.enum(GAMES, { error: "The games can only be quiz-show, match-up, fill-blank, tumbang-lata, jeepney, talon, habulan or basaan." }), {
+    .array(z.enum(GAMES, { error: "The games can only be quiz-show, match-up, fill-blank, tumbang-lata, jeepney, talon, habulan, basaan or sipa." }), {
       error: "Please pick at least one game.",
     })
     .min(1, "Please pick at least one game.")

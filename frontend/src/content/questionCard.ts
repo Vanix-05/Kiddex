@@ -56,7 +56,7 @@ export type CardGameId = 'quiz-show' | 'match-up' | 'fill-blank'
  * Every game that can be played and assigned. Tumbang Lata makes no cards of its
  * own: it plays the Quiz Show (multiple-choice) cards.
  */
-export type GameId = CardGameId | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan' | 'basaan'
+export type GameId = CardGameId | 'tumbang-lata' | 'jeepney' | 'talon' | 'habulan' | 'basaan' | 'sipa'
 
 /** Is this one of the games that make cards (not Tumbang Lata)? */
 export const isCardGame = (game: string): game is CardGameId => game === 'quiz-show' || game === 'match-up' || game === 'fill-blank'
@@ -78,10 +78,11 @@ export const CARD_TYPE_FOR_GAME: Record<GameId, CardType> = {
   talon: 'multiple_choice',
   habulan: 'multiple_choice',
   basaan: 'multiple_choice',
+  sipa: 'multiple_choice',
 }
 
 /** Every playable game, in the usual order. */
-export const GAME_IDS = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'] as const satisfies readonly GameId[]
+export const GAME_IDS = ['quiz-show', 'match-up', 'fill-blank', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'] as const satisfies readonly GameId[]
 
 /** Fewest approved cards a game needs to be playable. */
 export const MIN_CARDS: Record<GameId, number> = {
@@ -93,6 +94,7 @@ export const MIN_CARDS: Record<GameId, number> = {
   talon: 3,
   habulan: 3,
   basaan: 3,
+  sipa: 3,
 }
 
 /**

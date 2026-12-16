@@ -1,0 +1,53 @@
+/* Results: the round's points (and a new best, kept in this browser). */
+.resultsFrame {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: 14px;
+  border: 3px solid var(--color-card-border);
+  border-top: 18px solid var(--color-game-sipa);
+  border-radius: 26px;
+  background: var(--color-input-bg);
+  box-shadow: 0 6px 0 var(--color-game-shadow);
+}
+
+.resultsFrame[data-short] {
+  padding-top: 6px;
+  border-top-width: 16px;
+  border-radius: 18px;
+}
+
+/* The round's points on Results (and a new best, kept in this browser). */
+.best {
+  position: absolute;
+  z-index: 1;
+  top: 72px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px 4px 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-warn-bg);
+  font: 600 16px / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.best[data-short] {
+  top: 8px;
+  right: auto;
+  left: 18px;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  font-size: 13px;
+}
+
+.bestNew {
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--color-game-right-pill);
+  font-weight: 700;
+  color: var(--color-text-on-dark);
+}

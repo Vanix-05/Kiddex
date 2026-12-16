@@ -1,0 +1,520 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  /* Moving the bilao never scrolls, zooms or opens the long-press menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-input-bg) 62%, transparent), color-mix(in srgb, var(--color-input-bg) 40%, transparent));
+}
+
+.veil[data-side='right'] {
+  background: color-mix(in srgb, var(--color-input-bg) 45%, transparent);
+}
+
+/* ---------- Answer bricks ---------- */
+
+.brick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 8px 14px 8px 36px;
+  border: 4px solid var(--color-court-wall);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 10px, color-mix(in srgb, var(--color-court-line) 18%, transparent) 10px 14px),
+    var(--brick);
+  box-shadow: 0 7px 0 var(--color-court-brick-shadow);
+  transition: opacity 0.3s;
+}
+
+.brick[data-short] {
+  padding: 3px 6px 3px 22px;
+  border-width: 2.5px;
+  border-radius: 11px;
+  box-shadow: 0 4px 0 var(--color-court-brick-shadow);
+}
+
+.label {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-input-bg);
+  font: 600 30px / 1.1 var(--font-display);
+  color: var(--color-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.brick[data-short] .label {
+  padding: 1px 4px;
+  border-radius: 7px;
+  line-height: 1.05;
+}
+
+.badge {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-court-wall);
+  border-radius: 50%;
+  background: var(--brick);
+  font: 600 22px / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.brick[data-short] .badge {
+  left: -8px;
+  top: -8px;
+  width: 24px;
+  height: 24px;
+  border-width: 2px;
+  font-size: 13px;
+}
+
+.crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.brick[data-look='crack'] {
+  outline: 5px solid var(--color-court-line);
+  outline-offset: 4px;
+  box-shadow:
+    0 7px 0 var(--color-court-brick-shadow),
+    0 0 0 14px color-mix(in srgb, var(--color-court-lock) 60%, transparent);
+  animation: shake 0.35s;
+}
+
+.brick[data-short][data-look='crack'] {
+  outline-width: 3px;
+  outline-offset: 2px;
+  box-shadow:
+    0 4px 0 var(--color-court-brick-shadow),
+    0 0 0 8px color-mix(in srgb, var(--color-court-lock) 60%, transparent);
+}
+
+.brick[data-look='gone'] {
+  opacity: 0;
+}
+
+.brick[data-look='wrong'] {
+  opacity: 0.38;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.brick[data-look='ring'] {
+  outline: 5px dashed var(--color-game-right);
+  outline-offset: 6px;
+}
+
+.brick[data-short][data-look='ring'] {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+.brick[data-look='stone'] {
+  --brick: var(--color-court-stone);
+  border-color: var(--color-court-stone-dark);
+  box-shadow: 0 7px 0 var(--color-court-stone-dark);
+}
+
+.brick[data-short][data-look='stone'] {
+  box-shadow: 0 4px 0 var(--color-court-stone-dark);
+}
+
+.brick[data-look='stone'] .label {
+  background: var(--color-court-stone-label);
+  color: var(--color-text-subtle);
+}
+
+.stoneTag {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px;
+  translate: -50% 0;
+  border: 2.5px solid var(--color-court-wall);
+  border-radius: 14px;
+  background: var(--color-warn-bg);
+  font: 600 18px / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.brick[data-short] .stoneTag {
+  bottom: -14px;
+  padding: 1px 7px;
+  border-width: 2px;
+  font-size: 12px;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -5px 0;
+  }
+  75% {
+    translate: 5px 0;
+  }
+}
+
+/* ---------- Fiesta tiles ---------- */
+
+.tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 3px solid var(--color-court-wall);
+  border-radius: 8px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-court-brick-shadow) 55%, transparent);
+}
+
+.tile[data-short] {
+  border-width: 2px;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--color-court-brick-shadow) 55%, transparent);
+}
+
+.tile[data-power] {
+  background: var(--color-court-power);
+  border-color: var(--color-court-power-line);
+}
+
+.powerIcon {
+  font: 700 18px / 1 var(--font-display);
+  color: var(--color-link);
+}
+
+.tile[data-short] .powerIcon {
+  font-size: 11px;
+}
+
+/* ---------- Labels over the court ---------- */
+
+.tag {
+  position: absolute;
+  translate: -50% 0;
+  padding: 6px 18px;
+  border: 3px solid var(--color-court-wall);
+  border-radius: 18px;
+  background: var(--color-input-bg);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color-court-brick-shadow) 40%, transparent);
+  font: 600 22px / 1.15 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tag[data-short] {
+  padding: 2px 9px;
+  border-width: 2px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.tag[data-tone='lock'] {
+  background: var(--color-court-power);
+  color: var(--color-link);
+}
+
+.tag[data-tone='wrong'] {
+  background: var(--color-game-wrong);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='right'] {
+  background: var(--color-game-right);
+  color: var(--color-text-on-dark);
+}
+
+.tag[data-tone='gold'] {
+  background: var(--color-court-tassel2);
+}
+
+.tag[data-tone='burst'] {
+  padding: 10px 30px;
+  border-radius: 26px;
+  font-size: 40px;
+  color: var(--color-game-right);
+  rotate: -4deg;
+}
+
+.tag[data-short][data-tone='burst'] {
+  padding: 3px 14px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.pop {
+  animation: pop 1.1s ease-out forwards;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+.pieces {
+  animation: fly 0.7s ease-out forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes fly {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop,
+  .pieces,
+  .brick[data-look='crack'] {
+    animation: none;
+  }
+}
+
+/* The question card + HUD, at the top of the window (under the top bar). */
+.topCol {
+  position: absolute;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.topCol[data-short] {
+  top: 54px;
+  gap: 5px;
+}
+
+.card {
+  padding: 14px 22px 16px;
+  border: 3px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-input-bg);
+  box-shadow: 0 5px 0 var(--color-game-shadow);
+  pointer-events: auto;
+}
+
+.card[data-short] {
+  padding: 5px 12px 6px;
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-game-sipa);
+  font: 600 max(17px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text-on-dark);
+}
+
+.card[data-short] .num {
+  width: 24px;
+  height: 24px;
+}
+
+.ask {
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+}
+
+.helped {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 10px 2px 8px;
+  border: 2px solid var(--color-button-border);
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+  font: 600 max(15px, calc(14px / var(--s))) / 1.2 var(--font-display);
+  color: var(--color-link);
+  white-space: nowrap;
+}
+
+.from {
+  margin-left: auto;
+  font: 500 max(17px, calc(14px / var(--s))) / 1.1 var(--font-body);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.prompt {
+  margin: 6px 0 0;
+  font: 600 max(34px, calc(14px / var(--s))) / 1.15 var(--font-display);
+  color: var(--color-text);
+}
+
+.card[data-long-prompt] .prompt {
+  font-size: max(28px, calc(14px / var(--s)));
+}
+
+/* Short windows: one line (the question only), so the plaza gets the room. */
+.card[data-short] .head {
+  display: none;
+}
+
+.card[data-short] .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: max(21px, calc(14px / var(--s)));
+}
+
+.card[data-short][data-long-prompt] .prompt {
+  font-size: max(18px, calc(14px / var(--s)));
+}
+
+.shortNum {
+  display: none;
+}
+
+.card[data-short] .shortNum {
+  display: grid;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 19px;
+  background: var(--color-input-bg);
+  font: 600 max(18px, calc(14px / var(--s))) / 1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.hud[data-short] .chip {
+  height: 28px;
+  padding: 0 8px;
+  font-size: max(15px, calc(14px / var(--s)));
+}
+
+.heartOn {
+  fill: var(--color-game-wrong);
+  color: var(--color-court-wall);
+}
+
+.heartOff {
+  fill: none;
+  color: var(--color-court-plank);
+}
+
+
+.chip[data-hot] {
+  background: var(--color-game-sipa);
+  color: var(--color-text-on-dark);
+}
+
+.wideChip {
+  margin-left: auto;
+  background: var(--color-court-power);
+}
+
+.hint {
+  position: absolute;
+  padding: 8px 18px;
+  border: 2.5px solid var(--color-card-border);
+  border-radius: 20px;
+  background: var(--color-input-bg);
+  box-shadow: 0 3px 0 var(--color-game-shadow);
+  font: 600 max(18px, calc(14px / var(--s))) / 1.1 var(--font-display);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint[data-short] {
+  padding: 3px 10px;
+  border-width: 2px;
+  font-size: max(13px, calc(13px / var(--s)));
+}

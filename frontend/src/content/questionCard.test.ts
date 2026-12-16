@@ -37,13 +37,13 @@ describe('availableGames', () => {
   it('drops Match Up when there are only 3 pairs', () => {
     const pairs = (n: number) => Array.from({ length: n }, (_, i): QuestionCard => ({ ...pair, id: `p${i}`, prompt: `${i}/2` }))
     const quizzes = Array.from({ length: 3 }, (_, i): QuestionCard => ({ ...quiz, id: `q${i}` }))
-    expect(availableGames([...quizzes, ...pairs(3)])).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'])
-    expect(availableGames([...quizzes, ...pairs(4)])).toEqual(['quiz-show', 'match-up', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'])
+    expect(availableGames([...quizzes, ...pairs(3)])).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'])
+    expect(availableGames([...quizzes, ...pairs(4)])).toEqual(['quiz-show', 'match-up', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'])
   })
 
   it('3 approved multiple-choice cards play both Quiz Show and Tumbang Lata; drafts don’t count', () => {
     const quizzes = Array.from({ length: 3 }, (_, i): QuestionCard => ({ ...quiz, id: `q${i}` }))
-    expect(availableGames(quizzes)).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'])
+    expect(availableGames(quizzes)).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'])
     expect(availableGames(quizzes.map((q, i) => (i === 0 ? { ...q, status: 'draft' as const } : q)))).toEqual([])
   })
 })
@@ -66,6 +66,7 @@ describe('card-making games and playable games', () => {
       talon: 2,
       habulan: 2,
       basaan: 2,
+      sipa: 2,
     })
   })
 })

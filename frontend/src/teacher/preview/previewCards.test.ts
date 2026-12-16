@@ -49,11 +49,11 @@ describe('approvedCardsFor: one game’s approved cards', () => {
 
 describe('previewGames: what "Preview as a student" offers', () => {
   it('every built game with enough approved cards (Tumbang Lata plays the Quiz Show cards)', () => {
-    expect(previewGames([...many(3, 'multiple_choice'), ...many(4, 'matching_pair')])).toEqual(['quiz-show', 'match-up', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'])
+    expect(previewGames([...many(3, 'multiple_choice'), ...many(4, 'matching_pair')])).toEqual(['quiz-show', 'match-up', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'])
   })
 
   it('one game when the other is short (3 pairs is not enough for Match Up)', () => {
-    expect(previewGames([...many(5, 'multiple_choice'), ...many(3, 'matching_pair')])).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan'])
+    expect(previewGames([...many(5, 'multiple_choice'), ...many(3, 'matching_pair')])).toEqual(['quiz-show', 'tumbang-lata', 'jeepney', 'talon', 'habulan', 'basaan', 'sipa'])
   })
 
   it('drafts do not count', () => {
@@ -72,6 +72,7 @@ describe('previewGames: what "Preview as a student" offers', () => {
       'talon',
       'habulan',
       'basaan',
+      'sipa',
     ])
   })
 

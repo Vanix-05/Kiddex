@@ -34,6 +34,7 @@ const CARD_NOUN: Record<GameId, string> = {
   talon: "questions",
   habulan: "questions",
   basaan: "questions",
+  sipa: "questions",
 };
 
 export const gameErrors = {
